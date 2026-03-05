@@ -9,8 +9,53 @@
   vars:
     kubernetes_plan_only: "{{ (kubernetes_plan_only | default(false)) | bool }}"
     kubernetes_destroy: "{{ (kubernetes_destroy | default(false)) | bool }}"
+  pre_tasks:
+    - name: Set Kubernetes Vault secret path for SSH keys
+      ansible.builtin.set_fact:
+        kubernetes_vault_addr_effective: "{{ lookup('env', 'VAULT_ADDR') | default('https://10.10.10.180:8200', true) }}"
+        kubernetes_vault_ssh_path: >-
+          {{
+            'ansible/kubernetes/development'
+            if kubernetes_environment == 'dev'
+            else ('ansible/kubernetes/testing' if kubernetes_environment == 'staging' else 'ansible/kubernetes/' ~ kubernetes_environment)
+          }}
+
+    - name: Load local Vault auth file when VAULT_TOKEN is not set
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../.outputs/vault/ansible.json"
+        name: kubernetes_vault_auth
+      when: (lookup('env', 'VAULT_TOKEN') | default('', true)) | length == 0
+      no_log: true
+
+    - name: Read Kubernetes SSH key secret from Vault
+      ansible.builtin.uri:
+        url: "{{ kubernetes_vault_addr_effective }}/v1/secrets/data/{{ kubernetes_vault_ssh_path }}"
+        method: GET
+        headers:
+          X-Vault-Token: "{{ lookup('env', 'VAULT_TOKEN') | default(kubernetes_vault_auth.token | default(''), true) }}"
+        validate_certs: false
+        return_content: true
+        status_code: 200
+      register: kubernetes_vault_ssh_secret
+      no_log: true
+
+    - name: Set Kubernetes SSH keys from Vault secret
+      ansible.builtin.set_fact:
+        kubernetes_ssh_keys: >-
+          {{
+            (kubernetes_vault_ssh_secret.json.data.data.kubernetes_ssh_keys | default([]))
+            if (kubernetes_vault_ssh_secret is defined and kubernetes_vault_ssh_secret.json is defined)
+            else []
+          }}
+
+    - name: Validate Kubernetes SSH keys loaded from Vault
+      ansible.builtin.assert:
+        that:
+          - kubernetes_ssh_keys is defined
+          - kubernetes_ssh_keys | length > 0
+        fail_msg: "kubernetes_ssh_keys is missing in Vault for environment '{{ kubernetes_environment }}'"
   roles:
-    - role: dev-kubernetes-configure
+    - role: kubernetes-configure
       vars:
         kubernetes_configure_phase: "infrastructure"
 
@@ -46,14 +91,14 @@
     - name: Gather facts after Python bootstrap
       ansible.builtin.setup:
   roles:
-    - role: dev-kubernetes-configure
+    - role: kubernetes-configure
       vars:
         kubernetes_configure_phase: "nodes"
       when:
         - not (kubernetes_plan_only | default(false) | bool)
         - not (kubernetes_destroy | default(false) | bool)
 
-    - role: dev-kubernetes-deploy
+    - role: kubernetes-deploy
       tags: ["k8s", "dev", "deploy", "flux", "platform-apps"]
       when:
         - not (kubernetes_plan_only | default(false) | bool)
