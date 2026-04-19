@@ -5,6 +5,12 @@ metadata:
   namespace: sinless-games
   annotations:
     kubernetes.io/ingress.class: istio
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Storage
+    gethomepage.dev/name: Garage
+    gethomepage.dev/icon: si-garage
+    gethomepage.dev/description: S3 object storage and Garage web UI
+    gethomepage.dev/href: https://s3.sinlessgames.com/ui/
 spec:
   ingressClassName: istio
   rules:
