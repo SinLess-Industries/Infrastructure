@@ -61,8 +61,7 @@ metadata:
   name: alloy
   namespace: flux-system
 spec:
-  # Enable only after the alloy-grafana-cloud Secret is provisioned out of band.
-  suspend: true
+  # alloy-grafana-cloud is provisioned separately by the cluster operator.
   dependsOn:
     - name: monitoring-namespace
   interval: 10m

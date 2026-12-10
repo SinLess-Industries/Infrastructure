@@ -1,8 +1,8 @@
 # First observability rollout
 
 The production root enrolls the monitoring namespace and kube-state-metrics.
-Metrics Server and Alloy are declared but suspended until the respective gates
-below are met. Verify the Flux OCI source, smoke test, and the cluster are Ready
+Alloy is enabled after its bootstrap Secret is installed. Metrics Server
+remains suspended until its serving certificate gate is met. Verify the Flux OCI source, smoke test, and the cluster are Ready
 before enabling each app.
 
 1. **kube-state-metrics**: Enroll the `monitoring` namespace first. Alloy
