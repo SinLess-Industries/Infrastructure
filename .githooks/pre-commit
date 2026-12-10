@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd -- "$(git rev-parse --show-toplevel)"
+for dependency in task sops jq; do
+  command -v "$dependency" >/dev/null || { printf 'Commit blocked: missing %s.\n' "$dependency" >&2; exit 1; }
+done
+task encrypt
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+git diff --cached --no-renames --name-only --diff-filter=AMT -z > "$tmp/paths"
+failed=0
+while IFS= read -r -d '' file; do
+  case "$file" in
+    .sops.yaml) continue ;;
+    .decrypted~*.sops.yaml|*/.decrypted~*.sops.yaml)
+      printf 'Commit blocked: SOPS editor backup %q must not be staged.\n' "$file" >&2
+      failed=1
+      continue
+      ;;
+    *.sops.yaml|ansible/*.sops.json|terraform/*.sops.json) ;;
+    *) continue ;;
+  esac
+  if ! git show ":$file" > "$tmp/staged" ||
+     ! sops filestatus --input-type "${file##*.}" "$tmp/staged" | jq -e '.encrypted == true' >/dev/null ||
+     ! sops decrypt --input-type "${file##*.}" --output-type "${file##*.}" "$tmp/staged" >/dev/null 2>&1; then
+    printf 'Commit blocked: staged %q is not verified encrypted. Review and re-stage the encrypted version.\n' "$file" >&2
+    failed=1
+  fi
+done < "$tmp/paths"
+exit "$failed"

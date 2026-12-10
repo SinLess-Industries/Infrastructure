@@ -1,0 +1,7 @@
+version: '3'
+
+tasks:
+  grafana:plan:
+    desc: Plan homelab Grafana changes with temporary SOPS-decrypted variables
+    cmds:
+      - bash scripts/grafana-plan.sh

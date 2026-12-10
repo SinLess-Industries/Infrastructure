@@ -1,0 +1,13 @@
+version: '3'
+
+tasks:
+  python:setup:
+    desc: Create the local Python virtual environment and install pinned dependencies
+    cmds:
+      - bash scripts/python-setup.sh
+
+  python:check:
+    desc: Check the tracked SOPS files using the repo Python environment
+    deps: [python:setup]
+    cmds:
+      - .venv/bin/python scripts/check-sops-tree.py

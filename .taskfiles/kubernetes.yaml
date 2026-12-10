@@ -1,0 +1,9 @@
+version: '3'
+
+tasks:
+  check:kubernetes:
+    desc: Render the production Flux root, namespace, and first app locally
+    cmds:
+      - kustomize build kubernetes/clusters/k8s-prod >/dev/null
+      - kustomize build kubernetes/apps/gitops-smoke/reconcile-check >/dev/null
+      - kustomize build kubernetes/namespaces/gitops-smoke >/dev/null

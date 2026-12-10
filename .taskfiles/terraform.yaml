@@ -1,0 +1,62 @@
+version: '3'
+
+tasks:
+  check:terraform:
+    desc: Check Terraform formatting without initializing providers
+    cmds:
+      - terraform fmt -check -recursive terraform
+
+  terraform:test:
+    desc: Run offline mock-provider VM module tests
+    cmds:
+      - bash scripts/terraform-test.sh
+
+  homelab:plan:
+    desc: Plan homelab infrastructure with encrypted inventory variables
+    cmds:
+      - sops exec-env terraform/credentials/r2-backend.sops.yaml 'bash scripts/homelab-plan.sh'
+
+  homelab:inventory:test:
+    desc: Check observed VM inventory and duplicate-ID protection without contacting Proxmox or R2
+    cmds:
+      - bash scripts/homelab-inventory-test.sh
+
+  terraform:r2:init:
+    desc: Initialize the homelab backend with locally encrypted R2 credentials
+    preconditions:
+      - test -r terraform/credentials/r2-backend.sops.yaml
+    cmds:
+      - sops exec-env terraform/credentials/r2-backend.sops.yaml 'terraform -chdir=terraform/environments/homelab init -input=false'
+
+  k8s-prod:check:
+    desc: Validate and mock-test production Talos without contacting Proxmox or R2
+    cmds:
+      - bash scripts/k8s-prod-check.sh
+
+  k8s-prod:init:
+    desc: Initialize the isolated production Talos R2 state backend
+    preconditions:
+      - test -r terraform/credentials/r2-backend.sops.yaml
+    cmds:
+      - sops exec-env terraform/credentials/r2-backend.sops.yaml 'terraform -chdir=terraform/environments/k8s-prod init -input=false'
+
+  k8s-prod:plan:
+    desc: Preview production Talos VM provisioning and bootstrap
+    preconditions:
+      - test -r terraform/credentials/r2-backend.sops.yaml
+      - test -r terraform/credentials/k8s-prod-proxmox.sops.yaml
+      - test -r terraform/environments/k8s-prod/production.tfvars
+    cmds:
+      - |
+        export SSL_CERT_FILE="$PWD/terraform/credentials/proxmox-cluster-ca.pem"
+        sops exec-env terraform/credentials/r2-backend.sops.yaml "sops exec-env terraform/credentials/k8s-prod-proxmox.sops.yaml 'terraform -chdir=terraform/environments/k8s-prod plan -input=false -var-file=production.tfvars'"
+
+  k8s-prod:bootstrap:
+    desc: Apply Talos configuration and bootstrap an already-provisioned cluster
+    cmds:
+      - bash scripts/k8s-prod-bootstrap.sh bootstrap
+
+  k8s-prod:kubeconfig:
+    desc: Save encrypted and local copies of the bootstrapped cluster kubeconfig
+    cmds:
+      - bash scripts/k8s-prod-bootstrap.sh export

@@ -1,0 +1,11 @@
+creation_rules:
+  - path_regex: '(^|/)kubernetes/.+\.sops\.yaml$'
+    encrypted_regex: '^(data|stringData)$'
+    age: age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
+    pgp: BC3D81453A31326701E14F9CD479A2A85414CE28
+  - path_regex: '(^|/)(ansible|terraform)/.+\.sops\.(yaml|json)$'
+    age: age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
+    pgp: BC3D81453A31326701E14F9CD479A2A85414CE28
+  - path_regex: '(^|/)([^/]+/)*[^/]+\.sops\.yaml$'
+    age: age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
+    pgp: BC3D81453A31326701E14F9CD479A2A85414CE28

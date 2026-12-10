@@ -1,0 +1,19 @@
+version: '3'
+
+tasks:
+  encrypt:
+    desc: Encrypt plaintext SOPS YAML and skip already encrypted files
+    cmds:
+      - bash scripts/encrypt.sh
+
+  decrypt:
+    desc: Decrypt encrypted SOPS YAML in place
+    cmds:
+      - bash scripts/decrypt.sh
+
+  check:sops:
+    desc: Verify SOPS YAML decrypts without printing secrets
+    cmds:
+      - >-
+        find . -name .git -prune -o -path './.local' -prune -o -type f -name '*.sops.yaml' ! -name '.decrypted~*.sops.yaml' ! -name '.sops.yaml'
+        -exec sh -ec 'for file do sops decrypt "$file" >/dev/null; done' sh {} +

@@ -1,0 +1,38 @@
+version: '3'
+
+tasks:
+  ssh:ca:init:
+    desc: Generate a passphrase-protected SSH user or host CA
+    interactive: true
+    requires:
+      vars: [TYPE]
+    env:
+      CA_TYPE: '{{.TYPE}}'
+    cmds:
+      - bash scripts/ssh-ca.sh init "$CA_TYPE"
+
+  ssh:cert:issue:
+    desc: Sign an existing SSH public key with the selected CA
+    interactive: true
+    requires:
+      vars: [TYPE, PUBKEY, KEY_ID, PRINCIPALS]
+    env:
+      CA_TYPE: '{{.TYPE}}'
+      CA_PUBKEY: '{{.PUBKEY}}'
+      CA_KEY_ID: '{{.KEY_ID}}'
+      CA_PRINCIPALS: '{{.PRINCIPALS}}'
+      CA_VALIDITY: '{{.VALIDITY}}'
+    cmds:
+      - bash scripts/ssh-ca.sh issue "$CA_TYPE" "$CA_PUBKEY" "$CA_KEY_ID" "$CA_PRINCIPALS" "$CA_VALIDITY"
+
+  ssh:keys:generate:
+    desc: Generate missing SSH key pairs listed in config/ssh.sops.yaml
+    interactive: true
+    cmds:
+      - python3 scripts/ssh-keys.py generate
+
+  ssh:keys:sign:
+    desc: Sign configured public keys with their separate user or host CA
+    interactive: true
+    cmds:
+      - python3 scripts/ssh-keys.py sign

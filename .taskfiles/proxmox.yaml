@@ -1,0 +1,41 @@
+version: '3'
+
+tasks:
+  ansible:proxmox:check:
+    desc: Verify Proxmox host playbook syntax without contacting any node
+    dir: ansible
+    cmds:
+      - ../.venv/bin/ansible-playbook -i inventory/homelab/hosts.example.yml playbooks/proxmox-setup.yml --syntax-check
+      - ../.venv/bin/ansible-playbook -i inventory/homelab/hosts.example.yml playbooks/proxmox-setup.yml --list-hosts
+
+  ansible:proxmox:join:
+    desc: Preview enrollment of explicitly listed Proxmox nodes
+    dir: ansible
+    vars:
+      INVENTORY: '{{.INVENTORY | default "inventory/homelab/proxmox.yml"}}'
+    cmds:
+      - ../.venv/bin/ansible-playbook -i {{shellQuote .INVENTORY}} playbooks/proxmox-join.yml {{.CLI_ARGS}}
+
+  ansible:proxmox:create:
+    desc: Preview creating a Proxmox cluster on one designated seed
+    dir: ansible
+    vars:
+      INVENTORY: '{{.INVENTORY | default "inventory/homelab/proxmox.yml"}}'
+    cmds:
+      - ../.venv/bin/ansible-playbook -i {{shellQuote .INVENTORY}} playbooks/proxmox-create.yml {{.CLI_ARGS}}
+
+  ansible:proxmox:setup:
+    desc: Configure explicitly enrolled Proxmox nodes
+    dir: ansible
+    vars:
+      INVENTORY: '{{.INVENTORY | default "inventory/homelab/proxmox.yml"}}'
+    cmds:
+      - ../.venv/bin/ansible-playbook -i {{shellQuote .INVENTORY}} playbooks/proxmox-setup.yml {{.CLI_ARGS}}
+
+  ansible:proxmox:health:
+    desc: Read quorum, membership, and hardware on Proxmox nodes
+    dir: ansible
+    vars:
+      INVENTORY: '{{.INVENTORY | default "inventory/homelab/proxmox.yml"}}'
+    cmds:
+      - ../.venv/bin/ansible-playbook -i {{shellQuote .INVENTORY}} playbooks/proxmox-health.yml {{.CLI_ARGS}}

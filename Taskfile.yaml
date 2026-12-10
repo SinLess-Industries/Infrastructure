@@ -1,0 +1,50 @@
+version: "3"
+
+includes:
+  ansible:
+    taskfile: ./.taskfiles/ansible.yaml
+    flatten: true
+  proxmox:
+    taskfile: ./.taskfiles/proxmox.yaml
+    flatten: true
+  terraform:
+    taskfile: ./.taskfiles/terraform.yaml
+    flatten: true
+  kubernetes:
+    taskfile: ./.taskfiles/kubernetes.yaml
+    flatten: true
+  sops:
+    taskfile: ./.taskfiles/sops.yaml
+    flatten: true
+  ssh:
+    taskfile: ./.taskfiles/ssh.yaml
+    flatten: true
+  python:
+    taskfile: ./.taskfiles/python.yaml
+    flatten: true
+  legacy:
+    taskfile: ./.taskfiles/legacy.yaml
+    flatten: true
+  grafana:
+    taskfile: ./.taskfiles/grafana.yaml
+    flatten: true
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  setup:
+    desc: Enable the tracked Git hooks in this clone
+    cmds:
+      - git config --local core.hooksPath .githooks
+      - git config --local --get core.hooksPath
+
+  check:
+    desc: Run local checks without deploying anything
+    cmds:
+      - task: check:terraform
+      - task: check:ansible
+      - task: check:kubernetes
+      - task: check:sops

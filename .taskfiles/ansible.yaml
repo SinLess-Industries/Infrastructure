@@ -1,0 +1,46 @@
+version: '3'
+
+tasks:
+  check:ansible:
+    desc: Validate Ansible inventories and playbook syntax offline
+    dir: ansible
+    deps: [ansible:setup]
+    cmds:
+      - ../.venv/bin/ansible-inventory -i inventory/homelab/hosts.example.yml --list >/dev/null
+      - ../.venv/bin/ansible-inventory -i inventory/homelab/proxmox.yml --list >/dev/null
+      - >-
+        for play in playbooks/*.yml; do
+          case "$play" in
+            playbooks/proxmox-*) inventory=inventory/homelab/proxmox.yml ;;
+            *) inventory=inventory/homelab/hosts.example.yml ;;
+          esac;
+          ../.venv/bin/ansible-playbook -i "$inventory" "$play" --syntax-check || exit 1;
+        done
+
+  ansible:setup:
+    desc: Set up Ansible in the repository Python virtual environment
+    cmds:
+      - task: python:setup
+
+  ansible:galaxy:
+    desc: Install Ansible Galaxy roles and collections from requirements.yaml
+    deps: [ansible:setup]
+    cmds:
+      - .venv/bin/ansible-galaxy collection install -r ansible/requirements.yaml -p .local/ansible/collections
+      - .venv/bin/ansible-galaxy role install -r ansible/requirements.yaml -p .local/ansible/roles
+
+  ansible:shell:setup:
+    desc: Configure Zsh and Starship for explicitly enrolled Ubuntu users
+    dir: ansible
+    vars:
+      INVENTORY: '{{.INVENTORY | default "inventory/homelab/hosts.example.yml"}}'
+    cmds:
+      - ../.venv/bin/ansible-playbook -i {{shellQuote .INVENTORY}} playbooks/shell-environment.yml {{.CLI_ARGS}}
+
+  ansible:security:check:
+    desc: Read Ubuntu security status on explicitly enrolled guests
+    dir: ansible
+    vars:
+      INVENTORY: '{{.INVENTORY | default "inventory/homelab/hosts.example.yml"}}'
+    cmds:
+      - ../.venv/bin/ansible-playbook -i {{shellQuote .INVENTORY}} playbooks/linux-security-check.yml {{.CLI_ARGS}}

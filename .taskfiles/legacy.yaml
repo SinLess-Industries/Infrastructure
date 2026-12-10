@@ -1,0 +1,12 @@
+version: '3'
+
+tasks:
+  legacy:setup:
+    desc: Restore the pinned legacy reference checkout without merging it
+    cmds:
+      - bash scripts/legacy-reference.sh setup
+
+  legacy:check:
+    desc: Verify the legacy checkout and render its sample manifests locally
+    cmds:
+      - bash scripts/legacy-reference.sh check
