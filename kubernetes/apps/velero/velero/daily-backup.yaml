@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: longhorn-backup-policy
+  namespace: velero
+data:
+  resource-policies.yaml: |
+    version: v1
+    volumePolicies:
+      - conditions:
+          storageClass:
+            - longhorn-pilot
+            - longhorn-static
+          pvcPhase:
+            - Bound
+        action:
+          type: fs-backup
+      - conditions: {}
+        action:
+          type: skip
+---
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: longhorn-daily
+  namespace: velero
+spec:
+  schedule: "30 9 * * *"
+  skipImmediately: true
+  template:
+    storageLocation: default
+    ttl: 336h0m0s
+    snapshotVolumes: false
+    defaultVolumesToFsBackup: false
+    excludedNamespaces:
+      - kube-system
+      - kube-public
+      - kube-node-lease
+      - velero
+      - longhorn-system
+      - storage-restore-verified
+      - storage-restore-r2-verified
+    excludedResources:
+      - secrets
+    resourcePolicy:
+      kind: ConfigMap
+      name: longhorn-backup-policy

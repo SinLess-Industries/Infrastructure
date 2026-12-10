@@ -1,0 +1,19 @@
+apiVersion: velero.io/v1
+kind: BackupStorageLocation
+metadata:
+  name: cloudflare-r2
+  namespace: velero
+spec:
+  config:
+    checksumAlgorithm: ''
+    region: auto
+    s3ForcePathStyle: 'true'
+    s3Url: https://9517bf561f1f713ab87d1523193c7cc5.r2.cloudflarestorage.com
+  credential:
+    key: cloud
+    name: velero-r2-credentials
+  objectStorage:
+    bucket: sinless-velero-offsite
+    prefix: k8s-prod
+  provider: aws
+  validationFrequency: 15s

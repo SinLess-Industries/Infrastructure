@@ -28,6 +28,8 @@ jobs:
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
           git archive HEAD kubernetes/apps kubernetes/namespaces kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
+          # Provision this SOPS-encrypted Secret separately; it is not part of the OCI bundle.
+          rm -f -- "$bundle/kubernetes/apps/velero/velero/velero-r2-credentials.sops.yaml"
           if find "$bundle" -type l -print -quit | grep -q .; then
             echo 'Unexpected symlink in manifest bundle'; exit 1
           fi

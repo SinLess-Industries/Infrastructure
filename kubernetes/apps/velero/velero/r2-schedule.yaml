@@ -1,0 +1,26 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: longhorn-r2-daily
+  namespace: velero
+spec:
+  schedule: 0 10 * * *
+  skipImmediately: true
+  template:
+    defaultVolumesToFsBackup: false
+    excludedNamespaces:
+      - kube-system
+      - kube-public
+      - kube-node-lease
+      - velero
+      - longhorn-system
+      - storage-restore-verified
+      - storage-restore-r2-verified
+    excludedResources:
+      - secrets
+    resourcePolicy:
+      kind: ConfigMap
+      name: longhorn-backup-policy
+    snapshotVolumes: false
+    storageLocation: cloudflare-r2
+    ttl: 720h0m0s
