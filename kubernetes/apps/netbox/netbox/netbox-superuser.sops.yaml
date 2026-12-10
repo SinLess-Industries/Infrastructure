@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: netbox-superuser
+    namespace: netbox
+type: Opaque
+stringData:
+    username: ENC[AES256_GCM,data:QvKcE+5jOVxWetY=,iv:2zKDkclhWaBhZ+Bs84Z4EDfAScz+mRXCZ36M3QoMdow=,tag:a8v2Z021jFqo2UeCw/nVEA==,type:str]
+    password: ENC[AES256_GCM,data:Z7MKjH38yVkgiumM3QHKXnEif8+5sOSkA5cnfiXEcrP20CYnjHLkpjo2g12w+828gmYNbSyBmZqglzMGrK/pENaw/3f3ualbgzayMiRivu0=,iv:LWYB7axLwmQPm0DUt3yy3zZbropmURLAydI+DnXSbmE=,tag:1nflaRQub7doyDbAM7vkzg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB6WUwxUm9MSitBQ214WmFl
+            Ty9jZSs5TTRTL0d2UlVUWWdST2c3RWZrRmtFClBYL0M0c01ha2kwVzBZU0pvbWlq
+            TmhiOEtjYS9LbUlTZk11WitFd09HVUkKLS0tIHpmT2d3cG1lRnozMy96WGRhTnJB
+            bnVEcUhVLzZpZ1NWemxGYU5MRWxZYVEKr1xulY0lEr3wuUkaRlJ19LUtEBO6172J
+            FZLYjXiBGQILp79e7rdI9CEQho+3zmpBDeAd62jbIO0h8CgpxzTCpA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-10T08:46:50Z"
+    mac: ENC[AES256_GCM,data:U8NJiiVKfaZg+2MLZC8Dh7ByeDKlkEO5p9zzIFYG/G2Hkh6DuELiZMor2tXMBxsrDwebWUZFFcCnaJYwQMG5aFefvhxSYP7eokCMk47L4bF5RrNpW5C/BodqFm/TKJspLaaSvSijRdjuhjNv2Q8wm+a0nvmlcHdvYIr1ew3JeL0=,iv:vGGIAq2hO8nkcSfu68amC0lYT2vq5AVNSy2ShHXmdjs=,tag:BKrATRp9VfStCoTVieJTmw==,type:str]
+    pgp:
+        - created_at: "2026-12-10T08:46:50Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hF4DlT3dGDdHGA8SAQdAlAUJej/u5SL8f7XaH9HhhyU8Fok90P32J+HatPQVmg8w
+            lfxiX6709+LfObkxB97dvxy7Y+ch/tS2BUJ4NdJokJM1FzJST/LVNi3fs3pX1NY2
+            0l4Bf9aXFbiiLjQa2UVlWgPcjoiZQ4xOpQMtfsZFrnTHIRpFrj/JZj4Kj2BaIO1A
+            FQpBdhCxvF29vV4Iv5PTms+FpYRYaYcRAa5W+1mTpUG7+H5n7wc/492iaNi2Ze4N
+            =AeB4
+            -----END PGP MESSAGE-----
+          fp: BC3D81453A31326701E14F9CD479A2A85414CE28
+    version: 3.13.3

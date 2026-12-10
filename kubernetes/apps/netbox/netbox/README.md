@@ -24,3 +24,15 @@ Keep the session key and token pepper recoverable outside cluster backups; Veler
 1. With all prerequisites verified, enable the production Flux Kustomization source and reconcile. Confirm the HelmRelease and web/worker deployments become Ready and the media claim is bound.
 2. Run `kubectl --context admin@k8s-prod -n netbox port-forward --address 127.0.0.1 svc/netbox 18080:80`, then open `http://localhost:18080`. Verify authentication and create a disposable inventory object.
 3. Back up PostgreSQL natively and the media volume with Velero. Restore into an isolated namespace, recover the credentials separately, and check that the inventory object and disposable media are present. Do not switch live traffic until both restores pass.
+
+The pilot login (username and password only) is backed up in
+`netbox-superuser.sops.yaml`, encrypted with age and GPG. It is excluded from the
+Flux bundle. If rebuilding the Kubernetes Secret, add the empty chart-required
+fields during the out-of-band apply:
+
+```bash
+set -o pipefail
+sops decrypt --output-type json kubernetes/apps/netbox/netbox/netbox-superuser.sops.yaml |
+  jq '.stringData += {email: "", api_token: ""}' |
+  kubectl --context admin@k8s-prod apply --server-side -f -
+```
