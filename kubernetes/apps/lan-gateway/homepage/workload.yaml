@@ -53,10 +53,49 @@ data:
     theme: dark
 
     '
-  services.yaml: "- Observability:\n    - Grafana Cloud:\n        href: https://sinlessindustries.grafana.net/\n\
-    \        description: Kubernetes metrics and logs\n- Platform:\n    - Infrastructure:\n\
-    \        href: https://github.com/SinLess-Industries/Infrastructure\n        description:\
-    \ Flux manifests and runbooks\n"
+  services.yaml: |
+    - Proxmox:
+        - PVE-01:
+            icon: proxmox.png
+            href: https://10.42.0.63:8006/
+            description: Proxmox host
+            widget:
+              type: proxmox
+              url: https://10.42.0.63:8006
+              node: pve-01
+              username: "{{HOMEPAGE_FILE_PROXMOX_USER}}"
+              password: "{{HOMEPAGE_FILE_PROXMOX_TOKEN}}"
+              fields: [vms, lxc, resources.cpu, resources.mem]
+        - PVE-02:
+            icon: proxmox.png
+            href: https://10.42.0.15:8006/
+            description: Desktop-backed Proxmox node
+            widget:
+              type: proxmox
+              url: https://10.42.0.63:8006
+              node: pve-02
+              username: "{{HOMEPAGE_FILE_PROXMOX_USER}}"
+              password: "{{HOMEPAGE_FILE_PROXMOX_TOKEN}}"
+              fields: [vms, lxc, resources.cpu, resources.mem]
+        - PVE-03:
+            icon: proxmox.png
+            href: https://10.42.0.65:8006/
+            description: Proxmox host
+            widget:
+              type: proxmox
+              url: https://10.42.0.63:8006
+              node: pve-03
+              username: "{{HOMEPAGE_FILE_PROXMOX_USER}}"
+              password: "{{HOMEPAGE_FILE_PROXMOX_TOKEN}}"
+              fields: [vms, lxc, resources.cpu, resources.mem]
+    - Observability:
+        - Grafana Cloud:
+            href: https://sinlessindustries.grafana.net/
+            description: Kubernetes metrics and logs
+    - Platform:
+        - Infrastructure:
+            href: https://github.com/SinLess-Industries/Infrastructure
+            description: Flux manifests and runbooks
   kubernetes.yaml: 'mode: cluster
 
     gateway: true
@@ -120,6 +159,12 @@ spec:
         - name: http
           containerPort: 3000
         env:
+        - name: NODE_EXTRA_CA_CERTS
+          value: /run/secrets/homepage-proxmox/ca.pem
+        - name: HOMEPAGE_FILE_PROXMOX_USER
+          value: /run/secrets/homepage-proxmox/username
+        - name: HOMEPAGE_FILE_PROXMOX_TOKEN
+          value: /run/secrets/homepage-proxmox/token
         - name: POD_IP
           valueFrom:
             fieldRef:
@@ -144,7 +189,13 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /app/config
+        - name: proxmox
+          mountPath: /run/secrets/homepage-proxmox
+          readOnly: true
       volumes:
+      - name: proxmox
+        secret:
+          secretName: homepage-proxmox
       - name: config
         emptyDir: {}
       - name: defaults
