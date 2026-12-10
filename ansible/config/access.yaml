@@ -1,0 +1,7 @@
+---
+# Group names alone confer no privileges. Membership is explicit.
+linux_groups_version: 1
+linux_groups:
+  - name: homelab_users
+  - name: homelab_operators
+  - name: homelab_monitoring

@@ -1,0 +1,37 @@
+---
+# Linux OS groups, not Ansible inventory groups. Only linux_groups is intended
+# for baseline creation. This file grants no memberships or permissions.
+linux_groups_version: 1
+linux_group_defaults:
+  state: present
+  system: false
+
+# Keep aligned with ansible/config/access.yaml until there is one source of truth.
+linux_groups:
+  - name: homelab_users
+    description: General homelab users
+  - name: homelab_operators
+    description: Homelab operators without implicit sudo access
+  - name: homelab_monitoring
+    description: Monitoring users without implicit access to system logs
+
+# Reference only. Opt in per host or inventory group only when a service
+# needs the group. Set system: true for service-only groups.
+linux_group_catalog:
+  automation: [automation, ansible, gitops, terraform]
+  runtime: [container]
+  security: [security, certs, shared-certs]
+  observability: [monitoring, logging, tracing]
+  operations: [operations, storage, backup]
+  emergency: [breakglass]
+
+# Policy metadata for a future role; this file does not enforce it.
+linux_groups_policy:
+  # OS, package, or user-owned groups: do not create or modify in a baseline.
+  protected_groups: [root, sudo, wheel, adm, systemd-journal, docker, vault, sinless777]
+  # Explicit review before granting access. Docker membership is effectively root.
+  restricted_membership: [root, sudo, wheel, adm, systemd-journal, docker, vault, security, certs, shared-certs, operations, storage, backup, breakglass]
+
+# Define memberships in account configuration, not here.
+# Use fixed GIDs only for shared ownership requirements after checking each host
+# for collisions. Do not renumber existing groups as part of baseline setup.

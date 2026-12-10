@@ -1,0 +1,9 @@
+---
+# Inspect only. Node identities and pinned join fingerprint live in the inventory.
+proxmox_management_mode: inspect
+proxmox_manage_host_settings: false
+proxmox_allow_reboot: false
+proxmox_api_validate_certs: true
+proxmox_api_url: "{{ infra_proxmox_api_url }}"
+proxmox_api_token_file: "{{ infra_proxmox_api_token_file_ansible }}"
+# Inherit SSH host-key verification from ansible.cfg.

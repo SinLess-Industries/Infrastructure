@@ -1,0 +1,14 @@
+---
+# Never derive destructive targets from disk discovery, globs, or empty lists.
+proxmox_storage_enabled: false
+proxmox_storage_auto_discover_disks: false
+proxmox_storage_clean_all_disks: false
+proxmox_storage_clean_disk_patterns: []
+proxmox_storage_disk_allowlist: []
+proxmox_storage_import_existing: false
+# Previously observed, inventory only. Not shared or redundant.
+proxmox_storage_observed:
+  pve-02:
+    type: lvmthin
+    shared: false
+    storage_ids: [pve02-disk01, pve02-disk02, pve02-disk03, pve02-disk04, pve02-disk05, pve02-disk06, pve02-disk07, pve02-disk08]

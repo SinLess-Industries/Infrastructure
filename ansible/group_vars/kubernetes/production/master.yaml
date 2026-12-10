@@ -1,0 +1,36 @@
+---
+# Talos production control-plane planning policy. Not a deployment input.
+# Load the shared and production main.yaml files first. Keep actual Talos
+# settings and VM placement in Terraform, not Ansible.
+kubernetes_production_control_plane:
+  management: terraform
+  bootstrap_enabled: false
+  # Talos sets the standard role label. Verify it after bootstrap;
+  # do not pass the reserved label through kubelet extraArgs.
+  expected_talos_node_labels:
+    node-role.kubernetes.io/control-plane: ""
+  # Map these custom labels to machine.nodeLabels in the Terraform-managed
+  # Talos control-plane config. Physical host labels belong on each node.
+  node_labels:
+    sinlessindustries.com/environment: production
+    sinlessindustries.com/node-role: control-plane
+  scheduling:
+    allow_application_workloads: false
+  placement:
+    # Target three members on three independent physical hosts for production
+    # HA. Multiple VMs on the same physical host do not count separately.
+    desired_members: 3
+    spread_across_physical_hosts: true
+  api:
+    # Keep the API private. The endpoint and VIP are set in Terraform;
+    # this file does not reserve addresses or add TLS SANs.
+    exposure: private
+  etcd:
+    backups:
+      required_before_production: true
+      off_cluster_copy_required: true
+      restore_test_required: true
+    expose_metrics_publicly: false
+
+# Do not use this file with legacy RKE2 playbooks. It does not create nodes,
+# bootstrap etcd, configure backups, or change an existing cluster.

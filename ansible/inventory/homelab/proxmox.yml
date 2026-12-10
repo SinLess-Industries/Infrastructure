@@ -1,0 +1,27 @@
+---
+all:
+  children:
+    proxmox_members:
+      hosts:
+        pve-01:
+          ansible_host: 10.42.0.63
+          proxmox_fqdn: pve-01.local.sinlessindustries.com
+          proxmox_link0: 10.42.0.63
+        pve-02:
+          ansible_host: 10.42.0.15
+          proxmox_fqdn: pve-02.local.sinlessindustries.com
+          proxmox_link0: 10.42.0.15
+        pve-03:
+          ansible_host: 10.42.0.65
+          proxmox_fqdn: pve-03.local.sinlessindustries.com
+          proxmox_link0: 10.42.0.65
+    proxmox_setup_targets:
+      hosts: {}
+    proxmox_create_targets:
+      hosts: {}
+    proxmox_join_targets:
+      hosts: {}
+  vars:
+    proxmox_cluster_name: SinLess-Indust
+    proxmox_join_seed: pve-01
+    proxmox_join_fingerprint: "6B:57:D2:EF:BD:43:08:4B:EA:17:18:C4:03:94:16:85:05:A6:C0:A4:C1:E0:E0:A2:9F:20:B6:98:6A:A4:3E:D2"

@@ -1,0 +1,16 @@
+---
+# Verify actual membership and quorum before any explicit cluster operation.
+proxmox_cluster_enabled: false
+proxmox_cluster_bootstrap: false
+proxmox_cluster_mode: inspect
+proxmox_cluster:
+  enforce_quorum: true
+  require_pinned_join_fingerprint: true
+  require_empty_join_candidate: true
+  skip_confirmed_members: true
+  fail_on_membership_disagreement: true
+  join_serial: 1
+  allow_rejoin: false
+  allow_force_join: false
+  allow_quorum_override: false
+  allow_member_removal: false

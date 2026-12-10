@@ -1,0 +1,34 @@
+---
+# Host-free inventory root. It defines groups; it does not load sibling files.
+# Select only the source needed by a playbook. For example, from repo root:
+#   ansible-inventory -i ansible/inventory/all.yaml \
+#     -i ansible/inventory/homelab/proxmox.yml --graph
+# Inspect dev.yaml and dns.yaml separately before including either source.
+all:
+  children:
+    homelab:
+      children:
+        # Membership inventory for read-only checks, not a change target.
+        proxmox_members:
+          hosts: {}
+        # Terraform-owned Talos plan. No SSH host entries.
+        kubernetes_prod:
+          children:
+            kubernetes_prod_control_plane:
+              hosts: {}
+            kubernetes_prod_workers:
+              hosts: {}
+
+    # Keep operation groups separate from membership and empty by default.
+    proxmox_setup_targets:
+      hosts: {}
+    proxmox_create_targets:
+      hosts: {}
+    proxmox_join_targets:
+      hosts: {}
+    linux_baseline_targets:
+      hosts: {}
+    linux_account_targets:
+      hosts: {}
+    shell_environment_targets:
+      hosts: {}

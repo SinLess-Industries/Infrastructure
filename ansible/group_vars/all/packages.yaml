@@ -1,0 +1,114 @@
+---
+# APT package profiles for Debian/Ubuntu guests. This catalog does not install
+# packages or configure services. Validate package candidates on the target OS.
+packages_enabled_groups: [bootstrap, production]
+
+apt_packages:
+  # Remote Python only. The Ansible controller uses the repo's .venv.
+  bootstrap:
+    - ca-certificates
+    - curl
+    - python3
+    - python3-apt
+
+  production:
+    - git
+    - htop
+    - iproute2
+    - jq
+    - lsof
+    - nano
+    - rsync
+    - tar
+    - tmux
+    - unzip
+
+  # Ubuntu VMs only. Dedicated security tasks should validate kernel support,
+  # enable AppArmor, configure security-only upgrades without auto-reboots,
+  # and configure CrowdSec detection. Installation alone is not configuration.
+  ubuntu_security:
+    - apparmor
+    - unattended-upgrades
+    - crowdsec
+
+  # Explicit per-host opt-in. Installing the bouncer may affect firewall rules.
+  crowdsec_firewall:
+    - crowdsec-firewall-bouncer
+  audit:
+    - auditd
+  wazuh_agent:
+    # Requires a trusted repository and explicit enrollment configuration.
+    - wazuh-agent
+
+  # Keep Zsh, Oh My Zsh, and Starship in the shell role.
+  shell:
+    - bash-completion
+    - fzf
+    - ncdu
+    - ripgrep
+    - tree
+
+  networking:
+    - dnsutils
+    - ethtool
+    - ipcalc
+    - mtr-tiny
+    - openssl
+    - traceroute
+
+  storage:
+    - smartmontools
+    - sysstat
+
+  observability:
+    - iftop
+    - iotop
+    - strace
+    - tcpdump
+
+  # Select one runtime on dedicated hosts; Docker brings its own dependencies.
+  docker_runtime:
+    - docker.io
+  podman_runtime:
+    - podman
+  container_tools:
+    - buildah
+    - skopeo
+
+  # KVM guests only, not LXC or bare-metal Proxmox.
+  qemu_guest:
+    - qemu-guest-agent
+  virtualization:
+    - cloud-image-utils
+    - qemu-utils
+    - virtinst
+
+  development:
+    - build-essential
+    - pkg-config
+    - shellcheck
+    - shfmt
+    - yamllint
+  fonts:
+    - fonts-firacode
+    - fonts-noto
+  devops_cli:
+    - gh
+
+# Reference profiles. Do not apply them to Talos, Proxmox hosts, or appliances.
+# A future role should deduplicate the resolved package list before installing.
+package_profiles:
+  minimal_server: [bootstrap, production]
+  ubuntu_server: [bootstrap, production, networking, ubuntu_security]
+  ubuntu_kvm_guest: [bootstrap, production, networking, ubuntu_security, qemu_guest]
+  development_workstation: [bootstrap, production, shell, development, fonts]
+
+# Metadata for future role validation; not enforced by this file.
+packages_policy:
+  require_known_groups: true
+  allow_empty_groups: false
+  install_recommends_default: false
+  update_cache_default: true
+  cache_valid_time_seconds: 3600
+  mutually_exclusive_groups:
+    - [docker_runtime, podman_runtime]

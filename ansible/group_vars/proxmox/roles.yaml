@@ -1,0 +1,9 @@
+---
+# Review effective user and token permissions separately before deployment.
+proxmox_roles_enabled: false
+proxmox_roles: {}
+proxmox_role_policy:
+  monitoring_builtin_role: PVEAuditor
+  require_explicit_acl_path: true
+  allow_root_acl: false
+  allow_acl_propagation_by_default: false

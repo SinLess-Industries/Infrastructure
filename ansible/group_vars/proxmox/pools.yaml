@@ -1,0 +1,9 @@
+---
+# Resource pools are ACL/resource groupings, not storage pools.
+proxmox_pools_enabled: false
+proxmox_pools: {}
+proxmox_pool_catalog:
+  automation: Automation workloads
+  production: Production workloads
+  development: Development workloads
+  staging: Staging workloads

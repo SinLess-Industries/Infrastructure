@@ -1,0 +1,86 @@
+---
+# Standalone, detection-only pilot defaults. These are not applied to the VM.
+wazuh_manager:
+  environment: pilot
+  role: standalone
+  organization: SinLess Industries
+  local_domain: local.sinlessindustries.com
+wazuh_compliance_profiles: []
+wazuh_global:
+  logall: "no"
+  logall_json: "no"
+  email_notification: "no"
+wazuh_alerts:
+  log_alert_level: 3
+wazuh_logging: {}
+wazuh_remote:
+  secure: {enabled: false}
+  syslog: {enabled: false}
+wazuh_auth:
+  # Render an explicit disabled auth block rather than rely on daemon defaults.
+  enabled: true
+  disabled: "yes"
+  remote_enrollment: "no"
+  purge: "no"
+  use_password: "yes"
+  force: {enabled: "no", disconnected_time: {enabled: "no", value: 1h}}
+wazuh_cluster:
+  enabled: false
+wazuh_indexer:
+  # The existing pilot indexer is unchanged. Enable in a future managed config
+  # only after validating the endpoint and TLS material.
+  enabled: false
+wazuh_ruleset: {}
+wazuh_localfiles: []
+wazuh_system_audit:
+  enabled: false
+  install: false
+
+# Use hash/metadata checks, not file-content diffs.
+wazuh_syscheck:
+  enabled: true
+  disabled: "no"
+  synchronization: {}
+  frequency: 43200
+  restart_audit: "no"
+  skip_nfs: "yes"
+  skip_dev: "yes"
+  skip_proc: "yes"
+  skip_sys: "yes"
+  directories:
+    - path: /etc/ssh
+      attributes: {check_all: "yes", report_changes: "no"}
+    - path: /etc/sudoers
+      attributes: {check_all: "yes", report_changes: "no"}
+    - path: /etc/sudoers.d
+      attributes: {check_all: "yes", report_changes: "no"}
+wazuh_rootcheck: {enabled: true, disabled: "no"}
+wazuh_sca: {enabled: true}
+wazuh_vulnerability_detection:
+  # Requires verified package inventory and indexer connectivity.
+  enabled: false
+  index_status: "no"
+wazuh_syscollector:
+  enabled: true
+  ports: {all: "no", enabled: "no"}
+  processes: "no"
+  users: "no"
+  groups: "no"
+  browser_extensions: "no"
+  synchronization: {}
+wazuh_docker_listener: {enabled: false}
+wazuh_osquery: {enabled: false}
+wazuh_github: {enabled: false}
+wazuh_integrations:
+  virustotal: {enabled: false}
+  slack: {enabled: false}
+  shuffle: {enabled: false}
+  discord: {enabled: false}
+wazuh_commands: []
+wazuh_command_wodles: []
+wazuh_active_responses: []
+wazuh_reports: {enabled: false}
+wazuh_rule_test: {enabled: false}
+wazuh_local_internal_options:
+  agent_remote_conf: false
+  remote_commands: false

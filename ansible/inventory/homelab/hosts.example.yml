@@ -1,0 +1,11 @@
+---
+all:
+  children:
+    linux_baseline_targets:
+      hosts: {}
+    linux_account_targets:
+      hosts: {}
+    proxmox_setup_targets:
+      hosts: {}
+    shell_environment_targets:
+      hosts: {}

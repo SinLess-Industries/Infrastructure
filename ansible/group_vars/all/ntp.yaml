@@ -1,0 +1,12 @@
+---
+# Shared defaults for roles that consume generic NTP settings.
+# Timezone affects display only; NTP synchronizes the underlying clock.
+ntp_timezone: UTC
+
+# Reuse the configured stratum 1 upstreams in chrony.yaml rather than
+# maintaining a second list. Load both files when setting vars_files manually.
+# Override per inventory group or host only with verified replacement sources.
+ntp_servers: "{{ chrony_servers }}"
+
+# No mixed-stratum public pool fallback.
+ntp_pools: []

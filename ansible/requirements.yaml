@@ -1,0 +1,19 @@
+---
+# Galaxy dependencies for the planned Ansible roles.
+# Controller Python packages belong in requirements.txt, not here.
+collections:
+  # Account role: manage approved SSH public keys without replacing other keys.
+  - name: ansible.posix
+    version: "2.1.0"
+  # Docker host role: Docker and Compose configuration on enrolled hosts.
+  - name: community.docker
+    version: "5.2.0"
+  # Proxmox role: scoped API queries and approved configuration changes.
+  # Terraform still owns guest provisioning. API modules need proxmoxer and
+  # requests on the execution host; declare those with the play that uses them.
+  - name: community.proxmox
+    version: "1.6.0"
+
+# Host setup, cluster membership and the Linux baseline use repo-owned roles.
+# Add an external role only if a playbook actually delegates to it.
+roles: []

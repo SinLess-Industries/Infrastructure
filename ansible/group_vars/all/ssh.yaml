@@ -1,0 +1,382 @@
+---
+# SSH policy for the Ansible rebuild. Do not apply to live hosts until access
+# works in a disposable guest and console recovery has been tested.
+# Keep signing keys outside Git. Only deploy the public keys and certificates
+# needed for each trust direction; never use the user CA as a host CA.
+
+ssh_controller_repo_root: "{{ infra_repo_root }}"
+ssh_controller_outputs_dir: "{{ ssh_controller_repo_root }}/.local"
+
+ssh_controller_ssh_output_dir: "{{ ssh_controller_outputs_dir }}/pki/ssh"
+ssh_controller_root_materials_dir: "{{ ssh_controller_ssh_output_dir }}/root"
+
+# Canonical SSH CA output directory.
+ssh_ca_output_dir: "{{ ssh_controller_ssh_output_dir }}"
+
+# Public CA key candidates on the controller.
+# Keep this list small and canonical to avoid accidentally trusting stale CAs.
+ssh_controller_ca_pub_candidates:
+  - "{{ ssh_ca_output_dir }}/user-ca.pub"
+
+ssh_controller_host_ca_pub: "{{ ssh_ca_output_dir }}/host-ca.pub"
+
+# =============================================================================
+# Local DNS / host identity
+# =============================================================================
+
+ssh_primary_local_domain: "local.sinlessindustries.com"
+
+ssh_local_dns_zones:
+  - "{{ ssh_primary_local_domain }}"
+
+ssh_known_host_patterns:
+  - "*.{{ ssh_primary_local_domain }}"
+  - "10.42.0.*"
+  - "pve-01"
+  - "pve-02"
+  - "pve-03"
+
+# =============================================================================
+# Managed-node SSH paths
+# =============================================================================
+
+ssh_trusted_user_ca_keys_path: "/etc/ssh/ca/user-ca.pub"
+
+ssh_authorized_principals_dir: "/etc/ssh/auth_principals"
+ssh_authorized_principals_file: "{{ ssh_authorized_principals_dir }}/%u"
+
+ssh_host_certificate_path: "/etc/ssh/ssh_host_ed25519_key-cert.pub"
+
+ssh_root_identity_file: "/root/.ssh/id_ed25519"
+ssh_root_certificate_file: "/root/.ssh/id_ed25519-cert.pub"
+
+# =============================================================================
+# SSH policy defaults
+# =============================================================================
+
+ssh_default_identity_file: "~/.ssh/id_ed25519"
+ssh_default_certificate_file: "~/.ssh/id_ed25519-cert.pub"
+
+ssh_default_strict_host_key_checking: "yes"
+
+# =============================================================================
+# Main SSH configuration object
+# =============================================================================
+
+ssh:
+  # ---------------------------------------------------------------------------
+  # Controller-side material
+  # ---------------------------------------------------------------------------
+
+  controller:
+    repo_root: "{{ ssh_controller_repo_root }}"
+    outputs_dir: "{{ ssh_controller_outputs_dir }}"
+    ssh_output_dir: "{{ ssh_controller_ssh_output_dir }}"
+    root_materials_dir: "{{ ssh_controller_root_materials_dir }}"
+    ca_output_dir: "{{ ssh_ca_output_dir }}"
+    ca_pub_candidates: "{{ ssh_controller_ca_pub_candidates }}"
+    host_ca_public_key: "{{ ssh_controller_host_ca_pub }}"
+
+  # ---------------------------------------------------------------------------
+  # Host identity / DNS
+  # ---------------------------------------------------------------------------
+
+  hosts:
+    primary_local_domain: "{{ ssh_primary_local_domain }}"
+    zones: "{{ ssh_local_dns_zones }}"
+    extra_lines: []
+
+  # ---------------------------------------------------------------------------
+  # Known hosts / CA trust
+  # ---------------------------------------------------------------------------
+
+  known_hosts:
+    enabled: false
+
+    cert_authority_patterns: "{{ ssh_known_host_patterns }}"
+
+    trusted_user_ca_keys: "{{ ssh_trusted_user_ca_keys_path }}"
+
+    managed_known_hosts_file: "~/.ssh/known_hosts"
+
+    strict_host_key_checking: "{{ ssh_default_strict_host_key_checking }}"
+
+  # ---------------------------------------------------------------------------
+  # SSH server policy
+  # ---------------------------------------------------------------------------
+
+  server:
+    enabled: false
+
+    port: 22
+
+    listen_addresses:
+      - "0.0.0.0"
+
+    address_family: "any"
+
+
+    # Authentication
+    pubkey_authentication: true
+    password_authentication: false
+    permit_empty_passwords: false
+    kbd_interactive_authentication: false
+    keyboard_interactive_authentication: false
+    challenge_response_authentication: false
+
+    authentication_methods: "publickey"
+
+    # Explicit per-host override for Proxmox if required; never roll out globally.
+    permit_root_login: "no"
+    root_pubkey_only: false
+
+    use_pam: true
+
+    # CA-backed user authentication
+    trusted_user_ca_keys: "{{ ssh_trusted_user_ca_keys_path }}"
+    authorized_principals_dir: "{{ ssh_authorized_principals_dir }}"
+    authorized_principals_file: "{{ ssh_authorized_principals_file }}"
+
+    # Host certificate
+    enable_host_certificate: false
+    host_certificate_path: "{{ ssh_host_certificate_path }}"
+
+    # Session hardening
+    x11_forwarding: false
+    allow_agent_forwarding: false
+    allow_tcp_forwarding: false
+    gateway_ports: "no"
+    permit_tunnel: "no"
+    permit_user_environment: false
+    permit_user_rc: false
+    compression: "no"
+
+    # Keepalive / connection controls
+    tcp_keep_alive: true
+    client_alive_interval: 300
+    client_alive_count_max: 2
+    login_grace_time: 30
+    max_auth_tries: 6
+    max_sessions: 10
+    max_startups: "10:30:60"
+
+    # DNS / logging
+    use_dns: false
+    log_level: "VERBOSE"
+    syslog_facility: "AUTH"
+
+    # Preserve the distro SFTP subsystem unless intentionally managed.
+    sftp_subsystem_override: false
+    sftp_subsystem: "internal-sftp"
+
+    # Optional user allowlist.
+    # Keep empty unless the ssh role explicitly supports AllowUsers rendering.
+    allow_users: []
+
+    # Optional group allowlist.
+    # Keep empty unless the ssh role explicitly supports AllowGroups rendering.
+    allow_groups: []
+
+    # Login banner
+    banner_enabled: true
+    banner_path: "/etc/issue.net"
+    banner_content: |
+      ***************************************************************************
+                               AUTHORIZED USE ONLY
+      ***************************************************************************
+                        SinLess Industries - SSH Access Policy
+      ---------------------------------------------------------------------------
+
+      This information system is owned and operated by SinLess Industries and is
+      provided for authorized use only.
+
+      Access is restricted to authorized users for legitimate business purposes.
+      All access is subject to SinLess Industries policies, standards, and Terms
+      of Use, and applicable laws and regulations, including but not limited to
+      HIPAA, SOC 2 Trust Services Criteria, PCI DSS, NIST SP 800-53, and GDPR.
+
+      This system and all data on it may be monitored, intercepted, recorded,
+      copied, audited, inspected, and disclosed by authorized personnel at any
+      time. There is no expectation of privacy.
+
+      By accessing or using this system, you expressly consent to monitoring,
+      recording, and auditing, and agree to comply with all applicable policies
+      and controls.
+
+      Unauthorized access, use, or modification is strictly prohibited and may
+      result in revocation of access, disciplinary action, and civil and/or
+      criminal penalties.
+
+      If you are not an authorized user or do not agree to these terms,
+      disconnect immediately.
+
+      ***************************************************************************
+
+  # ---------------------------------------------------------------------------
+  # Map each local account to its own certificate principal. Do not delegate
+  # root or emergency access to an ordinary user certificate.
+  principals:
+    root: [root]
+    sinless777: [sinless777]
+    ansible: [ansible]
+    automation: [automation]
+    breakglass: [breakglass]
+
+  # ---------------------------------------------------------------------------
+  # Root client material
+  # ---------------------------------------------------------------------------
+  # Used when root needs a local SSH identity for controlled automation paths.
+  # ---------------------------------------------------------------------------
+
+  root_client:
+    enabled: false
+    identity_file: "{{ ssh_root_identity_file }}"
+    certificate_file: "{{ ssh_root_certificate_file }}"
+    identities_only: true
+    strict_host_key_checking: "{{ ssh_default_strict_host_key_checking }}"
+    password_authentication: false
+    user_known_hosts_file: "/root/.ssh/known_hosts"
+
+  # ---------------------------------------------------------------------------
+  # Authorized keys fallback
+  # ---------------------------------------------------------------------------
+  # Certificates are preferred. Raw authorized_keys are retained only as a
+  # controlled fallback for bootstrap/recovery.
+  # ---------------------------------------------------------------------------
+
+  authorized_keys:
+    root:
+      enabled: false
+      exclusive: false
+      keys: []
+
+    sinless777:
+      enabled: false
+      exclusive: false
+      keys: []
+
+    ansible:
+      enabled: false
+      exclusive: false
+      keys: []
+
+    automation:
+      enabled: false
+      exclusive: false
+      keys: []
+
+    breakglass:
+      enabled: false
+      exclusive: false
+      keys: []
+
+  # ---------------------------------------------------------------------------
+  # Client config
+  # ---------------------------------------------------------------------------
+
+  client_config:
+    enabled: false
+
+    zones: "{{ ssh_local_dns_zones }}"
+
+    identity_file: "{{ ssh_default_identity_file }}"
+    certificate_file: "{{ ssh_default_certificate_file }}"
+
+    identities_only: true
+    strict_host_key_checking: "{{ ssh_default_strict_host_key_checking }}"
+    pubkey_authentication: true
+    password_authentication: false
+
+    server_alive_interval: 30
+    server_alive_count_max: 3
+    connect_timeout: 10
+
+    user_known_hosts_file: "~/.ssh/known_hosts"
+
+    hosts:
+      - pattern: "10.42.0.*"
+        identity_file: "{{ ssh_default_identity_file }}"
+        certificate_file: "{{ ssh_default_certificate_file }}"
+        identities_only: true
+        strict_host_key_checking: "{{ ssh_default_strict_host_key_checking }}"
+        pubkey_authentication: true
+        password_authentication: false
+        server_alive_interval: 30
+        server_alive_count_max: 3
+
+      - pattern: "*.{{ ssh_primary_local_domain }}"
+        identity_file: "{{ ssh_default_identity_file }}"
+        certificate_file: "{{ ssh_default_certificate_file }}"
+        identities_only: true
+        strict_host_key_checking: "{{ ssh_default_strict_host_key_checking }}"
+        pubkey_authentication: true
+        password_authentication: false
+        server_alive_interval: 30
+        server_alive_count_max: 3
+
+      - pattern: "pve-* *.pve.{{ ssh_primary_local_domain }}"
+        identity_file: "{{ ssh_default_identity_file }}"
+        certificate_file: "{{ ssh_default_certificate_file }}"
+        identities_only: true
+        strict_host_key_checking: "{{ ssh_default_strict_host_key_checking }}"
+        pubkey_authentication: true
+        password_authentication: false
+        server_alive_interval: 30
+        server_alive_count_max: 3
+
+  # ---------------------------------------------------------------------------
+  # Validation policy metadata
+  # ---------------------------------------------------------------------------
+
+  policy:
+    # Policy metadata only; enforce CA readiness before enabling deployment.
+    require_ca_backed_auth: false
+    require_password_authentication_disabled: true
+    require_keyboard_interactive_disabled: true
+    require_root_password_login_disabled: true
+    require_banner: true
+    require_strict_host_key_checking: true
+
+    allowed_strict_host_key_checking_values:
+      - "yes"
+
+    protected_users:
+      - root
+      - sinless777
+      - ansible
+      - breakglass
+
+    managed_certificate_users:
+      - root
+      - sinless777
+      - ansible
+      - automation
+      - breakglass
+
+    privileged_principal_delegations: {}
+
+# =============================================================================
+# Backward-compatible top-level aliases
+# -----------------------------------------------------------------------------
+# These preserve compatibility with existing role tasks/templates that still
+# reference the older flat variables directly.
+# =============================================================================
+
+ssh_principals: "{{ ssh.principals }}"
+
+ssh_known_hosts_cert_authority_patterns: "{{ ssh.known_hosts.cert_authority_patterns }}"
+ssh_known_hosts_trusted_user_ca_keys: "{{ ssh.known_hosts.trusted_user_ca_keys }}"
+
+ssh_server_port: "{{ ssh.server.port }}"
+ssh_server_listen_addresses: "{{ ssh.server.listen_addresses }}"
+ssh_server_password_authentication: "{{ ssh.server.password_authentication }}"
+ssh_server_pubkey_authentication: "{{ ssh.server.pubkey_authentication }}"
+ssh_server_permit_root_login: "{{ ssh.server.permit_root_login }}"
+ssh_server_trusted_user_ca_keys: "{{ ssh.server.trusted_user_ca_keys }}"
+ssh_server_authorized_principals_file: "{{ ssh.server.authorized_principals_file }}"
+ssh_server_host_certificate_path: "{{ ssh.server.host_certificate_path }}"
+ssh_server_banner_path: "{{ ssh.server.banner_path }}"
+ssh_server_banner_content: "{{ ssh.server.banner_content }}"
+
+ssh_root_client_identity_file: "{{ ssh.root_client.identity_file }}"
+ssh_root_client_certificate_file: "{{ ssh.root_client.certificate_file }}"

@@ -1,0 +1,22 @@
+---
+# Shared Chrony defaults. Override per inventory group or host.
+#
+# The current template renders one 'server ... iburst' per hostname.
+# Keep the upstreams on the same leap-second policy: do not mix
+# leap-smearing providers (such as Google Public NTP) with these sources.
+chrony_servers:
+  # Netnod public stratum 1 NTP: Stockholm and Gothenburg.
+  - sth1.ntp.netnod.se
+  - gbg1.ntp.netnod.se
+  # SIDN Labs TimeNL production stratum 1 NTP: Arnhem and Ede.
+  - ntppool1.time.nl
+  - ntppool2.time.nl
+
+# Client-only by default. On a dedicated LAN time server, replace this
+# with the specific client subnet(s); do not use a blanket allow rule.
+# Remove any legacy chrony_allow override when migrating to this setting.
+chrony_allow_networks: []
+
+# Leave chrony_local_stratum undefined. Hosts should not advertise their
+# own clock as synchronized time when all upstreams are unreachable.
+# This does not enable NTS. The current template uses standard NTP.

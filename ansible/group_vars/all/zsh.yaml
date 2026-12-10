@@ -1,0 +1,324 @@
+---
+# =============================================================================
+# Global Zsh / Oh My Zsh Configuration
+# -----------------------------------------------------------------------------
+# Purpose:
+#   Defines global shell defaults for interactive infrastructure users.
+#
+# Ownership boundaries:
+#   - Users are defined in:
+#       ansible/config/users.sops.yaml (SOPS)
+#   - Package installation is handled by:
+#       Ansible/group_vars/all/packages.yaml
+#       Ansible/roles/packages
+#   - This file defines shell behavior, Oh My Zsh behavior, plugins,
+#     completion behavior, prompt behavior, and shell safety defaults.
+#
+# Security / safety:
+#   - System and non-interactive users are skipped.
+#   - Plugin updates are disabled during normal playbook runs.
+#   - Plugin clones are shallow and pinned-capable.
+#   - Default shell changes are limited to explicitly listed users.
+# =============================================================================
+
+# =============================================================================
+# Core shell behavior
+# =============================================================================
+
+zsh_default_shell: /usr/bin/zsh
+
+shell_install_zsh: false
+shell_install_oh_my_zsh: false
+shell_install_starship: false
+shell_set_default_shell: false
+shell_config_enabled: false
+
+# Skip users that should not receive interactive shell configuration.
+zsh_skip_for_system_users: true
+zsh_skip_locked_users: true
+zsh_noninteractive_safe: true
+
+# Shells treated as non-interactive.
+zsh_noninteractive_shells:
+  - /usr/sbin/nologin
+  - /sbin/nologin
+  - /bin/false
+  - /usr/bin/false
+
+# =============================================================================
+# Users that should receive shell configuration
+# -----------------------------------------------------------------------------
+# Keep this explicit. Do not apply Oh My Zsh to root, automation, or breakglass
+# by default.
+# =============================================================================
+
+shell_config_users:
+  - name: sinless777
+    home_directory: /home/sinless777
+    shell: /usr/bin/zsh
+    install_oh_my_zsh: false
+    install_starship: false
+    set_default_shell: false
+
+# =============================================================================
+# Oh My Zsh
+# =============================================================================
+
+# Use a separately verified commit when installation is explicitly enabled.
+oh_my_zsh_repo: https://github.com/ohmyzsh/ohmyzsh.git
+oh_my_zsh_revision: ""
+oh_my_zsh_dir: ".oh-my-zsh"
+oh_my_zsh_custom_dir: ".oh-my-zsh/custom"
+oh_my_zsh_plugins_dir: ".oh-my-zsh/custom/plugins"
+
+zsh_theme: robbyrussell
+
+# Base plugins loaded in .zshrc.
+zsh_base_plugins:
+  - git
+  - sudo
+  - docker
+  - docker-compose
+  - kubectl
+  - helm
+  - terraform
+  - ansible
+  - history
+  - colored-man-pages
+  - command-not-found
+
+# =============================================================================
+# Oh My Zsh custom plugins
+# -----------------------------------------------------------------------------
+# These are cloned under:
+#   ~/.oh-my-zsh/custom/plugins/<name>
+#
+# Plugin updates are disabled by default for deterministic playbook runs.
+# =============================================================================
+
+zsh_plugins:
+  # ---------------------------------------------------------------------------
+  # UX / safety
+  # ---------------------------------------------------------------------------
+
+  - name: zsh-syntax-highlighting
+    repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
+    version: ""
+    enabled: false
+
+  - name: zsh-autosuggestions
+    repo: https://github.com/zsh-users/zsh-autosuggestions.git
+    version: ""
+    enabled: false
+
+  - name: zsh-completions
+    repo: https://github.com/zsh-users/zsh-completions.git
+    version: ""
+    enabled: false
+
+  - name: you-should-use
+    repo: https://github.com/MichaelAquilina/zsh-you-should-use.git
+    version: ""
+    enabled: false
+
+  # ---------------------------------------------------------------------------
+  # History / navigation
+  # ---------------------------------------------------------------------------
+
+  - name: history-substring-search
+    repo: https://github.com/zsh-users/zsh-history-substring-search.git
+    version: ""
+    enabled: false
+
+  - name: z
+    repo: https://github.com/rupa/z.git
+    version: ""
+    enabled: false
+
+  # ---------------------------------------------------------------------------
+  # Tooling enhancements
+  # ---------------------------------------------------------------------------
+
+  - name: zsh-bat
+    repo: https://github.com/fdellwing/zsh-bat.git
+    version: ""
+    enabled: false
+
+  - name: fzf
+    repo: https://github.com/junegunn/fzf.git
+    version: ""
+    enabled: false
+
+# Backward-compatible alias for roles/templates still referencing `plugins`.
+plugins: "{{ zsh_plugins }}"
+
+# =============================================================================
+# Plugin install behavior
+# =============================================================================
+
+zsh_plugin_update: false
+zsh_plugin_depth: 1
+zsh_plugin_force: false
+zsh_plugin_accept_hostkey: false
+
+# =============================================================================
+# Starship prompt
+# =============================================================================
+
+starship_enabled: true
+starship_config_file: ".config/starship.toml"
+
+# Keep native prompt support available for hosts where starship is disabled.
+zsh_prompt_enabled: true
+zsh_prompt_file: ".zsh_prompt"
+
+# =============================================================================
+# fzf integration
+# =============================================================================
+
+fzf_install_shell_integration: true
+fzf_key_bindings: true
+fzf_completion: true
+
+fzf_default_opts:
+  - "--height=40%"
+  - "--layout=reverse"
+  - "--border"
+  - "--inline-info"
+
+# =============================================================================
+# Completion tuning
+# =============================================================================
+
+zsh_enable_extra_completions: true
+zsh_completion_cache_dir: ".cache/zcompdump"
+zsh_completion_dump_prefix: ".zcompdump"
+zsh_completion_rebuild: false
+
+# =============================================================================
+# History behavior
+# =============================================================================
+
+zsh_history_file: ".zsh_history"
+zsh_history_size: 50000
+zsh_save_history: 50000
+
+zsh_history_options:
+  - HIST_IGNORE_DUPS
+  - HIST_IGNORE_ALL_DUPS
+  - HIST_IGNORE_SPACE
+  - HIST_REDUCE_BLANKS
+  - HIST_VERIFY
+  - SHARE_HISTORY
+
+# =============================================================================
+# Shell options
+# =============================================================================
+
+zsh_shell_options:
+  - AUTO_CD
+  - AUTO_PUSHD
+  - PUSHD_IGNORE_DUPS
+  - PUSHD_MINUS
+  - COMPLETE_IN_WORD
+  - ALWAYS_TO_END
+  - EXTENDED_GLOB
+  - NO_CASE_GLOB
+
+# =============================================================================
+# Environment defaults for interactive shells
+# =============================================================================
+
+zsh_environment:
+  EDITOR: nano
+  VISUAL: nano
+  PAGER: less
+  LESS: "-R"
+
+# =============================================================================
+# Aliases
+# =============================================================================
+
+zsh_aliases:
+  ll: "ls -lah"
+  la: "ls -A"
+  l: "ls -CF"
+
+  grep: "grep --color=auto"
+
+  k: kubectl
+  kgp: "kubectl get pods"
+  kgn: "kubectl get nodes"
+  kctx: kubectx
+  kns: kubens
+
+  tf: terraform
+  tfi: "terraform init"
+  tfp: "terraform plan"
+
+  dc: "docker compose"
+  dps: "docker ps"
+  dlog: "docker logs"
+
+  gs: "git status --short --branch"
+  gl: "git log --graph --decorate --oneline --all"
+  gp: "git pull --ff-only"
+
+# =============================================================================
+# PATH additions
+# -----------------------------------------------------------------------------
+# Paths are added only if they exist by the shell template/role.
+# =============================================================================
+
+zsh_path_entries:
+  - "$HOME/.local/bin"
+  - "$HOME/bin"
+  - "/home/linuxbrew/.linuxbrew/bin"
+  - "/home/linuxbrew/.linuxbrew/sbin"
+  - "/opt/homebrew/bin"
+  - "/opt/homebrew/sbin"
+
+# =============================================================================
+# Direnv integration
+# =============================================================================
+
+zsh_direnv_enabled: true
+zsh_direnv_hook: true
+
+# =============================================================================
+# NVM integration
+# =============================================================================
+
+zsh_nvm_enabled: true
+zsh_nvm_dir: "$HOME/.nvm"
+zsh_nvm_auto_use: false
+
+# =============================================================================
+# Validation / policy metadata
+# =============================================================================
+
+zsh_policy:
+  configure_only_interactive_users: true
+  skip_root_by_default: true
+  skip_system_users: true
+  skip_locked_users: true
+  require_explicit_shell_config_users: true
+
+  allowed_shells:
+    - /bin/zsh
+    - /usr/bin/zsh
+    - /bin/bash
+    - /usr/bin/bash
+
+  managed_users:
+    - sinless777
+
+  excluded_users:
+    - ansible
+    - root
+    - automation
+    - breakglass
+
+# =============================================================================
+# End
+# =============================================================================

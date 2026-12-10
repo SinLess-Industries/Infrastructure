@@ -1,0 +1,47 @@
+---
+# Planned Talos production topology. Terraform owns provisioning, VM IDs,
+# addresses and bootstrap. Planned nodes are data, not Ansible SSH targets.
+kubernetes_prod:
+  vars:
+    kubernetes_environment: production
+    kubernetes_production_node_plan:
+      # Candidate static addresses only. UniFi DHCP currently spans .6-.254;
+      # exclude this block or reserve the final VM MACs before any deployment.
+      # Never use an overlapping address for an unreserved static node.
+      network:
+        subnet: 10.42.0.0/24
+        gateway: 10.42.0.1
+        address_status: pending_dhcp_exclusion_or_reservation
+      # PVE-02 placement is conditional on verifying desktop autostart,
+      # the bridge and storage after a planned reboot.
+      control_plane:
+        talos-prod-cp-01:
+          proxmox_node: pve-01
+          static_address: 10.42.0.240/24
+        talos-prod-cp-02:
+          proxmox_node: pve-02
+          static_address: 10.42.0.241/24
+        talos-prod-cp-03:
+          proxmox_node: pve-03
+          static_address: 10.42.0.242/24
+      workers:
+        talos-prod-wk-01:
+          proxmox_node: pve-01
+          static_address: 10.42.0.243/24
+        talos-prod-wk-02:
+          proxmox_node: pve-02
+          static_address: 10.42.0.244/24
+        talos-prod-wk-03:
+          proxmox_node: pve-03
+          static_address: 10.42.0.245/24
+      api_vip: null
+      lan_app_vip: null
+  children:
+    kubernetes_prod_control_plane:
+      hosts: {}
+    kubernetes_prod_workers:
+      hosts: {}
+
+# Before production, verify a private API VIP, host capacity after one host
+# fails, and workload replicas/spread across distinct physical hosts. Storage
+# also needs tested cross-host recovery; VM placement alone is not app HA.

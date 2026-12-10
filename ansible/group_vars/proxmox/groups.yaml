@@ -1,0 +1,8 @@
+---
+# API groups, not Linux groups. Reference only until explicitly configured.
+proxmox_groups_enabled: false
+proxmox_groups: {}
+proxmox_group_catalog:
+  automation: Dedicated automation identities
+  operators: Human operations with scoped access
+  readonly: Reviewed read-only access

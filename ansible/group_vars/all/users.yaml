@@ -1,0 +1,35 @@
+---
+# Shared policy for future Linux account playbooks. Account entries and
+# password hashes belong in ansible/config/users.sops.yaml (SOPS).
+# Never put passwords, hashes, private keys or tokens in group_vars.
+
+linux_account_defaults:
+  # For explicitly enrolled accounts only; never delete users implicitly.
+  state: present
+  create_home: true
+  # Only relevant when an encrypted password hash is explicitly supplied.
+  update_password: on_create
+
+# Reference only. None of these names enrolls an account or grants access.
+linux_account_catalog:
+  sinless777: Human operator account
+  ansible: Dedicated Ansible identity, when required
+  automation: Dedicated service automation, when required
+  breakglass: Recovery identity, explicitly provisioned and tested
+  root: Existing system account, not baseline-managed
+
+# Metadata for a future role or validator; not enforced by this file.
+linux_accounts_policy:
+  require_explicit_host_enrollment: true
+  require_unique_names: true
+  protected_users: [root, sinless777, breakglass]
+  restricted_groups: [root, sudo, wheel, adm, systemd-journal, docker]
+  allow_account_removal: false
+  allow_passwordless_sudo: false
+  preserve_unspecified_passwords: true
+  preserve_unspecified_ssh_keys: true
+  preserve_unspecified_groups: true
+
+# Put explicit supplementary memberships in the encrypted account config.
+# Leave shell, password lock and UID unset unless a change is intended.
+# Keep sudoers and SSH certificate policy separate from account creation.

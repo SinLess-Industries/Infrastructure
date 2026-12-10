@@ -1,0 +1,4 @@
+# Python dependencies for the Ansible control environment.
+ansible-core==2.21.4
+Jinja2==3.1.6
+ansible-lint==26.11.1
