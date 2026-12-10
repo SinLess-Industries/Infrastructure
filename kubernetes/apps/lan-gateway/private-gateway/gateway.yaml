@@ -49,3 +49,15 @@ spec:
     allowedRoutes:
       namespaces:
         from: Same
+  - name: private-docs
+    hostname: docs.home.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: private-docs-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
