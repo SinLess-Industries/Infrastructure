@@ -123,3 +123,45 @@ prometheus.remote_write "grafana_cloud" {
     }
   }
 }
+
+// Scrape both Longhorn managers; volume ownership can move between nodes.
+discovery.kubernetes "longhorn_managers" {
+  role = "pod"
+  namespaces {
+    names = ["longhorn-system"]
+  }
+  selectors {
+    role = "pod"
+    label = "app=longhorn-manager"
+  }
+}
+
+discovery.relabel "longhorn_managers" {
+  targets = discovery.kubernetes.longhorn_managers.targets
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_port_name"]
+    regex = "manager"
+    action = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_phase"]
+    regex = "Running"
+    action = "keep"
+  }
+}
+
+prometheus.scrape "longhorn" {
+  targets = discovery.relabel.longhorn_managers.output
+  job_name = "longhorn"
+  scrape_interval = "60s"
+  forward_to = [prometheus.relabel.longhorn_inventory.receiver]
+}
+
+prometheus.relabel "longhorn_inventory" {
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+  rule {
+    source_labels = ["__name__"]
+    regex = "up|longhorn_volume_actual_size_bytes|longhorn_volume_capacity_bytes"
+    action = "keep"
+  }
+}
