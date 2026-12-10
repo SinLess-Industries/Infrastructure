@@ -38,6 +38,8 @@ spec:
         app.kubernetes.io/instance: semaphore-pilot
     spec:
       automountServiceAccountToken: false
+      # Kubernetes would otherwise inject SEMAPHORE_PORT=tcp://... from the Service.
+      enableServiceLinks: false
       nodeSelector:
         sinlessindustries.com/longhorn-pilot: "true"
       securityContext:
