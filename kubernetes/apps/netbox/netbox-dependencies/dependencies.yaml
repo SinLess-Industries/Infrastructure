@@ -1,0 +1,350 @@
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "netbox-postgresql",
+    "namespace": "netbox"
+  },
+  "spec": {
+    "selector": {
+      "app": "netbox-postgresql"
+    },
+    "ports": [
+      {
+        "port": 5432,
+        "targetPort": 5432
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "netbox-postgresql",
+    "namespace": "netbox"
+  },
+  "spec": {
+    "replicas": 1,
+    "serviceName": "netbox-postgresql",
+    "selector": {
+      "matchLabels": {
+        "app": "netbox-postgresql"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "netbox-postgresql"
+        }
+      },
+      "spec": {
+        "nodeSelector": {
+          "kubernetes.io/hostname": "talos-prod-worker-02",
+          "sinlessindustries.com/longhorn-pilot": "true"
+        },
+        "automountServiceAccountToken": false,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 70,
+          "runAsGroup": 70,
+          "fsGroup": 70,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containers": [
+          {
+            "name": "netbox-postgresql",
+            "image": "docker.io/library/postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            },
+            "ports": [
+              {
+                "containerPort": 5432
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "50m",
+                "memory": "160Mi"
+              },
+              "limits": {
+                "memory": "512Mi"
+              }
+            },
+            "readinessProbe": {
+              "exec": {
+                "command": [
+                  "pg_isready",
+                  "-h",
+                  "127.0.0.1",
+                  "-U",
+                  "postgres"
+                ]
+              },
+              "periodSeconds": 5
+            },
+            "env": [
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "netbox-db-bootstrap",
+                    "key": "password"
+                  }
+                }
+              },
+              {
+                "name": "NETBOX_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "netbox-postgresql-auth",
+                    "key": "postgresql-password"
+                  }
+                }
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/var/lib/postgresql/data"
+              },
+              {
+                "name": "init",
+                "mountPath": "/docker-entrypoint-initdb.d",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "init",
+            "configMap": {
+              "name": "netbox-db-init"
+            }
+          }
+        ]
+      }
+    },
+    "volumeClaimTemplates": [
+      {
+        "metadata": {
+          "name": "storage"
+        },
+        "spec": {
+          "storageClassName": "longhorn-pilot",
+          "accessModes": [
+            "ReadWriteOnce"
+          ],
+          "resources": {
+            "requests": {
+              "storage": "2Gi"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "netbox-kv",
+    "namespace": "netbox"
+  },
+  "spec": {
+    "selector": {
+      "app": "netbox-kv"
+    },
+    "ports": [
+      {
+        "port": 6379,
+        "targetPort": 6379
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "netbox-kv",
+    "namespace": "netbox"
+  },
+  "spec": {
+    "replicas": 1,
+    "serviceName": "netbox-kv",
+    "selector": {
+      "matchLabels": {
+        "app": "netbox-kv"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "netbox-kv"
+        }
+      },
+      "spec": {
+        "nodeSelector": {
+          "kubernetes.io/hostname": "talos-prod-worker-02",
+          "sinlessindustries.com/longhorn-pilot": "true"
+        },
+        "automountServiceAccountToken": false,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "runAsGroup": 1000,
+          "fsGroup": 1000,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containers": [
+          {
+            "name": "netbox-kv",
+            "image": "docker.io/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f",
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            },
+            "ports": [
+              {
+                "containerPort": 6379
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "50m",
+                "memory": "80Mi"
+              },
+              "limits": {
+                "memory": "512Mi"
+              }
+            },
+            "readinessProbe": {
+              "exec": {
+                "command": [
+                  "sh",
+                  "-ec",
+                  "REDISCLI_AUTH=\"$KV_PASSWORD\" valkey-cli -h 127.0.0.1 ping | grep -qx PONG"
+                ]
+              },
+              "periodSeconds": 5
+            },
+            "env": [
+              {
+                "name": "KV_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "netbox-kv-auth",
+                    "key": "password"
+                  }
+                }
+              }
+            ],
+            "command": [
+              "sh",
+              "-ec",
+              "umask 077; printf \"bind 0.0.0.0\\nprotected-mode yes\\nrequirepass %s\\nsave \\\"\\\"\\nappendonly no\\n\" \"$KV_PASSWORD\" > /tmp/valkey.conf; exec valkey-server /tmp/valkey.conf"
+            ],
+            "volumeMounts": [
+              {
+                "name": "tmp",
+                "mountPath": "/tmp"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "tmp",
+            "emptyDir": {}
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "netbox-db-init",
+    "namespace": "netbox"
+  },
+  "data": {
+    "10-netbox.sql": "\\getenv app_password NETBOX_PASSWORD\nCREATE ROLE netbox LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;\nCREATE DATABASE netbox OWNER netbox;\n"
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "name": "netbox-dependency-ingress",
+    "namespace": "netbox"
+  },
+  "spec": {
+    "podSelector": {
+      "matchExpressions": [
+        {
+          "key": "app",
+          "operator": "In",
+          "values": [
+            "netbox-postgresql",
+            "netbox-kv"
+          ]
+        }
+      ]
+    },
+    "policyTypes": [
+      "Ingress"
+    ],
+    "ingress": [
+      {
+        "from": [
+          {
+            "podSelector": {
+              "matchLabels": {
+                "app.kubernetes.io/instance": "netbox",
+                "app.kubernetes.io/name": "netbox"
+              }
+            }
+          }
+        ],
+        "ports": [
+          {
+            "protocol": "TCP",
+            "port": 5432
+          },
+          {
+            "protocol": "TCP",
+            "port": 6379
+          }
+        ]
+      }
+    ]
+  }
+}

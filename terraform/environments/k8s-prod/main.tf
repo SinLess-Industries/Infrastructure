@@ -155,7 +155,7 @@ resource "talos_machine_configuration_apply" "node" {
         "sinlessindustries.com/environment" = "production"
         "sinlessindustries.com/node-role"   = each.value.role == "controlplane" ? "control-plane" : "worker"
       }
-      network = merge(contains(["talos-prod-cp-03", "talos-prod-worker-01"], each.key) ? {} : { nameservers = var.management_network.dns }, {
+      network = merge(contains(["talos-prod-cp-03", "talos-prod-worker-01", "talos-prod-worker-03"], each.key) ? {} : { nameservers = var.management_network.dns }, {
         interfaces = [merge({
           deviceSelector = { hardwareAddr = lower(each.value.mac) }
           dhcp           = false
@@ -172,7 +172,7 @@ resource "talos_machine_configuration_apply" "node" {
     kind       = "HostnameConfig"
     hostname   = each.key
     auto       = "off"
-    })], contains(["talos-prod-cp-03", "talos-prod-worker-01"], each.key) ? [yamlencode({
+    })], contains(["talos-prod-cp-03", "talos-prod-worker-01", "talos-prod-worker-03"], each.key) ? [yamlencode({
     apiVersion  = "v1alpha1"
     kind        = "ResolverConfig"
     nameservers = [{ address = "1.1.1.1" }, { address = "9.9.9.9" }]

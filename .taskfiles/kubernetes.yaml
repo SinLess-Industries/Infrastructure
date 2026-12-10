@@ -15,3 +15,4 @@ tasks:
       - kustomize build kubernetes/apps/kubeblocks-system/kubeblocks >/dev/null
       - kustomize build kubernetes/apps/databases/postgresql-pilot >/dev/null
       - kustomize build kubernetes/apps/netbox/netbox >/dev/null
+      - kustomize build kubernetes/apps/netbox/netbox-dependencies >/dev/null

@@ -7,6 +7,10 @@ spec:
   terminationPolicy: DoNotTerminate
   clusterDef: postgresql
   topology: replication
+  schedulingPolicy:
+    nodeSelector:
+      sinlessindustries.com/longhorn-pilot: "true"
+      kubernetes.io/hostname: talos-prod-worker-02
   componentSpecs:
     - name: postgresql
       serviceVersion: "17.5.0"

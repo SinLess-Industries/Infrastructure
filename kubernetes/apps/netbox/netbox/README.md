@@ -4,16 +4,18 @@ The community Helm chart is pinned to `8.4.5` (NetBox `v4.7.7`). The production 
 
 ## Dependencies before activation
 
-- Dedicated Kubernetes Service `netbox-postgresql` in `netbox` (port 5432), backed by a supported PostgreSQL server. Create a database and owning role, both named `netbox`. Do not give that role server superuser or reuse any shared test credentials. Use the eventual dedicated KubeBlocks database only after backup/restore verification; these manifests do not create it.
+- Dedicated Kubernetes Service `netbox-postgresql` in `netbox` (port 5432), backed by a supported PostgreSQL server. Create a database and owning role, both named `netbox`. Do not give that role server superuser or reuse any shared test credentials. Use the eventual dedicated KubeBlocks database only after backup/restore verification; this HelmRelease does not create it. The sibling netbox-dependencies Kustomize app supplies an isolated pilot PostgreSQL instance on Longhorn instead of reusing the KubeBlocks pilot.
 - Dedicated authenticated Redis-compatible Service `netbox-kv` in `netbox` (port 6379). Task and cache DBs use indexes 0 and 1. Keep both database services private, admit only required clients, and configure encrypted transport before crossing a trust boundary.
 - Provision the following Kubernetes Secrets in namespace `netbox` via a trusted SOPS or equivalent out-of-band workflow. Do not add plaintext manifests, pass real values via Helm, or publish Secret manifests in the OCI bundle.
 
 | Secret | Required keys |
 | --- | --- |
-| `netbox-config` | `secret_key` (50+ random characters), `api_token_peppers` (JSON object such as one key numbered 1 with a 50+ character random value), and `email-password` (empty for this no-SMTP pilot) |
-| `netbox-superuser` | `password` (unique random bootstrap password), `api_token` (leave empty) |
+| `netbox-config` | `secret_key` (50+ random characters), `api_token_peppers` (JSON object such as one key numbered 1 with a 50+ character random value), and `email_password` (empty for this no-SMTP pilot) |
+| `netbox-superuser` | `password` (unique random bootstrap password), `username` (pilot-admin), `email` (empty), `api_token` (leave empty) |
 | `netbox-postgresql-auth` | `postgresql-password`, matching the database role |
 | `netbox-kv-auth` | `password`, matching the Redis-compatible server |
+
+The sibling dependencies app also requires the SOPS-managed netbox-db-bootstrap Secret with a password key for PostgreSQL initialization. It uses an ephemeral Valkey for this synthetic-data-only pilot; do not rely on it for durable job queues.
 
 Keep the session key and token pepper recoverable outside cluster backups; Velero excludes Secrets. The pilot web and worker share a 1 GiB ReadWriteOnce Longhorn media volume and must run on the same node. The pilot is not highly available.
 
