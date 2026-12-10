@@ -21,7 +21,12 @@ spec:
   sourceRef:
     kind: OCIRepository
     name: flux-system
-  wait: true
+  # Check the dashboard workload, not the intentionally unattached discovery route.
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: StatefulSet
+      name: semaphore
+      namespace: semaphore
   timeout: 10m
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -75,5 +80,10 @@ spec:
   sourceRef:
     kind: OCIRepository
     name: flux-system
-  wait: true
+  # Check the dashboard workload, not the intentionally unattached discovery route.
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: kiali
+      namespace: istio-system
   timeout: 10m

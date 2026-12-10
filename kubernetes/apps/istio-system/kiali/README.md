@@ -6,7 +6,9 @@ This starts as UI and discovery only. It does not install Istio Ambient or
 enroll any workloads. The empty `mesh-echo` namespace is reserved for a future
 test workload and does not change how Istio handles other namespaces.
 
-The UI is ClusterIP only, with no ingress, routes or homepage annotations.
+The UI is ClusterIP only. An annotated HTTPRoute supplies a Homepage card
+without a Gateway parent, backend, DNS change, or network exposure. The card
+opens the localhost URL below and requires the desktop port-forward.
 Authentication uses a short-lived Kubernetes token. The chart runs in
 view-only mode and discovers only `istio-system` and `mesh-echo`. The
 separate human-login service account has read access to workload and mesh

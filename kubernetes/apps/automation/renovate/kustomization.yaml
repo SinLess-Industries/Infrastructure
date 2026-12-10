@@ -10,6 +10,7 @@ configMapGenerator:
     files:
       - config.json
 commonAnnotations:
+  gethomepage.dev/enabled: "false"
   metadata.sinlessindustries.com/description: Suspended, read-only Renovate pilot
   metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/automation/renovate
 labels:

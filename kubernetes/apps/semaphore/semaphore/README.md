@@ -9,7 +9,9 @@ Before enabling reconciliation, provision an age/GPG SOPS-encrypted Secret calle
 
 Use an encrypted file with the existing repository SOPS rule for Kubernetes Secret data. Do not put plaintext values in Git, chat, terminal arguments, or Flux substitutions. This Kustomization intentionally does not include a dummy Secret. If the Secret is missing, the Pod cannot start. The generated Semaphore configuration and database share the PVC; treat this volume and its backups as sensitive. Changing the initial password Secret does not reset an existing account.
 
-Open the pilot only through a localhost forward:
+The Homepage card comes from an annotated HTTPRoute with no Gateway parent
+or backend. It does not publish the UI or set up forwarding. Open the pilot
+only through a localhost forward:
 
     kubectl --context admin@k8s-prod -n semaphore port-forward svc/semaphore 13005:3000
 

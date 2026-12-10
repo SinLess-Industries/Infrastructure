@@ -1,6 +1,6 @@
 # Renovate pilot
 
-Runs the upstream Renovate CLI against **SinLess-Industries/Infrastructure** only. There is no Service, HTTP route, Kubernetes RBAC, or automated merge. The CronJob is suspended; its configuration and command line both enforce a full dry run. Repository-local Renovate preferences are ignored for this pilot so that the administrator configuration remains the source of truth. Flux and Kubernetes managers scan the Kubernetes tree and group updates into Helm chart and container image batches, with major updates separated.
+Runs the upstream Renovate CLI against **SinLess-Industries/Infrastructure** only. There is no dashboard, Homepage card, Service, HTTP route, Kubernetes RBAC, or automated merge. The CronJob is suspended; its configuration and command line both enforce a full dry run. Repository-local Renovate preferences are ignored for this pilot so that the administrator configuration remains the source of truth. Flux and Kubernetes managers scan the Kubernetes tree and group updates into Helm chart and container image batches, with major updates separated.
 
 ## Credential and first run
 
