@@ -28,3 +28,20 @@ and root sync. Commit that reference and reconcile. Verify with
 
 See [app conventions](apps/README.md) and the [catalog guide](../docs/kubernetes/app-catalog.md)
 before adding real workloads.
+
+## Private GHCR pull access
+
+The GHCR package can stay private. On a trusted admin desktop, create an expiring
+[GitHub classic PAT](https://github.com/settings/tokens/new) with only
+`read:packages` for an account that has read access to the package. Authorize
+the token for the organization if it requires SSO. Run:
+
+```bash
+bash scripts/k8s-prod-flux-ghcr-auth.sh
+```
+
+Paste the token only at the hidden prompt. The script checks the token can pull
+the artifact before writing the cluster secret, then checks that Flux applies
+the smoke test. Rerun it with a replacement before the credential expires.
+The bootstrap secret stays out of Git and the OCI artifact. The source manifest
+references the secret by name so the binding survives future reconciliation.

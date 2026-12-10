@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   - namespaces.yaml
   - reconcile-check.yaml
+  - monitoring.yaml
   - ../../bootstrap/k8s-prod/flux-system

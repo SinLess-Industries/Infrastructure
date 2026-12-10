@@ -7,6 +7,8 @@ metadata:
 spec:
   interval: 1m0s
   provider: generic
+  secretRef:
+    name: ghcr-pull
   ref:
     tag: main
   url: oci://ghcr.io/sinless-industries/k8s-prod-manifests
