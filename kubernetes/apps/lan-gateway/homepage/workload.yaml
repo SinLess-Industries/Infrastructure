@@ -93,6 +93,10 @@ data:
             href: https://sinlessindustries.grafana.net/
             description: Kubernetes metrics and logs
     - Platform:
+        - Cloudflare Dashboard:
+            icon: cloudflare.png
+            href: https://dash.cloudflare.com
+            description: Manage DNS, tunnels, and Cloudflare services
         - Infrastructure:
             href: https://github.com/SinLess-Industries/Infrastructure
             description: Flux manifests and runbooks
