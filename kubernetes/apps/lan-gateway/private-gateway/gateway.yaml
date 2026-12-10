@@ -37,3 +37,15 @@ spec:
     allowedRoutes:
       namespaces:
         from: Same
+  - name: homepage
+    hostname: homepage.home.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: homepage-tls
+    allowedRoutes:
+      namespaces:
+        from: Same

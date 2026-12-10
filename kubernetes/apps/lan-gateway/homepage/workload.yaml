@@ -1,0 +1,165 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: homepage
+  namespace: lan-gateway
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: homepage
+rules:
+- apiGroups:
+  - gateway.networking.k8s.io
+  resources:
+  - httproutes
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - ''
+  resources:
+  - pods
+  - services
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: lan-gateway-homepage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: homepage
+subjects:
+- kind: ServiceAccount
+  name: homepage
+  namespace: lan-gateway
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage-config
+  namespace: lan-gateway
+data:
+  settings.yaml: 'title: SinLess Industries Homelab
+
+    headerStyle: clean
+
+    theme: dark
+
+    '
+  services.yaml: "- Observability:\n    - Grafana Cloud:\n        href: https://sinlessindustries.grafana.net/\n\
+    \        description: Kubernetes metrics and logs\n- Platform:\n    - Infrastructure:\n\
+    \        href: https://github.com/SinLess-Industries/Infrastructure\n        description:\
+    \ Flux manifests and runbooks\n"
+  kubernetes.yaml: 'mode: cluster
+
+    gateway: true
+
+    '
+  bookmarks.yaml: '[]
+
+    '
+  widgets.yaml: '[]
+
+    '
+  docker.yaml: '{}
+
+    '
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homepage
+  namespace: lan-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: &id001
+      app.kubernetes.io/name: homepage
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      serviceAccountName: homepage
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      - name: install-config
+        image: docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+        command:
+        - sh
+        - -ec
+        - cp /defaults/*.yaml /config/
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: defaults
+          mountPath: /defaults
+          readOnly: true
+        - name: config
+          mountPath: /config
+      containers:
+      - name: homepage
+        image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+        ports:
+        - name: http
+          containerPort: 3000
+        env:
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: HOMEPAGE_ALLOWED_HOSTS
+          value: homepage.home.sinlessindustries.com,$(POD_IP):3000
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /api/healthcheck
+            port: http
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 384Mi
+        volumeMounts:
+        - name: config
+          mountPath: /app/config
+      volumes:
+      - name: config
+        emptyDir: {}
+      - name: defaults
+        configMap:
+          name: homepage-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homepage
+  namespace: lan-gateway
+spec:
+  selector:
+    app.kubernetes.io/name: homepage
+  ports:
+  - name: http
+    port: 3000
+    targetPort: http
