@@ -42,3 +42,26 @@ run "vip_collision" {
   variables { api_vip = "10.42.0.240" }
   expect_failures = [terraform_data.preflight]
 }
+
+run "longhorn_pilot_two_hosts" {
+  command = plan
+  assert {
+    condition = alltrue([for name, vm in proxmox_virtual_environment_vm.node :
+      contains(["talos-prod-worker-01", "talos-prod-worker-02"], name)
+      ? length([for d in vm.disk : d if d.interface == "scsi1" && d.size == 20 && d.datastore_id == (name == "talos-prod-worker-01" ? "pve02-disk02" : "Disk_4")]) == 1
+      : length(vm.disk) == 1
+    ])
+    error_message = "Each pilot worker gets a separate 20 GiB data disk; other VMs keep only their boot disks."
+  }
+}
+
+run "longhorn_pilot_same_host_refused" {
+  command = plan
+  variables {
+    longhorn_pilot_disks = {
+      talos-prod-worker-01 = { datastore = "pve02-disk04", size_gib = 20 }
+      talos-prod-worker-03 = { datastore = "pve02-disk05", size_gib = 20 }
+    }
+  }
+  expect_failures = [var.longhorn_pilot_disks]
+}

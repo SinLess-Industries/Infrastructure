@@ -68,6 +68,16 @@ resource "proxmox_virtual_environment_vm" "node" {
     size         = each.value.disk
   }
 
+  dynamic "disk" {
+    for_each = lookup(var.longhorn_pilot_disks, each.key, null) == null ? [] : [var.longhorn_pilot_disks[each.key]]
+    content {
+      datastore_id = disk.value.datastore
+      interface    = "scsi1"
+      file_format  = "raw"
+      size         = disk.value.size_gib
+    }
+  }
+
   cdrom {
     interface = "ide2"
     file_id   = var.iso_file_ids[each.value.host]
@@ -134,12 +144,18 @@ resource "talos_machine_configuration_apply" "node" {
 
   config_patches = concat([yamlencode({
     machine = {
-      install = { disk = "/dev/sda", image = "ghcr.io/siderolabs/installer:${var.talos_version}" }
+      install = {
+        disk  = "/dev/sda"
+        image = contains(keys(var.longhorn_pilot_disks), each.key) ? "factory.talos.dev/installer/613e1592b2da41ae5e265e8789429f22e121aab91cb4deb6bc3c0b6262961245:${var.talos_version}" : "ghcr.io/siderolabs/installer:${var.talos_version}"
+      }
+      kubelet = merge({ extraConfig = { serverTLSBootstrap = true } }, contains(keys(var.longhorn_pilot_disks), each.key) ? {
+        extraMounts = [{ destination = "/var/mnt/longhorn", type = "bind", source = "/var/mnt/longhorn", options = ["bind", "rshared", "rw"] }]
+      } : {})
       nodeLabels = {
         "sinlessindustries.com/environment" = "production"
         "sinlessindustries.com/node-role"   = each.value.role == "controlplane" ? "control-plane" : "worker"
       }
-      network = merge(each.key == "talos-prod-cp-03" ? {} : { nameservers = var.management_network.dns }, {
+      network = merge(contains(["talos-prod-cp-03", "talos-prod-worker-01"], each.key) ? {} : { nameservers = var.management_network.dns }, {
         interfaces = [merge({
           deviceSelector = { hardwareAddr = lower(each.value.mac) }
           dhcp           = false
@@ -156,10 +172,19 @@ resource "talos_machine_configuration_apply" "node" {
     kind       = "HostnameConfig"
     hostname   = each.key
     auto       = "off"
-    })], each.key == "talos-prod-cp-03" ? [yamlencode({
+    })], contains(["talos-prod-cp-03", "talos-prod-worker-01"], each.key) ? [yamlencode({
     apiVersion  = "v1alpha1"
     kind        = "ResolverConfig"
     nameservers = [{ address = "1.1.1.1" }, { address = "9.9.9.9" }]
+    })] : [], contains(keys(var.longhorn_pilot_disks), each.key) ? [yamlencode({
+    apiVersion = "v1alpha1"
+    kind       = "UserVolumeConfig"
+    name       = "longhorn"
+    provisioning = {
+      diskSelector = { match = format("disk.dev_path == \"/dev/sdb\" && disk.size == %du", var.longhorn_pilot_disks[each.key].size_gib * 1073741824) }
+      minSize      = "18GB"
+      maxSize      = "20GB"
+    }
   })] : [])
 
   depends_on = [proxmox_virtual_environment_vm.node]

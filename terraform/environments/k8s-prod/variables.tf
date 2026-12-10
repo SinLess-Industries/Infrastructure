@@ -113,3 +113,23 @@ variable "stage_vms_only" {
   type        = bool
   default     = false
 }
+
+variable "longhorn_pilot_disks" {
+  description = "Dedicated scsi1 data disks for the existing production Longhorn workers. Do not remove them from a live cluster plan."
+  type        = map(object({ datastore = string, size_gib = number }))
+  default = {
+    talos-prod-worker-01 = { datastore = "pve02-disk02", size_gib = 20 }
+    talos-prod-worker-02 = { datastore = "Disk_4", size_gib = 20 }
+  }
+  validation {
+    condition = length(var.longhorn_pilot_disks) == 0 || (
+      length(var.longhorn_pilot_disks) == 2 &&
+      alltrue([for name, disk in var.longhorn_pilot_disks :
+        try(var.nodes[name].role == "worker", false) && trimspace(disk.datastore) != "" &&
+        disk.size_gib >= 18 && disk.size_gib == floor(disk.size_gib)
+      ]) &&
+      length(distinct([for name in keys(var.longhorn_pilot_disks) : try(var.nodes[name].host, "")])) == 2
+    )
+    error_message = "Select two existing workers on separate Proxmox hosts with a datastore and integer data-disk size of at least 18 GiB each."
+  }
+}
