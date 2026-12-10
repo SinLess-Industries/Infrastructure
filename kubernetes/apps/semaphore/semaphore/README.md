@@ -7,7 +7,7 @@ Before enabling reconciliation, provision an age/GPG SOPS-encrypted Secret calle
 - **admin-password**: fresh, unique password for the initial pilot-admin account.
 - **access-key-encryption**: freshly generated base64 for exactly 32 random bytes, for example with openssl rand -base64 32. Preserve this key alongside the backup. Do not rotate it independently of the stored access keys.
 
-Use an encrypted file with the existing repository SOPS rule for Kubernetes Secret data. Do not put plaintext values in Git, chat, terminal arguments, or Flux substitutions. This Kustomization intentionally does not include a dummy Secret. If the Secret is missing, the Pod cannot start. The generated Semaphore configuration and database share the PVC; treat this volume and its backups as sensitive. Changing the initial password Secret does not reset an existing account.
+Use an encrypted file with the existing repository SOPS rule for Kubernetes Secret data. Do not put plaintext values in Git, chat, terminal arguments, or Flux substitutions. The encrypted pilot credentials are in semaphore-pilot-auth.sops.yaml, next to this README. The file is excluded from Kustomize and the public GHCR bundle. If the Secret is missing, the Pod cannot start. The generated Semaphore configuration and database share the PVC; treat this volume and its backups as sensitive. Changing the initial password Secret does not reset an existing account.
 
 The Homepage card comes from an annotated HTTPRoute with no Gateway parent
 or backend. It does not publish the UI or set up forwarding. Open the pilot
