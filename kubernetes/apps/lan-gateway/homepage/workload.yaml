@@ -9,31 +9,31 @@ kind: ClusterRole
 metadata:
   name: homepage
 rules:
-- apiGroups:
-  - gateway.networking.k8s.io
-  resources:
-  - httproutes
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - ''
-  resources:
-  - pods
-  - services
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - ''
-  - metrics.k8s.io
-  resources:
-  - nodes
-  verbs:
-  - get
-  - list
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - httproutes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - services
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+      - metrics.k8s.io
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -44,9 +44,9 @@ roleRef:
   kind: ClusterRole
   name: homepage
 subjects:
-- kind: ServiceAccount
-  name: homepage
-  namespace: lan-gateway
+  - kind: ServiceAccount
+    name: homepage
+    namespace: lan-gateway
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -128,14 +128,14 @@ data:
         - Humble Bundle:
             icon: 'https://www.humblebundle.com/favicon.ico?favicon.3xqulvodq66-z.ico'
             href: https://www.humblebundle.com/
-  kubernetes.yaml: 'mode: cluster
+  kubernetes.yaml: "mode: cluster
 
     gateway: true
 
-    '
-  bookmarks.yaml: '[]
+    "
+  bookmarks.yaml: "[]
 
-    '
+    "
   widgets.yaml: |
     - search:
         provider: duckduckgo
@@ -150,9 +150,9 @@ data:
           label: k8s-prod
         nodes:
           show: false
-  docker.yaml: '{}
+  docker.yaml: "{}
 
-    '
+    "
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -178,78 +178,79 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-      - name: install-config
-        image: docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
-        command:
-        - sh
-        - -ec
-        - cp /defaults/*.yaml /config/
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-        volumeMounts:
-        - name: defaults
-          mountPath: /defaults
-          readOnly: true
-        - name: config
-          mountPath: /config
+        - name: install-config
+          image: docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+          command:
+            - sh
+            - -ec
+            - cp /defaults/*.yaml /config/
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: defaults
+              mountPath: /defaults
+              readOnly: true
+            - name: config
+              mountPath: /config
       containers:
-      - name: homepage
-        image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
-        ports:
-        - name: http
-          containerPort: 3000
-        env:
-        - name: NODE_EXTRA_CA_CERTS
-          value: /run/secrets/homepage-proxmox/ca.pem
-        - name: HOMEPAGE_FILE_PROXMOX_USER
-          value: /run/secrets/homepage-proxmox/username
-        - name: HOMEPAGE_FILE_PROXMOX_TOKEN
-          value: /run/secrets/homepage-proxmox/token
-        - name: POD_IP
-          valueFrom:
-            fieldRef:
-              fieldPath: status.podIP
-        - name: HOMEPAGE_ALLOWED_HOSTS
-          value: homepage.home.sinlessindustries.com,127.0.0.1:13000,localhost:13000,$(POD_IP):3000
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-        readinessProbe:
-          httpGet:
-            path: /api/healthcheck
-            port: http
-        resources:
-          requests:
-            cpu: 50m
-            memory: 128Mi
-          limits:
-            memory: 384Mi
-        volumeMounts:
-        - name: config
-          mountPath: /app/config
-        - name: artwork
-          mountPath: /app/public/images
-          readOnly: true
-        - name: proxmox
-          mountPath: /run/secrets/homepage-proxmox
-          readOnly: true
+        - name: homepage
+          image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_EXTRA_CA_CERTS
+              value: /run/secrets/homepage-proxmox/ca.pem
+            - name: HOMEPAGE_FILE_PROXMOX_USER
+              value: /run/secrets/homepage-proxmox/username
+            - name: HOMEPAGE_FILE_PROXMOX_TOKEN
+              value: /run/secrets/homepage-proxmox/token
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: HOMEPAGE_ALLOWED_HOSTS
+              value: homepage.home.sinlessindustries.com,127.0.0.1:13000,localhost:13000,$(POD_IP):3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            httpGet:
+              path: /api/healthcheck
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 384Mi
+          volumeMounts:
+            - name: config
+              mountPath: /app/config
+            - name: artwork
+              mountPath: /app/public/images
+              readOnly: true
+            - name: proxmox
+              mountPath: /run/secrets/homepage-proxmox
+              readOnly: true
       volumes:
-      - name: artwork
-        configMap:
-          name: homepage-artwork
-      - name: proxmox
-        secret:
-          secretName: homepage-proxmox
-      - name: config
-        emptyDir: {}
-      - name: defaults
-        configMap:
-          name: homepage-config
+        - name: artwork
+          configMap:
+            name: homepage-artwork
+        - name: proxmox
+          secret:
+            secretName: homepage-proxmox
+        - name: config
+          emptyDir: {}
+        - name: defaults
+          configMap:
+            name: homepage-config
 ---
 apiVersion: v1
 kind: Service
@@ -260,6 +261,6 @@ spec:
   selector:
     app.kubernetes.io/name: homepage
   ports:
-  - name: http
-    port: 3000
-    targetPort: http
+    - name: http
+      port: 3000
+      targetPort: http
