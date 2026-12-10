@@ -100,6 +100,23 @@ data:
         - Infrastructure:
             href: https://github.com/SinLess-Industries/Infrastructure
             description: Flux manifests and runbooks
+        - Polsia Dashboard:
+            icon: mdi-view-dashboard
+            href: https://polsia.com/dashboard
+    - GitHub:
+        - SinLess Industries:
+            icon: github.png
+            href: https://github.com/SinLess-Industries
+        - SinLess Games:
+            icon: github.png
+            href: https://github.com/SinLess-Games
+        - Sinless777:
+            icon: github.png
+            href: https://github.com/Sinless777
+    - Gaming:
+        - Humble Bundle:
+            icon: mdi-gamepad-variant
+            href: https://www.humblebundle.com/
   kubernetes.yaml: 'mode: cluster
 
     gateway: true
