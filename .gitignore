@@ -28,3 +28,6 @@ backups/
 .venv/
 __pycache__/
 *.pyc
+
+# Local-only source and build output for the private docs site
+/docs/private/

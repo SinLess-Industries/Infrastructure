@@ -14,3 +14,8 @@ labels:
 commonAnnotations:
   metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/lan-gateway/homepage
   metadata.sinlessindustries.com/description: Private homelab dashboard
+configMapGenerator:
+- name: homepage-artwork
+  namespace: lan-gateway
+  files:
+  - homepage-background.webp

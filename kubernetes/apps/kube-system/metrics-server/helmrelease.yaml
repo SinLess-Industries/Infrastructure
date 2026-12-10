@@ -31,18 +31,19 @@ spec:
     podAnnotations:
       metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/kube-system/metrics-server
       metadata.sinlessindustries.com/description: live Kubernetes resource metrics
-    replicas: 2
-    podDisruptionBudget:
+    # Only worker-02 currently has reliable registry DNS and the image.
+    replicas: 1
+    nodeSelector:
+      kubernetes.io/hostname: talos-prod-worker-02
+    # Use node networking while Cilium cross-host pod paths are degraded.
+    hostNetwork:
       enabled: true
-      minAvailable: 1
-    affinity:
-      podAntiAffinity:
-        requiredDuringSchedulingIgnoredDuringExecution:
-          - topologyKey: kubernetes.io/hostname
-            labelSelector:
-              matchLabels:
-                app.kubernetes.io/name: metrics-server
-                app.kubernetes.io/instance: metrics-server
+    containerPort: 4443
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
     args:
       - --kubelet-certificate-authority=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
     apiService:

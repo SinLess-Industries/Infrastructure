@@ -70,7 +70,7 @@ metadata:
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
     metadata.sinlessindustries.com/description: production cluster reconciliation
 spec:
-  # Enable only after Talos kubelet serving TLS is verified.
+  # Keep Flux suspended until OCI reconciliation recovers; this release is installed via Helm in the meantime.
   suspend: true
   interval: 10m
   path: ./kubernetes/apps/kube-system/metrics-server
