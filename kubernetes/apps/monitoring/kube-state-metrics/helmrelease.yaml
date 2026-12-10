@@ -13,7 +13,24 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: kube-state-metrics
+  commonMetadata:
+    labels:
+      metadata.sinlessindustries.com/cluster: k8s-prod
+      metadata.sinlessindustries.com/environment: production
+      metadata.sinlessindustries.com/owner: sinless-industries
+      app.kubernetes.io/part-of: observability
+    annotations:
+      metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/monitoring/kube-state-metrics
+      metadata.sinlessindustries.com/description: export Kubernetes object state
   values:
+    podLabels:
+      metadata.sinlessindustries.com/cluster: k8s-prod
+      metadata.sinlessindustries.com/environment: production
+      metadata.sinlessindustries.com/owner: sinless-industries
+      app.kubernetes.io/part-of: observability
+    podAnnotations:
+      metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/monitoring/kube-state-metrics
+      metadata.sinlessindustries.com/description: export Kubernetes object state
     replicas: 1
     service:
       type: ClusterIP

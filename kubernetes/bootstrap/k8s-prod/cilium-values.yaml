@@ -15,3 +15,42 @@ securityContext:
     cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
 operator:
   replicas: 2
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod
+    metadata.sinlessindustries.com/description: provide Kubernetes networking
+  podAnnotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod
+    metadata.sinlessindustries.com/description: provide Kubernetes networking
+  podLabels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/part-of: cilium
+commonLabels:
+  metadata.sinlessindustries.com/cluster: k8s-prod
+  metadata.sinlessindustries.com/environment: production
+  metadata.sinlessindustries.com/owner: sinless-industries
+  app.kubernetes.io/part-of: cilium
+annotations:
+  metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod
+  metadata.sinlessindustries.com/description: provide Kubernetes networking
+podAnnotations:
+  metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod
+  metadata.sinlessindustries.com/description: provide Kubernetes networking
+podLabels:
+  metadata.sinlessindustries.com/cluster: k8s-prod
+  metadata.sinlessindustries.com/environment: production
+  metadata.sinlessindustries.com/owner: sinless-industries
+  app.kubernetes.io/part-of: cilium
+envoy:
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod
+    metadata.sinlessindustries.com/description: provide Kubernetes networking
+  podAnnotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod
+    metadata.sinlessindustries.com/description: provide Kubernetes networking
+  podLabels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/part-of: cilium

@@ -3,6 +3,16 @@ kind: Kustomization
 metadata:
   name: monitoring-namespace
   namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: monitoring-namespace
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
+    metadata.sinlessindustries.com/description: production cluster reconciliation
 spec:
   interval: 10m
   path: ./kubernetes/namespaces/monitoring
@@ -18,6 +28,16 @@ kind: Kustomization
 metadata:
   name: kube-state-metrics
   namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: kube-state-metrics
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
+    metadata.sinlessindustries.com/description: production cluster reconciliation
 spec:
   dependsOn:
     - name: monitoring-namespace
@@ -39,6 +59,16 @@ kind: Kustomization
 metadata:
   name: metrics-server
   namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: metrics-server
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
+    metadata.sinlessindustries.com/description: production cluster reconciliation
 spec:
   # Enable only after Talos kubelet serving TLS is verified.
   suspend: true
@@ -60,6 +90,16 @@ kind: Kustomization
 metadata:
   name: alloy
   namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: alloy
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
+    metadata.sinlessindustries.com/description: production cluster reconciliation
 spec:
   # alloy-grafana-cloud is provisioned separately by the cluster operator.
   dependsOn:

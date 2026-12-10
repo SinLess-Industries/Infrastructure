@@ -4,3 +4,14 @@ resources:
   - gotk-components.yaml
   - gotk-source.yaml
   - gotk-sync.yaml
+labels:
+  - includeSelectors: false
+    includeTemplates: true
+    pairs:
+      metadata.sinlessindustries.com/cluster: k8s-prod
+      metadata.sinlessindustries.com/environment: production
+      metadata.sinlessindustries.com/owner: sinless-industries
+      app.kubernetes.io/part-of: gitops
+commonAnnotations:
+  metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod/flux-system
+  metadata.sinlessindustries.com/description: reconcile cluster configuration with Flux
