@@ -3,4 +3,4 @@ kind: Kustomization
 resources:
   - namespaces.yaml
   - reconcile-check.yaml
-# Add flux-system/ here after bootstrap generates its kustomization.yaml.
+  - ../../bootstrap/k8s-prod/flux-system
