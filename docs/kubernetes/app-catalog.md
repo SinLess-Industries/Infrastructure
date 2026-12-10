@@ -41,3 +41,15 @@ reconciliation. Apply the complete app through Flux, not by bypassing the gates.
 The root and Homepage can remain suspended while a known-good OCI artifact is
 tested with the smoke-check Kustomization. Do not resume unrelated applications
 as part of a pilot rollout.
+
+## Private automation and mesh pilots
+
+- [Semaphore](../../kubernetes/apps/semaphore/semaphore) is a fresh private
+  installation. Stage its SOPS-backed credentials, then test a local no-op job.
+  Keep Proxmox and Talos recovery independent of it.
+- [Renovate](../../kubernetes/apps/automation/renovate) starts as a suspended
+  CronJob. Test the grouped chart and image updates in full dry-run mode before
+  allowing pull requests. Keep auto-merge off.
+- [Kiali](../../kubernetes/apps/istio-system/kiali) is a private, read-only pilot.
+  Test scoped access first. Its traffic graph needs real Istio telemetry and a
+  supported Prometheus-compatible query endpoint.

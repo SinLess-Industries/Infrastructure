@@ -51,7 +51,7 @@ rollout:
       - id: kiali
         status: pilot
         purpose: Visualize Istio traffic, HTTP errors, and latency
-        gate: Keep the UI private; verify access to mesh metrics in Prometheus.
+        gate: Keep the login-protected UI private and read-only for one test namespace. Verify Istio time series in a Prometheus-compatible backend before relying on the graph.
       - id: smoke-test-app
         status: pilot
         purpose: Prove Git rollout, private HTTPS, logs, and rollback on a disposable service
@@ -59,7 +59,7 @@ rollout:
       - id: renovate
         status: selected
         purpose: Run Renovate as a scheduled Talos job for Infrastructure dependency updates
-        gate: Dry-run against the verified private Infrastructure remote and check grouped PR proposals before enabling writes.
+        gate: Run a full dry run against SinLess-Industries/Infrastructure and verify grouped chart and image updates before enabling scheduled PR writes. Keep auto-merge off.
       - id: private-docs
         status: pilot
         purpose: Move the existing Homelab Tools private docs to Talos without publishing them
@@ -92,8 +92,8 @@ rollout:
         gate: Pilot PostgreSQL first. Check engine add-on compatibility and restore a disposable database on Longhorn from an off-cluster, database-native backup before using real data. MySQL remains deferred.
       - id: semaphore
         status: pilot
-        purpose: Move the existing Semaphore UI and regular Linux automation jobs from Homelab Tools into Talos
-        gate: Restore its database and settings in an isolated pilot, verify secrets and one safe test job, and keep Talos recovery runnable externally without Semaphore.
+        purpose: Pilot a fresh private Semaphore UI for ordinary Linux automation jobs
+        gate: Run a read-only pilot job first. Restore legacy settings only from a verified backup if needed, and keep Talos recovery runnable from the desktop without Semaphore.
       - id: qdrant
         status: pilot
         purpose: Move the existing Homelab Tools vector database to private Talos storage on Longhorn
@@ -184,16 +184,16 @@ databases:
 dependency_updates:
   renovate:
     runtime: Talos CronJob; no separate VM
-    scope: Verified private Infrastructure repository only; no repository autodiscovery
+    scope: SinLess-Industries/Infrastructure only; no repository autodiscovery
     updates: Group related Helm chart and container image updates for review.
     automerge: false
-    permissions: A dedicated GitHub App with minimum repository permissions; no cluster deployment credentials.
+    permissions: Start with a dedicated read-only GitHub credential scoped to Infrastructure; consider a least-privilege GitHub App before enabling PR creation.
     deployment: Flux rolls out approved changes after merge; Renovate only proposes updates.
 management_boundaries:
   terraform: Provision Proxmox VMs, configure Talos, and bootstrap Kubernetes.
   flux: Deploy and reconcile applications inside Talos.
   ansible_and_semaphore: Configure ordinary Linux hosts and explicitly enrolled Proxmox nodes; neither provisions nor bootstraps Talos.
-  migration: Keep existing Semaphore and Qdrant instances on Homelab Tools until isolated pilots pass and cutovers are approved.
+  migration: No production data import or client cutover without isolated restore tests.
 external:
   openbao: Standalone Proxmox VM with independent backup and unseal-key recovery
   monitoring: Keep existing Grafana and Loki; retain an independent outage check and the Prometheus LXC until migration is verified.

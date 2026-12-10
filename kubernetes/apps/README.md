@@ -1,6 +1,6 @@
 # Apps by namespace
 
-Each app lives in `apps/<namespace>/<app>/` with its own `kustomization.yaml`. The namespace is declared once in `namespaces/<namespace>/`; don't duplicate it under individual apps.
+Each app lives in `apps/<namespace>/<app>/` with its own `kustomization.yaml`. Declare shared namespaces once in `namespaces/<namespace>/`. A standalone pilot may own its dedicated namespace in its own directory; never declare a namespace in both places.
 
 To enable an app in production, add its Flux Kustomization under `clusters/k8s-prod/` and list it explicitly in that directory's `kustomization.yaml`. Point it to the app's directory and depend on the namespace Kustomization and any required controllers. Adding files here alone does not enroll the app.
 

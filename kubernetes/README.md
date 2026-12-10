@@ -45,3 +45,16 @@ the artifact before writing the cluster secret, then checks that Flux applies
 the smoke test. Rerun it with a replacement before the credential expires.
 The bootstrap secret stays out of Git and the OCI artifact. The source manifest
 references the secret by name so the binding survives future reconciliation.
+
+## Semaphore, Renovate, and Kiali pilots
+
+The production Flux root lists these pilots in `clusters/k8s-prod/private-app-pilots.yaml`.
+Each is suspended so publishing the bundle cannot start it inadvertently. Enable
+one child at a time after following its app README; leave unrelated suspended
+Flux resources alone.
+
+| App | Before enabling |
+| --- | --- |
+| [Semaphore](apps/semaphore/semaphore/) | Stage the encrypted bootstrap credentials, then run one local read-only test before enrolling hosts. |
+| [Renovate](apps/automation/renovate/) | Stage the dedicated GitHub credential and run a full dry run. Keep the CronJob suspended until you review that output. |
+| [Kiali](apps/istio-system/kiali/) | Verify the Istio release, scoped login, and a Prometheus-compatible endpoint that actually contains Istio metrics. |

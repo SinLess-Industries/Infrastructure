@@ -16,3 +16,6 @@ tasks:
       - kustomize build kubernetes/apps/databases/postgresql-pilot >/dev/null
       - kustomize build kubernetes/apps/netbox/netbox >/dev/null
       - kustomize build kubernetes/apps/netbox/netbox-dependencies >/dev/null
+      - kustomize build kubernetes/apps/semaphore/semaphore >/dev/null
+      - kustomize build kubernetes/apps/automation/renovate >/dev/null
+      - kustomize build kubernetes/apps/istio-system/kiali >/dev/null

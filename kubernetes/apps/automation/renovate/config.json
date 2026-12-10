@@ -1,0 +1,88 @@
+{
+  "platform": "github",
+  "repositories": [
+    "SinLess-Industries/Infrastructure"
+  ],
+  "autodiscover": false,
+  "requireConfig": "ignored",
+  "onboarding": false,
+  "dryRun": "full",
+  "allowScripts": false,
+  "allowPlugins": false,
+  "allowedCommands": [],
+  "allowedUnsafeExecutions": [],
+  "baseDir": "/tmp/renovate",
+  "enabledManagers": [
+    "flux",
+    "kubernetes",
+    "helm-values",
+    "kustomize"
+  ],
+  "includePaths": [
+    "kubernetes/**"
+  ],
+  "ignorePaths": [
+    "**/*.sops.yaml",
+    "**/*.sops.yml",
+    "**/upstream-crds.yaml"
+  ],
+  "flux": {
+    "managerFilePatterns": [
+      "/^kubernetes\\/.*\\.ya?ml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^kubernetes\\/.*\\.ya?ml$/"
+    ]
+  },
+  "helm-values": {
+    "managerFilePatterns": [
+      "/^kubernetes\\/.*values\\.ya?ml$/"
+    ]
+  },
+  "automerge": false,
+  "dependencyDashboard": {"enabled": false},
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 1,
+  "packageRules": [
+    {
+      "matchManagers": [
+        "flux",
+        "kustomize"
+      ],
+      "matchDepTypes": [
+        "HelmChart"
+      ],
+      "groupName": "Kubernetes Helm charts",
+      "groupSlug": "kubernetes-helm-charts",
+      "separateMajorMinor": true
+    },
+    {
+      "matchDatasources": [
+        "helm"
+      ],
+      "groupName": "Kubernetes Helm charts",
+      "groupSlug": "kubernetes-helm-charts",
+      "separateMajorMinor": true
+    },
+    {
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchDepTypes": [
+        "!HelmChart"
+      ],
+      "groupName": "Kubernetes container images",
+      "groupSlug": "kubernetes-container-images",
+      "separateMajorMinor": true
+    }
+  ],
+  "labels": [
+    "dependencies",
+    "kubernetes"
+  ],
+  "force": {
+    "automerge": false
+  }
+}

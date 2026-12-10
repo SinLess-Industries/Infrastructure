@@ -1,0 +1,140 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: semaphore
+  namespace: semaphore
+  labels:
+    app.kubernetes.io/name: semaphore
+    app.kubernetes.io/instance: semaphore-pilot
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: semaphore
+    app.kubernetes.io/instance: semaphore-pilot
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: semaphore
+  namespace: semaphore
+  labels:
+    app.kubernetes.io/name: semaphore
+    app.kubernetes.io/instance: semaphore-pilot
+spec:
+  serviceName: semaphore
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: semaphore
+      app.kubernetes.io/instance: semaphore-pilot
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: semaphore
+        app.kubernetes.io/instance: semaphore-pilot
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        sinlessindustries.com/longhorn-pilot: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: semaphore
+          image: docker.io/semaphoreui/semaphore:v2.20.23@sha256:00e6733dbca9a2bddf77e048f34f9002027c8a6f549a8cde18d13101e84a19c3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: SEMAPHORE_DB_DIALECT
+              value: sqlite
+            - name: SEMAPHORE_DB_PATH
+              value: /var/lib/semaphore
+            - name: SEMAPHORE_CONFIG_PATH
+              value: /var/lib/semaphore/config
+            - name: SEMAPHORE_ADMIN
+              value: pilot-admin
+            - name: SEMAPHORE_ADMIN_NAME
+              value: Pilot Admin
+            - name: SEMAPHORE_ADMIN_EMAIL
+              value: admin@localhost
+            - name: SEMAPHORE_ADMIN_PASSWORD_FILE
+              value: /run/secrets/semaphore/admin-password
+            - name: SEMAPHORE_ACCESS_KEY_ENCRYPTION_FILE
+              value: /run/secrets/semaphore/access-key-encryption
+          ports:
+            - name: http
+              containerPort: 3000
+          startupProbe:
+            httpGet:
+              path: /api/ping
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/ping
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/ping
+              port: http
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/semaphore
+            - name: temp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/semaphore
+            - name: auth
+              mountPath: /run/secrets/semaphore
+              readOnly: true
+      volumes:
+        - name: temp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Mi
+        - name: home
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: auth
+          secret:
+            secretName: semaphore-pilot-auth
+            defaultMode: 0440
+            items:
+              - key: admin-password
+                path: admin-password
+              - key: access-key-encryption
+                path: access-key-encryption
+  volumeClaimTemplates:
+    - metadata:
+        name: storage
+        labels:
+          app.kubernetes.io/name: semaphore
+          app.kubernetes.io/instance: semaphore-pilot
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: longhorn-pilot
+        resources:
+          requests:
+            storage: 2Gi

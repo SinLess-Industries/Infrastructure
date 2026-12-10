@@ -1,0 +1,62 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kiali
+  namespace: istio-system
+spec:
+  releaseName: kiali
+  interval: 30m
+  chart:
+    spec:
+      chart: kiali-server
+      version: "2.34.1"
+      sourceRef:
+        kind: HelmRepository
+        name: kiali
+  commonMetadata:
+    labels:
+      metadata.sinlessindustries.com/cluster: k8s-prod
+      metadata.sinlessindustries.com/environment: production
+      metadata.sinlessindustries.com/owner: sinless-industries
+    annotations:
+      metadata.sinlessindustries.com/description: Private read-only Kiali pilot
+      metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/istio-system/kiali
+  values:
+    auth:
+      strategy: token
+    clustering:
+      autodetect_secrets:
+        enabled: false
+    deployment:
+      cluster_wide_access: false
+      discovery_selectors:
+        default:
+          - matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - istio-system
+                  - mesh-echo
+      ingress:
+        enabled: false
+      service_type: ClusterIP
+      view_only_mode: true
+      image_pull_policy: IfNotPresent
+    login_token:
+      expiration_seconds: 900
+    kiali_feature_flags:
+      disabled_features:
+        - logs-tab
+    server:
+      observability:
+        metrics:
+          enabled: false
+    external_services:
+      prometheus:
+        enabled: false
+      custom_dashboards:
+        enabled: false
+      grafana:
+        enabled: false
+      tracing:
+        enabled: false

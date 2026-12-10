@@ -6,4 +6,5 @@ resources:
   - monitoring.yaml
   - private-networking.yaml
   - stateful-pilots.yaml
+  - private-app-pilots.yaml
   - ../../bootstrap/k8s-prod/flux-system
