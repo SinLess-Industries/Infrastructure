@@ -61,7 +61,7 @@ metadata:
   name: alloy
   namespace: flux-system
 spec:
-  # Enable only after the alloy-loki Secret is provisioned out of band.
+  # Enable only after the alloy-grafana-cloud Secret is provisioned out of band.
   suspend: true
   dependsOn:
     - name: monitoring-namespace

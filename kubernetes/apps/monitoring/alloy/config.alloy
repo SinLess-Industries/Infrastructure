@@ -63,7 +63,63 @@ loki.write "grafana_cloud" {
 
     basic_auth {
       username = sys.env("LOKI_USERNAME")
-      password = sys.env("LOKI_TOKEN")
+      password = sys.env("GRAFANA_CLOUD_TOKEN")
+    }
+  }
+}
+
+// Dashboard-ready cluster metrics. Alloy is the only scraper for these jobs.
+prometheus.scrape "kube_state_metrics" {
+  targets = [{ "__address__" = "kube-state-metrics.monitoring.svc:8080" }]
+  job_name = "kube-state-metrics"
+  scrape_interval = "60s"
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+prometheus.scrape "kube_apiserver" {
+  targets = [{ "__address__" = "kubernetes.default.svc:443" }]
+  job_name = "kubernetes-apiserver"
+  scheme = "https"
+  scrape_interval = "60s"
+  bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+  tls_config {
+    ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+  }
+  forward_to = [prometheus.relabel.api_metrics.receiver]
+}
+
+prometheus.relabel "api_metrics" {
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+  rule {
+    source_labels = ["__name__"]
+    regex = "up|scrape_.*|apiserver_request_total|apiserver_request_duration_seconds_(bucket|sum|count)|apiserver_current_inflight_requests|apiserver_storage_objects"
+    action = "keep"
+  }
+}
+
+prometheus.scrape "coredns" {
+  targets = [{ "__address__" = "kube-dns.kube-system.svc:9153" }]
+  job_name = "coredns"
+  scrape_interval = "60s"
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+prometheus.exporter.self "alloy" {}
+
+prometheus.scrape "alloy" {
+  targets = prometheus.exporter.self.alloy.targets
+  job_name = "alloy"
+  scrape_interval = "60s"
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+prometheus.remote_write "grafana_cloud" {
+  external_labels = { cluster = "k8s-prod" }
+  endpoint {
+    url = sys.env("PROMETHEUS_URL")
+    basic_auth {
+      username = sys.env("PROMETHEUS_USERNAME")
+      password = sys.env("GRAFANA_CLOUD_TOKEN")
     }
   }
 }

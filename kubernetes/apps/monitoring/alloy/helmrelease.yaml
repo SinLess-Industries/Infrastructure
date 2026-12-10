@@ -27,19 +27,17 @@ spec:
       enableReporting: false
       extraEnv:
         - name: LOKI_URL
-          valueFrom:
-            secretKeyRef:
-              name: alloy-loki
-              key: url
+          value: https://logs-prod-021.grafana.net/loki/api/v1/push
         - name: LOKI_USERNAME
+          value: "1698747"
+        - name: PROMETHEUS_URL
+          value: https://prometheus-prod-67-prod-us-west-0.grafana.net/api/prom/push
+        - name: PROMETHEUS_USERNAME
+          value: "3406144"
+        - name: GRAFANA_CLOUD_TOKEN
           valueFrom:
             secretKeyRef:
-              name: alloy-loki
-              key: username
-        - name: LOKI_TOKEN
-          valueFrom:
-            secretKeyRef:
-              name: alloy-loki
+              name: alloy-grafana-cloud
               key: token
       resources:
         requests:
@@ -59,6 +57,8 @@ spec:
         key: config.alloy
     rbac:
       rules:
+        - nonResourceURLs: ["/metrics"]
+          verbs: ["get"]
         - apiGroups: [""]
           resources: ["pods", "events"]
           verbs: ["get", "list", "watch"]
