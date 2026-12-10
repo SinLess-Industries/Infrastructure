@@ -90,6 +90,7 @@ data:
               fields: [vms, lxc, resources.cpu, resources.mem]
     - Observability:
         - Grafana Cloud:
+            icon: 'grafana.png'
             href: https://sinlessindustries.grafana.net/
             description: Kubernetes metrics and logs
     - Platform:
@@ -98,24 +99,25 @@ data:
             href: https://dash.cloudflare.com
             description: Manage DNS, tunnels, and Cloudflare services
         - Infrastructure:
+            icon: 'https://avatars.githubusercontent.com/u/367204891?v=4&s=96'
             href: https://github.com/SinLess-Industries/Infrastructure
             description: Flux manifests and runbooks
         - Polsia Dashboard:
-            icon: mdi-view-dashboard
+            icon: 'https://polsia.com/favicon-192x192.png'
             href: https://polsia.com/dashboard
     - GitHub:
         - SinLess Industries:
-            icon: github.png
+            icon: 'https://avatars.githubusercontent.com/u/367204891?v=4&s=96'
             href: https://github.com/SinLess-Industries
         - SinLess Games:
-            icon: github.png
+            icon: 'https://avatars.githubusercontent.com/u/186040274?v=4&s=96'
             href: https://github.com/SinLess-Games
         - Sinless777:
-            icon: github.png
+            icon: 'https://avatars.githubusercontent.com/u/56801143?v=4&s=96'
             href: https://github.com/Sinless777
     - Gaming:
         - Humble Bundle:
-            icon: mdi-gamepad-variant
+            icon: 'https://www.humblebundle.com/favicon.ico?favicon.3xqulvodq66-z.ico'
             href: https://www.humblebundle.com/
   kubernetes.yaml: 'mode: cluster
 
