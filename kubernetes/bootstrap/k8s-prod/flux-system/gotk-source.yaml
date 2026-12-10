@@ -1,11 +1,12 @@
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
-kind: GitRepository
+kind: OCIRepository
 metadata:
   name: flux-system
   namespace: flux-system
 spec:
   interval: 1m0s
+  provider: generic
   ref:
-    branch: main
-  url: https://github.com/SinLess-Industries/Infrastructure.git
+    tag: main
+  url: oci://ghcr.io/sinless-industries/k8s-prod-manifests

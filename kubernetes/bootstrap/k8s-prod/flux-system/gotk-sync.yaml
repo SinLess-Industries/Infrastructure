@@ -9,5 +9,5 @@ spec:
   path: ./kubernetes/clusters/k8s-prod
   prune: false
   sourceRef:
-    kind: GitRepository
+    kind: OCIRepository
     name: flux-system

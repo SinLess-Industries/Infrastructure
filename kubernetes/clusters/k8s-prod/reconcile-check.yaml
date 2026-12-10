@@ -10,7 +10,7 @@ spec:
   path: ./kubernetes/apps/gitops-smoke/reconcile-check
   prune: true
   sourceRef:
-    kind: GitRepository
+    kind: OCIRepository
     name: flux-system
   wait: true
   timeout: 2m

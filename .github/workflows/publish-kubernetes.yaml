@@ -1,0 +1,53 @@
+name: Publish Kubernetes manifests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'kubernetes/**'
+      - '.github/workflows/publish-kubernetes.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: k8s-prod-manifests
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch exact SHA-256 revision
+        run: |
+          git init --object-format=sha256 .
+          git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Prepare public Kubernetes bundle
+        run: |
+          bundle="$RUNNER_TEMP/bundle"
+          mkdir -p "$bundle"
+          git archive HEAD kubernetes/apps kubernetes/namespaces kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
+          if find "$bundle" -type l -print -quit | grep -q .; then
+            echo 'Unexpected symlink in manifest bundle'; exit 1
+          fi
+          if grep -RilE '^[[:space:]]*kind:[[:space:]]*["'"'"']?Secret(["'"'"']?[[:space:]]*(#.*)?$)' "$bundle"; then
+            echo 'Secret manifests must not be published by this workflow'; exit 1
+          fi
+      - name: Install pinned Flux CLI
+        run: |
+          archive="$RUNNER_TEMP/flux.tar.gz"
+          curl -fsSL --retry 3 https://github.com/fluxcd/flux2/releases/download/v2.9.5/flux_2.9.5_linux_amd64.tar.gz -o "$archive"
+          printf '%s  %s\n' b853df82adfd7736f580692f9f734473d571606307139f8fd20c2a80dd1ff473 "$archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" flux
+      - name: Push OCI artifact
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          "$RUNNER_TEMP/flux" push artifact oci://ghcr.io/sinless-industries/k8s-prod-manifests:main \
+            --path="$RUNNER_TEMP/bundle" \
+            --source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --revision="main@sha256:$GITHUB_SHA"
