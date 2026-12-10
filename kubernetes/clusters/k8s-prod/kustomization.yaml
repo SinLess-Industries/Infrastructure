@@ -4,4 +4,5 @@ resources:
   - namespaces.yaml
   - reconcile-check.yaml
   - monitoring.yaml
+  - private-networking.yaml
   - ../../bootstrap/k8s-prod/flux-system

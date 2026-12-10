@@ -1,0 +1,52 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: bootstrap-selfsigned
+  namespace: lan-gateway
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: lan-root
+  namespace: lan-gateway
+spec:
+  isCA: true
+  commonName: SinLess Industries k8s-prod LAN Root CA
+  secretName: lan-root
+  duration: 43800h
+  renewBefore: 2160h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: bootstrap-selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: lan-ca
+  namespace: lan-gateway
+spec:
+  ca:
+    secretName: lan-root
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gateway-check
+  namespace: lan-gateway
+spec:
+  secretName: gateway-check-tls
+  dnsNames:
+  - gateway-check.home.sinlessindustries.com
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: lan-ca
+    kind: Issuer
