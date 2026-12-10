@@ -1,0 +1,105 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: netbox
+  namespace: netbox
+  labels:
+    app.kubernetes.io/part-of: netbox
+  annotations:
+    metadata.sinlessindustries.com/description: Private NetBox pilot with separate database services
+spec:
+  interval: 30m
+  timeout: 10m
+  releaseName: netbox
+  chart:
+    spec:
+      chart: netbox
+      version: "8.4.5"
+      sourceRef:
+        kind: HelmRepository
+        name: netbox
+  commonMetadata:
+    labels:
+      app.kubernetes.io/part-of: netbox
+    annotations:
+      metadata.sinlessindustries.com/description: Private NetBox pilot
+  values:
+    fullnameOverride: netbox
+    replicaCount: 1
+    updateStrategy:
+      type: Recreate
+    automountServiceAccountToken: false
+    rbac:
+      create: false
+    loginRequired: true
+    allowedHosts:
+      - localhost
+      - 127.0.0.1
+      - netbox
+      - netbox.netbox.svc.cluster.local
+    existingSecret: netbox-config
+    superuser:
+      name: pilot-admin
+      email: ""
+      existingSecret: netbox-superuser
+    postgresql:
+      enabled: false
+    externalDatabase:
+      host: netbox-postgresql.netbox.svc.cluster.local
+      database: netbox
+      username: netbox
+      existingSecretName: netbox-postgresql-auth
+      existingSecretKey: postgresql-password
+    valkey:
+      enabled: false
+    tasksDatabase:
+      host: netbox-kv.netbox.svc.cluster.local
+      existingSecretName: netbox-kv-auth
+      existingSecretKey: password
+    cachingDatabase:
+      host: netbox-kv.netbox.svc.cluster.local
+      existingSecretName: netbox-kv-auth
+      existingSecretKey: password
+    persistence:
+      enabled: true
+      storageClass: longhorn-pilot
+      accessMode: ReadWriteOnce
+      size: 1Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+    nodeSelector:
+      sinlessindustries.com/longhorn-pilot: "true"
+    worker:
+      automountServiceAccountToken: false
+      enabled: true
+      replicaCount: 1
+      waitForBackend:
+        enabled: false
+      updateStrategy:
+        type: Recreate
+      nodeSelector:
+        sinlessindustries.com/longhorn-pilot: "true"
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: netbox
+                  app.kubernetes.io/component: netbox
+              topologyKey: kubernetes.io/hostname
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          memory: 768Mi
+    service:
+      type: ClusterIP
+    ingress:
+      enabled: false
+    httpRoute:
+      enabled: false

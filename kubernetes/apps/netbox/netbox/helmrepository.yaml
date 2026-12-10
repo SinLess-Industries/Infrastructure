@@ -1,0 +1,12 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: netbox
+  namespace: netbox
+  labels:
+    app.kubernetes.io/part-of: netbox
+  annotations:
+    metadata.sinlessindustries.com/description: NetBox community Helm charts
+spec:
+  interval: 1h
+  url: https://netbox-community.github.io/netbox-chart/

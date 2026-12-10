@@ -5,4 +5,5 @@ resources:
   - reconcile-check.yaml
   - monitoring.yaml
   - private-networking.yaml
+  - stateful-pilots.yaml
   - ../../bootstrap/k8s-prod/flux-system

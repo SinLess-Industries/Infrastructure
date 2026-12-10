@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: netbox-pilot-deny-ingress
+  namespace: netbox
+  labels:
+    app.kubernetes.io/part-of: netbox
+  annotations:
+    metadata.sinlessindustries.com/description: No pod ingress to NetBox before private access review
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: netbox
+      app.kubernetes.io/instance: netbox
+  policyTypes:
+    - Ingress
+  ingress: []

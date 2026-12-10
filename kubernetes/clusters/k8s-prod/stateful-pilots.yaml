@@ -1,0 +1,105 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: qdrant
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/description: Private vector database and recovery pilot
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/data-services/qdrant
+spec:
+  suspend: true
+  interval: 10m
+  path: ./kubernetes/apps/data-services/qdrant
+  prune: false
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  wait: true
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubeblocks
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: kubeblocks
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/description: Database operator pilot
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/kubeblocks-system/kubeblocks
+spec:
+  suspend: true
+  interval: 10m
+  path: ./kubernetes/apps/kubeblocks-system/kubeblocks
+  prune: false
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  wait: true
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: postgresql-pilot
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: postgresql-pilot
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/description: Disposable PostgreSQL and restore pilot
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/databases/postgresql-pilot
+spec:
+  suspend: true
+  interval: 10m
+  path: ./kubernetes/apps/databases/postgresql-pilot
+  prune: false
+  dependsOn:
+    - name: kubeblocks
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  wait: true
+  timeout: 10m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: netbox
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: netbox
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/description: Private infrastructure inventory pilot
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/netbox/netbox
+spec:
+  suspend: true
+  interval: 10m
+  path: ./kubernetes/apps/netbox/netbox
+  prune: false
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  wait: true
+  timeout: 10m

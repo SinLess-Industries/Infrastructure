@@ -11,3 +11,7 @@ tasks:
       - kustomize build kubernetes/apps/monitoring/kube-state-metrics >/dev/null
       - kustomize build kubernetes/apps/kube-system/metrics-server >/dev/null
       - kustomize build kubernetes/apps/monitoring/alloy >/dev/null
+      - kustomize build kubernetes/apps/data-services/qdrant >/dev/null
+      - kustomize build kubernetes/apps/kubeblocks-system/kubeblocks >/dev/null
+      - kustomize build kubernetes/apps/databases/postgresql-pilot >/dev/null
+      - kustomize build kubernetes/apps/netbox/netbox >/dev/null

@@ -89,7 +89,7 @@ rollout:
       - id: kubeblocks
         status: pilot
         purpose: Manage new MySQL and PostgreSQL databases through one operator
-        gate: Check engine add-on compatibility, then restore a disposable MySQL database on Longhorn from an off-cluster backup before using real data.
+        gate: Pilot PostgreSQL first. Check engine add-on compatibility and restore a disposable database on Longhorn from an off-cluster, database-native backup before using real data. MySQL remains deferred.
       - id: semaphore
         status: pilot
         purpose: Move the existing Semaphore UI and regular Linux automation jobs from Homelab Tools into Talos
