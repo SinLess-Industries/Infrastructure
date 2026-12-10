@@ -29,11 +29,3 @@ The SSH tasks use separate user and host CAs. Keep signing keys in ignored `.loc
 To issue a certificate for an existing public key, use `task ssh:cert:issue` with `TYPE`, `PUBKEY`, `KEY_ID` and `PRINCIPALS`. To manage keys in bulk, verify `config/ssh.sops.yaml` is encrypted before editing it, then use `task ssh:keys:generate` and `task ssh:keys:sign`. These commands only manage local key material. Test new trust separately before removing existing login paths.
 
 The disposable R2 lock test passed previously. That does not initialize the rebuilt Terraform backend or make a state-key prefix an access boundary. Review who can read the bucket before storing Talos machine secrets there.
-
-## Public checkout
-
-This repository contains the infrastructure code and configuration examples.
-Live credentials, encrypted credential bundles, recovery keys, Terraform state,
-and admin kubeconfigs are not distributed here. Supply your own local
-credentials for Terraform and SOPS before using deployment tasks. Check the
-environment-specific README before planning an apply.

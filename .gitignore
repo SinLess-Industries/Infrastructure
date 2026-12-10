@@ -28,11 +28,3 @@ backups/
 .venv/
 __pycache__/
 *.pyc
-
-# Live credentials and recovery material stay off the public remote.
-secret-configs/
-config/users.sops.yaml
-config/ssh.sops.yaml
-ansible/config/users.sops.yaml
-terraform/credentials/*.sops.yaml
-terraform/credentials/*.sops.env
