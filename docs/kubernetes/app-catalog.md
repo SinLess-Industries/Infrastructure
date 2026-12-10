@@ -51,5 +51,5 @@ as part of a pilot rollout.
   CronJob. Test the grouped chart and image updates in full dry-run mode before
   allowing pull requests. Keep auto-merge off.
 - [Kiali](../../kubernetes/apps/istio-system/kiali) is a private, read-only pilot.
-  Test scoped access first. Its traffic graph needs real Istio telemetry and a
-  supported Prometheus-compatible query endpoint.
+  Use the mesh-echo Traffic Graph for the disposable sidecar pilot. Its scoped
+  Prometheus backend shows successful requests, expected 404s, and latency.

@@ -5,6 +5,7 @@ resources:
   - helmrepository.yaml
   - helmrelease.yaml
   - pilot-access.yaml
+  - mesh-telemetry.yaml
 labels:
   - includeSelectors: false
     includeTemplates: true

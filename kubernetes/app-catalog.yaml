@@ -51,7 +51,7 @@ rollout:
       - id: kiali
         status: pilot
         purpose: Visualize Istio traffic, HTTP errors, and latency
-        gate: Keep the login-protected UI private and read-only for one test namespace. Verify Istio time series in a Prometheus-compatible backend before relying on the graph.
+        gate: Keep the UI private and read-only. The mesh-echo sidecar traffic pilot uses its own private Prometheus; Ambient enrollment remains separate.
       - id: smoke-test-app
         status: pilot
         purpose: Prove Git rollout, private HTTPS, logs, and rollback on a disposable service

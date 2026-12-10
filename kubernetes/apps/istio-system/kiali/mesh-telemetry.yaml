@@ -1,0 +1,266 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kiali-pilot-prometheus
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: kiali-pilot-prometheus
+data:
+  prometheus.yml: "global:\n  scrape_interval: 10s\nscrape_configs:\n  - job_name:\
+    \ mesh-echo-sidecars\n    metrics_path: /stats/prometheus\n    static_configs:\n\
+    \      - targets:\n          - mesh-echo-metrics.mesh-echo.svc.cluster.local:15090\n\
+    \          - mesh-client-metrics.mesh-echo.svc.cluster.local:15090\n    metric_relabel_configs:\n\
+    \      - source_labels: [__name__]\n        regex: 'istio_(requests_total|request_duration_milliseconds(_bucket|_sum|_count))'\n\
+    \        action: keep\n"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kiali-pilot-prometheus
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: kiali-pilot-prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kiali-pilot-prometheus
+  template:
+    metadata:
+      labels:
+        app: kiali-pilot-prometheus
+        version: v1
+        sidecar.istio.io/inject: 'false'
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 65534
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/hostname: talos-prod-worker-02
+      containers:
+      - name: kiali-pilot-prometheus
+        image: quay.io/prometheus/prometheus:v3.5.1@sha256:38c3b05c3bc744ff1b0b7b4eb82196026442845e62a1e2073795565da506d7a2
+        args:
+        - --config.file=/etc/prometheus/prometheus.yml
+        - --storage.tsdb.path=/prometheus
+        - --storage.tsdb.retention.time=24h
+        - --storage.tsdb.retention.size=160MB
+        ports:
+        - containerPort: 9090
+        readinessProbe:
+          httpGet:
+            path: /-/ready
+            port: 9090
+        resources:
+          requests:
+            cpu: 40m
+            memory: 96Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          runAsUser: 65534
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: config
+          mountPath: /etc/prometheus
+          readOnly: true
+        - name: data
+          mountPath: /prometheus
+      volumes:
+      - name: config
+        configMap:
+          name: kiali-pilot-prometheus
+      - name: data
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kiali-pilot-prometheus
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: kiali-pilot-prometheus
+spec:
+  selector:
+    app: kiali-pilot-prometheus
+  ports:
+  - name: http
+    port: 9090
+    targetPort: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kiali-pilot-prometheus
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: kiali-pilot-prometheus
+spec:
+  podSelector:
+    matchLabels:
+      app: kiali-pilot-prometheus
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: istio-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: kiali
+    ports:
+    - port: 9090
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-echo
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: mesh-echo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mesh-echo
+  template:
+    metadata:
+      labels:
+        app: mesh-echo
+        version: v1
+        sidecar.istio.io/inject: 'true'
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/hostname: talos-prod-worker-02
+      containers:
+      - name: mesh-echo
+        image: docker.io/nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          runAsUser: 101
+        resources:
+          requests:
+            cpu: 10m
+            memory: 24Mi
+          limits:
+            memory: 96Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-echo
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: mesh-echo
+spec:
+  selector:
+    app: mesh-echo
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-echo-metrics
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: mesh-echo-metrics
+spec:
+  selector:
+    app: mesh-echo
+  ports:
+  - name: http-envoy-metrics
+    port: 15090
+    targetPort: 15090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-client
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: mesh-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mesh-client
+  template:
+    metadata:
+      labels:
+        app: mesh-client
+        version: v1
+        sidecar.istio.io/inject: 'true'
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/hostname: talos-prod-worker-02
+      containers:
+      - name: mesh-client
+        image: docker.io/curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40
+        command:
+        - /bin/sh
+        - -c
+        - while true; do curl -sS --max-time 3 -o /dev/null http://mesh-echo:8080/;
+          curl -sS --max-time 3 -o /dev/null http://mesh-echo:8080/pilot-not-found;
+          sleep 10; done
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          runAsUser: 100
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 48Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-client-metrics
+  namespace: mesh-echo
+  labels:
+    app.kubernetes.io/name: mesh-client-metrics
+spec:
+  selector:
+    app: mesh-client
+  ports:
+  - name: http-envoy-metrics
+    port: 15090
+    targetPort: 15090
