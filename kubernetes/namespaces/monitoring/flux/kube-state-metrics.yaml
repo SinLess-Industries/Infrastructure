@@ -1,0 +1,30 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kube-state-metrics
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: kube-state-metrics
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
+    metadata.sinlessindustries.com/description: production cluster reconciliation
+spec:
+  dependsOn:
+    - name: monitoring-namespace
+  interval: 10m
+  path: ./kubernetes/namespaces/monitoring/kube-state-metrics
+  prune: true
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: kube-state-metrics
+      namespace: monitoring
+  timeout: 5m

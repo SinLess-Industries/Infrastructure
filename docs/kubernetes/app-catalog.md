@@ -19,16 +19,16 @@ them suspended until Flux is reconciling the intended OCI artifact and a schedul
 Velero R2 backup has completed with volume data. Keep the current instances,
 DNS, and clients unchanged during testing.
 
-1. [Qdrant](../../kubernetes/apps/data-services/qdrant): seed a disposable
+1. [Qdrant](../../kubernetes/namespaces/data-services/qdrant): seed a disposable
    collection. Take a Qdrant snapshot, include that snapshot in a Velero backup
    to R2, and restore it into a fresh namespace. Compare counts and query results.
    Copying live data files alone does not prove a consistent database backup.
-2. [KubeBlocks](../../kubernetes/apps/kubeblocks-system/kubeblocks):
+2. [KubeBlocks](../../kubernetes/namespaces/kubeblocks-system/kubeblocks):
    verify the operator and PostgreSQL add-on, then start the independent
-   [PostgreSQL pilot](../../kubernetes/apps/databases/postgresql-pilot).
+   [PostgreSQL pilot](../../kubernetes/namespaces/databases/postgresql-pilot).
    Make a native PostgreSQL backup of sample data, restore into a separate
    database, and compare the rows. Keep the pilot separate from NetBox.
-3. [NetBox](../../kubernetes/apps/netbox/netbox): supply dedicated PostgreSQL and
+3. [NetBox](../../kubernetes/namespaces/netbox/netbox): supply dedicated PostgreSQL and
    Redis dependencies, then test the private UI and a background job. Prove that
    database and media can be restored together before pointing users at it.
 
@@ -44,12 +44,12 @@ as part of a pilot rollout.
 
 ## Private automation and mesh pilots
 
-- [Semaphore](../../kubernetes/apps/semaphore/semaphore) is a fresh private
+- [Semaphore](../../kubernetes/namespaces/semaphore/semaphore) is a fresh private
   installation. Stage its SOPS-backed credentials, then test a local no-op job.
   Keep Proxmox and Talos recovery independent of it.
-- [Renovate](../../kubernetes/apps/automation/renovate) starts as a suspended
+- [Renovate](../../kubernetes/namespaces/automation/renovate) starts as a suspended
   CronJob. Test the grouped chart and image updates in full dry-run mode before
   allowing pull requests. Keep auto-merge off.
-- [Kiali](../../kubernetes/apps/istio-system/kiali) is a private, read-only pilot.
+- [Kiali](../../kubernetes/namespaces/istio-system/kiali) is a private, read-only pilot.
   Use the mesh-echo Traffic Graph for the disposable sidecar pilot. Its scoped
   Prometheus backend shows successful requests, expected 404s, and latency.

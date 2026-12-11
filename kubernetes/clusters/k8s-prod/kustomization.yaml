@@ -1,5 +1,18 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - namespaces
+  - ../../namespaces/automation/flux
+  - ../../namespaces/cert-manager/flux
+  - ../../namespaces/data-services/flux
+  - ../../namespaces/databases/flux
+  - ../../namespaces/external-secrets/flux
+  - ../../namespaces/istio-system/flux
+  - ../../namespaces/kube-system/flux
+  - ../../namespaces/kubeblocks-system/flux
+  - ../../namespaces/lan-gateway/flux
+  - ../../namespaces/metallb-system/flux
+  - ../../namespaces/monitoring/flux
+  - ../../namespaces/netbox/flux
+  - ../../namespaces/semaphore/flux
+  - ../../namespaces/vault-kubernetes/flux
   - ../../bootstrap/k8s-prod/flux-system

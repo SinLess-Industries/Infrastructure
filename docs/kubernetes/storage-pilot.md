@@ -1,6 +1,6 @@
 # Longhorn and Velero pilot
 
-The manifests live under [Longhorn](../../kubernetes/apps/longhorn-system/longhorn) and [Velero](../../kubernetes/apps/velero/velero). Both Helm releases are installed directly on the live cluster. The Flux HelmRelease definitions remain suspended and outside the production reconciliation tree. The live backup schedules do not depend on Flux.
+The manifests live under [Longhorn](../../kubernetes/namespaces/longhorn-system/longhorn) and [Velero](../../kubernetes/namespaces/velero/velero). Both Helm releases are installed directly on the live cluster. The Flux HelmRelease definitions remain suspended and outside the production reconciliation tree. The live backup schedules do not depend on Flux.
 
 ## Rebuild and validation checklist
 
@@ -13,7 +13,7 @@ The manifests live under [Longhorn](../../kubernetes/apps/longhorn-system/longho
 ## Initial preflight findings (historical)
 
 - All three Talos workers report only a boot disk and no installed system extensions. Do not enable Longhorn until the dedicated disks and extensions are verified.
-- The Image Factory published the checked Talos v1.12.6 installer for the [pilot schematic](../../kubernetes/apps/longhorn-system/longhorn/talos-schematic.example.yaml): `factory.talos.dev/installer/613e1592b2da41ae5e265e8789429f22e121aab91cb4deb6bc3c0b6262961245@sha256:69980fbf81254416d38d5117742d2a2e09f4368a4551e06b623d2dbb52ac86e0`. It has not been installed.
+- The Image Factory published the checked Talos v1.12.6 installer for the [pilot schematic](../../kubernetes/namespaces/longhorn-system/longhorn/talos-schematic.example.yaml): `factory.talos.dev/installer/613e1592b2da41ae5e265e8789429f22e121aab91cb4deb6bc3c0b6262961245@sha256:69980fbf81254416d38d5117742d2a2e09f4368a4551e06b623d2dbb52ac86e0`. It has not been installed.
 - Both CoreDNS replicas were on CP-02. A test pod on worker-01 resolved internal names but not GHCR; worker-02 failed both through CoreDNS, but resolved GHCR directly via the LAN resolver. The Cilium probe reported only 2/6 endpoints reachable from worker-02. Treat upstream DNS and cross-host pod traffic as separate failures until both pass.
 - A temporary worker-02 checksum-offload test and CP-02 resolver test did not restore Flux reconciliation. Do not treat either as a confirmed fix.
 
@@ -57,13 +57,13 @@ Velero's `longhorn-daily` schedule runs at 09:30 UTC (2:30 a.m. Idaho standard t
 
 ## Cloudflare R2 offsite copy
 
-The independent `longhorn-r2-daily` schedule runs at 10:00 UTC with 30-day retention, in addition to the desktop copy. It uses the private `sinless-velero-offsite` bucket, prefix `k8s-prod`, and a token scoped to that bucket only. No Terraform credentials or state bucket are used. The R2 credential is versioned only as SOPS ciphertext in [velero-r2-credentials.sops.yaml](../../kubernetes/apps/velero/velero/velero-r2-credentials.sops.yaml), with age and GPG recipients. The secret is excluded from the published Flux OCI bundle and is applied separately. An encrypted recovery copy also exists on the desktop. Both schedules exclude restore-test namespaces and Kubernetes Secret objects. The on-demand R2 backup and fresh-volume restore completed, and the restored file checksum matched.
+The independent `longhorn-r2-daily` schedule runs at 10:00 UTC with 30-day retention, in addition to the desktop copy. It uses the private `sinless-velero-offsite` bucket, prefix `k8s-prod`, and a token scoped to that bucket only. No Terraform credentials or state bucket are used. The R2 credential is versioned only as SOPS ciphertext in [velero-r2-credentials.sops.yaml](../../kubernetes/namespaces/velero/velero/velero-r2-credentials.sops.yaml), with age and GPG recipients. The secret is excluded from the published Flux OCI bundle and is applied separately. An encrypted recovery copy also exists on the desktop. Both schedules exclude restore-test namespaces and Kubernetes Secret objects. The on-demand R2 backup and fresh-volume restore completed, and the restored file checksum matched.
 
 
 To restore the Secret from a trusted workstation with a SOPS decryption key:
 
 ```bash
 set -o pipefail
-sops decrypt kubernetes/apps/velero/velero/velero-r2-credentials.sops.yaml |
+sops decrypt kubernetes/namespaces/velero/velero/velero-r2-credentials.sops.yaml |
   kubectl --context admin@k8s-prod apply --server-side -f -
 ```

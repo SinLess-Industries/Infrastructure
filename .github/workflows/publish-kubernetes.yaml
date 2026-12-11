@@ -27,11 +27,9 @@ jobs:
         run: |
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
-          git archive HEAD kubernetes/apps kubernetes/namespaces kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
-          # Provision this SOPS-encrypted Secret separately; it is not part of the OCI bundle.
-          rm -f -- "$bundle/kubernetes/apps/velero/velero/velero-r2-credentials.sops.yaml"
-          rm -f -- "$bundle/kubernetes/apps/netbox/netbox/netbox-superuser.sops.yaml"
-          rm -f -- "$bundle/kubernetes/apps/semaphore/semaphore/semaphore-pilot-auth.sops.yaml"
+          git archive HEAD kubernetes/namespaces kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
+          # Bootstrap credentials are provisioned separately, never from this bundle.
+          find "$bundle" -type f \( -name '*.sops.yaml' -o -name '*.sops.yml' -o -name '*.sops.json' \) -delete
           if find "$bundle" -type l -print -quit | grep -q .; then
             echo 'Unexpected symlink in manifest bundle'; exit 1
           fi
