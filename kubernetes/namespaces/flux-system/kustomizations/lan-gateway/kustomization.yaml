@@ -7,4 +7,3 @@ resources:
   - lan-gateway-namespace.yaml
   - private-docs.yaml
   - private-gateway.yaml
-  - public-docs.yaml
