@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'kubernetes/**'
+      - 'scripts/check-flux-bundle.py'
       - '.github/workflows/publish-kubernetes.yaml'
   workflow_dispatch:
 permissions:
@@ -28,15 +29,8 @@ jobs:
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
           git archive HEAD kubernetes/namespaces kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
-          # Bootstrap credentials are provisioned separately, never from this bundle.
-          rm -rf -- "$bundle/kubernetes/namespaces/flux-system/secrets"
-          find "$bundle" -type f \( -name '*.sops.yaml' -o -name '*.sops.yml' -o -name '*.sops.json' \) -delete
-          if find "$bundle" -type l -print -quit | grep -q .; then
-            echo 'Unexpected symlink in manifest bundle'; exit 1
-          fi
-          if grep -RilE '^[[:space:]]*kind:[[:space:]]*["'"'"']?Secret(["'"'"']?[[:space:]]*(#.*)?$)' "$bundle"; then
-            echo 'Secret manifests must not be published by this workflow'; exit 1
-          fi
+          # Only validated SOPS Secret manifests from the managed scope may ship.
+          python3 scripts/check-flux-bundle.py "$bundle"
       - name: Install pinned Flux CLI
         run: |
           archive="$RUNNER_TEMP/flux.tar.gz"

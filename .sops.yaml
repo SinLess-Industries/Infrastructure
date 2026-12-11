@@ -1,4 +1,7 @@
 creation_rules:
+  - path_regex: '^kubernetes/namespaces/flux-system/secrets/managed/[^/]+\.sops\.yaml$'
+    encrypted_regex: '^(data|stringData)$'
+    age: age19ejg6ycf9a6mu76uljz7e75287frvex93yst43c2dp0kz9c9pd9qlmvlfg,age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
   - path_regex: '(^|/)kubernetes/.+\.sops\.yaml$'
     encrypted_regex: '^(data|stringData)$'
     age: age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
