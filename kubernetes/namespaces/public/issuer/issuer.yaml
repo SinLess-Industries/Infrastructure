@@ -11,9 +11,33 @@ spec:
     solvers:
       - selector:
           dnsZones:
-            - sinlessindustries.com
+            - "${SINLESS_INDUSTRIES_DOMAIN}"
         dns01:
           cloudflare:
             apiTokenSecretRef:
               name: public-acme-cloudflare
+              key: api-token
+      - selector:
+          dnsZones:
+            - "${MOBIUS_INFERNIUM_DOMAIN}"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare-mobius
+              key: api-token
+      - selector:
+          dnsZones:
+            - "${ENDLESS_CODEX_DOMAIN}"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare-endless
+              key: api-token
+      - selector:
+          dnsZones:
+            - "${AEREALITH_DOMAIN}"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare-aerealith
               key: api-token

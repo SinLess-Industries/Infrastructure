@@ -15,3 +15,8 @@ spec:
     - name: public-namespace
     - name: flux-system-secrets
     - name: cert-manager
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cloudflare-domains
+        optional: false

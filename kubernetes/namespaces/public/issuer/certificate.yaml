@@ -6,7 +6,7 @@ metadata:
 spec:
   secretName: public-docs-tls
   dnsNames:
-    - docs.sinlessindustries.com
+    - "docs.${SINLESS_INDUSTRIES_DOMAIN}"
   issuerRef:
     name: letsencrypt-public
     kind: Issuer
