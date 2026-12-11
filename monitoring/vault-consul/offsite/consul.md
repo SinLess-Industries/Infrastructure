@@ -6,7 +6,7 @@ internal CA, reads the Consul leader address, and only makes a snapshot
 request to a known server. It encrypts the stream with age before upload
 and verifies R2 readback by SHA-256. The age private key stays off PVE-04.
 An hourly Cloudflare check alerts in the homelab chat at 26 hours without
-a fresh object. No expiry or immutability policy is configured.
+a fresh object. The snapshot prefix has a 30-day R2 bucket lock and a 90-day expiration rule. See [retention and secondary recovery](retention.md).
 
 Allocate a fresh bucket-scoped R2 Object Read & Write token and dedicated
 Consul snapshot token. Consul's snapshot API requires a management ACL; use

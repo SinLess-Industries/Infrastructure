@@ -41,5 +41,4 @@ types without printing values. Do not test against the production nodes.
 
 On December 11, 2026, the first on-demand object was downloaded directly
 from R2, matched the recorded digest, decrypted, and successfully restored
-and unsealed in an isolated Vault 2.2.2 instance. No snapshot expiry,
-immutability, or Consul backup is configured by this job.
+and unsealed in an isolated Vault 2.2.2 instance. The snapshot prefix has a 30-day R2 bucket lock and a 90-day expiration rule. See [retention and secondary recovery](retention.md). Consul has a [separate backup job](consul.md).
