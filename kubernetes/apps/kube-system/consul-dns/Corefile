@@ -1,0 +1,39 @@
+.:53 {
+    errors
+    health {
+        lameduck 5s
+    }
+    ready
+    log . {
+        class error
+    }
+    prometheus :9153
+
+    kubernetes cluster.local in-addr.arpa ip6.arpa {
+        pods insecure
+        fallthrough in-addr.arpa ip6.arpa
+        ttl 30
+    }
+    forward . 10.42.0.1 {
+       max_concurrent 1000
+    }
+    cache 30 {
+       disable success cluster.local
+       disable denial cluster.local
+    }
+    loop
+    reload
+    loadbalance
+}
+
+# Only Consul lookups go to the external Consul servers.
+consul:53 {
+    errors
+    forward . 10.42.0.248:8600 10.42.0.249:8600 10.42.0.250:8600 {
+        policy round_robin
+        max_fails 2
+        health_check 2s domain consul.
+        failover SERVFAIL REFUSED
+    }
+    cache 10
+}

@@ -5,6 +5,7 @@ resources:
   - reconcile-check.yaml
   - monitoring.yaml
   - external-secrets.yaml
+  - consul-dns.yaml
   - vault-kubernetes-engine.yaml
   - private-networking.yaml
   - stateful-pilots.yaml

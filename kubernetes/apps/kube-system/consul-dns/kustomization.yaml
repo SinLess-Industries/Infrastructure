@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: coredns
+    namespace: kube-system
+    files: [Corefile]
+    options:
+      annotations:
+        metadata.sinlessindustries.com/description: Forward only the private Consul DNS zone
+      labels:
+        app.kubernetes.io/name: coredns
+        metadata.sinlessindustries.com/cluster: k8s-prod
+        metadata.sinlessindustries.com/environment: production
+        metadata.sinlessindustries.com/owner: sinless-industries
