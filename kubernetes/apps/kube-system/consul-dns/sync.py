@@ -2,6 +2,7 @@ import ipaddress
 import json
 import ssl
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -78,8 +79,16 @@ for item in SERVICES:
     for node in NODES:
         try:
             path = "/agent/service/register" if addr else "/agent/service/deregister/" + rid
-            request("https://" + node + ":8501/v1" + path, TLS, {"X-Consul-Token":token},
-                    data=data if addr else None, method="PUT")
+            # A newly minted ACL token can take a moment to reach followers.
+            for attempt in range(5):
+                try:
+                    request("https://" + node + ":8501/v1" + path, TLS, {"X-Consul-Token":token},
+                            data=data if addr else None, method="PUT")
+                    break
+                except urllib.error.HTTPError as error:
+                    if error.code != 403 or attempt == 4:
+                        raise
+                    time.sleep(1.5)
         except urllib.error.HTTPError as error:
             if not addr and error.code == 404:
                 continue
