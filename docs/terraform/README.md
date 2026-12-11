@@ -11,3 +11,9 @@ When restoring the code:
 5. Restore Grafana as a separate root; verify state ownership and compare a live plan before importing or changing dashboards and alerts.
 
 Supply backend credentials only to the relevant command using SOPS. Do not place values in the backend configuration, tracked variables, or logs.
+
+## Reusable Proxmox VMs
+
+Use the [Proxmox VM module](../../terraform/modules/proxmox-vm/README.md) for new ISO or cloud-image guests. Existing Talos and LAN DNS resources still use their original addresses.
+
+The [HA secrets environment](../../terraform/environments/ha-secrets/README.md) uses the module to describe the three existing Vault and Consul VMs.
