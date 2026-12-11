@@ -1,8 +1,17 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - monitoring-namespace.yaml
-  - metallb-system-namespace.yaml
-  - istio-system-namespace.yaml
-  - cert-manager-namespace.yaml
-  - lan-gateway-namespace.yaml
+  - automation
+  - cert-manager
+  - data-services
+  - databases
+  - external-secrets
+  - istio-system
+  - kube-system
+  - kubeblocks-system
+  - lan-gateway
+  - metallb-system
+  - monitoring
+  - netbox
+  - semaphore
+  - vault-kubernetes
