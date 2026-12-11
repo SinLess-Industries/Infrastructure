@@ -6,7 +6,7 @@ metadata:
 spec:
   secretName: homepage-tls
   dnsNames:
-  - homepage.home.sinlessindustries.com
+    - homepage.local.sinlessindustries.com
   privateKey:
     algorithm: ECDSA
     size: 256
@@ -22,11 +22,11 @@ metadata:
   namespace: lan-gateway
 spec:
   parentRefs:
-  - name: private-lan
-    sectionName: homepage
+    - name: private-lan
+      sectionName: homepage
   hostnames:
-  - homepage.home.sinlessindustries.com
+    - homepage.local.sinlessindustries.com
   rules:
-  - backendRefs:
-    - name: homepage
-      port: 3000
+    - backendRefs:
+        - name: homepage
+          port: 3000

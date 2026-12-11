@@ -9,6 +9,7 @@ rollout:
         purpose: Pod networking and network policy
         gate: Install during Talos bootstrap; verify node readiness, pod DNS, and cross-node traffic.
   - wave: 1
+    done: true
     apps:
       - id: flux
         status: proposed
@@ -27,10 +28,11 @@ rollout:
         purpose: Automate Cloudflare DNS records for explicitly opted-in app routes
         gate: Dry-run against a dedicated app subdomain and verify only the intended hostname and tunnel target are proposed.
   - wave: 2
+    done: false
     apps:
       - id: external-secrets
         status: pilot
-        purpose: Sync selected OpenBao secrets into Kubernetes
+        purpose: Sync selected vault secrets into Kubernetes
         gate: Test the chosen provider version, scoped workload authentication, and secret updates with a disposable secret.
       - id: metrics-server
         status: selected
@@ -44,18 +46,10 @@ rollout:
         status: selected
         purpose: Collect Kubernetes metrics and logs for existing monitoring
         gate: Verify selected log and warning-event delivery; confirm metric endpoints have only one scraper.
-      - id: istio-ambient
-        status: pilot
-        purpose: Add service identity, encrypted mesh traffic, and telemetry in one test namespace
-        gate: Verify Cilium compatibility and mutual TLS; use a waypoint in the pilot for HTTP telemetry.
       - id: kiali
         status: pilot
         purpose: Visualize Istio traffic, HTTP errors, and latency
         gate: Keep the UI private and read-only. The mesh-echo sidecar traffic pilot uses its own private Prometheus; Ambient enrollment remains separate.
-      - id: smoke-test-app
-        status: pilot
-        purpose: Prove Git rollout, private HTTPS, logs, and rollback on a disposable service
-        gate: Start with the standalone mesh-echo pilot; verify end-to-end without publishing an internet route.
       - id: renovate
         status: selected
         purpose: Run Renovate as a scheduled Talos job for Infrastructure dependency updates
@@ -67,8 +61,9 @@ rollout:
       - id: public-docs
         status: pilot
         purpose: Move the existing Homelab Tools public docs to Talos
-        gate: Test a separate preview hostname through the intended tunnel and gateway; keep the current site and route until cutover and rollback are verified.
+        gate: Test a separate preview hostname through the intended tunnel and gateway; keep the current site and route until cut over and rollback are verified.
   - wave: 3
+    done: true
     apps:
       - id: longhorn
         status: selected
@@ -78,10 +73,6 @@ rollout:
         status: pilot
         purpose: Back up Kubernetes objects and copy selected Longhorn volume data off-cluster
         gate: Restore a disposable app and its data into a fresh namespace; keep an independent Talos etcd backup and test database-native backups separately.
-      - id: prometheus
-        status: selected
-        purpose: Run the primary Prometheus metrics backend inside Talos on Longhorn
-        gate: Prove storage and retention, verify Grafana and Kiali queries, and compare existing scrape targets and alerts before cutover.
       - id: uptime-kuma
         status: optional
         purpose: First useful LAN-only app, for internal service checks
@@ -106,9 +97,9 @@ rollout:
 lan_access:
   gateway: Istio Gateway API with a private LoadBalancer service
   load_balancer: MetalLB Layer 2; do not also announce this service with Cilium L2
-  app_vip: null  # Assign only after verification in UniFi; never reuse the Talos API VIP
+  app_vip: null # Assign only after verification in UniFi; never reuse the Talos API VIP
   lan_dns:
-    provider: null  # Choose a supported update mechanism for the LAN resolver first
+    provider: null # Choose a supported update mechanism for the LAN resolver first
     zone_example: home.sinlessindustries.com
     automation: Sync opted-in private app hostnames to the app VIP using a separately scoped controller or local DNS integration.
   public_access:
@@ -136,7 +127,7 @@ observability:
     collector: Prometheus
     backend: In-cluster Prometheus on Longhorn after the migration checks pass
     scrape_ownership: Keep one scraper per target; Prometheus can scrape cluster exporters and mesh endpoints directly, while Alloy keeps collecting logs.
-    migration: Keep the current Prometheus LXC running during verification; preserve required history and remove duplicate alerting or remote writes before cutover.
+    migration: Keep the current Prometheus LXC running during verification; preserve required history and remove duplicate alerting or remote writes before cut over.
   logs:
     collector: Grafana Alloy
     sources:
@@ -193,9 +184,9 @@ management_boundaries:
   terraform: Provision Proxmox VMs, configure Talos, and bootstrap Kubernetes.
   flux: Deploy and reconcile applications inside Talos.
   ansible_and_semaphore: Configure ordinary Linux hosts and explicitly enrolled Proxmox nodes; neither provisions nor bootstraps Talos.
-  migration: No production data import or client cutover without isolated restore tests.
+  migration: No production data import or client cut over without isolated restore tests.
 external:
-  openbao: Standalone Proxmox VM with independent backup and unseal-key recovery
+  vault:  Standalone Proxmox VM with independent backup and unseal-key recovery
   monitoring: Keep existing Grafana and Loki; retain an independent outage check and the Prometheus LXC until migration is verified.
   pterodactyl_and_mobius_infernium: Stay on current hosts; no migration planned
   unifi_os: Stay outside Talos for independent network administration.

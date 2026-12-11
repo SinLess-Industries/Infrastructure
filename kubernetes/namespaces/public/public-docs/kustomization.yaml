@@ -2,12 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - workload.yaml
-  - assets-0.yaml
-  - assets-1.yaml
-  - assets-2.yaml
-  - assets-3.yaml
-  - assets-4.yaml
-  - assets-5.yaml
+  - service.yaml
+  - assets.yaml
 labels:
   - includeSelectors: false
     includeTemplates: true

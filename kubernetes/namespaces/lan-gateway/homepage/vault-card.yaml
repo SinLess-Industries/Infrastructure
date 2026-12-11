@@ -14,7 +14,7 @@ metadata:
     gethomepage.dev/icon: vault.png
     gethomepage.dev/href: https://10.42.0.248:8200/ui/
 spec:
-  hostnames: [vault.home.sinlessindustries.com]
+  hostnames: [vault.local.sinlessindustries.com]
   rules:
     - matches:
         - path:

@@ -150,7 +150,7 @@ data:
     "
   widgets.yaml: |
     - search:
-        provider: duckduckgo
+        provider: google
         target: _blank
         showSearchSuggestions: false
     - kubernetes:
