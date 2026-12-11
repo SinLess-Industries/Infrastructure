@@ -34,6 +34,15 @@ collector stop is not a physical host or network outage test.
   production IP and remote-write settings. CT 104 and CT 105 are retired;
   their retained PBS backups are historical only.
 
+## Restore drill
+
+On December 11, 2026, the VM 257 PBS snapshot was restored to test VM 9257
+with no network adapter and automatic boot disabled. The recovered boot
+logs show Prometheus loaded the TSDB and reported readiness at 21:28:59 UTC.
+It could not reach Grafana or production targets. The isolated copy was
+stopped after the test. For a future drill, disable remote write before
+booting if testing on anything other than a physically disconnected guest.
+
 ## Failover test
 
 On December 11, 2026, only Prometheus on VM 257 was stopped, with an automatic
