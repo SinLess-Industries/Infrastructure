@@ -1,0 +1,6 @@
+- op: test
+  path: /spec/listeners/1/name
+  value: homepage
+- op: replace
+  path: /spec/listeners/1/hostname
+  value: homepage.local.sinlessindustries.com

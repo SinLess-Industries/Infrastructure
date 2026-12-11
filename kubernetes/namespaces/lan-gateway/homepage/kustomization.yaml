@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - workload.yaml
+- route.yaml
 - vault-card.yaml
 - consul-card.yaml
 - unifi-card.yaml

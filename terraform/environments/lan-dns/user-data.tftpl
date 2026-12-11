@@ -38,12 +38,13 @@ write_files:
     content: |
       $ORIGIN ${domain}.
       $TTL 300
-      @ IN SOA ns1 hostmaster (1 3600 600 86400 300)
+      @ IN SOA ns1 hostmaster (2 3600 600 86400 300)
       @ IN NS ns1
       @ IN NS ns2
       ns1 IN A 10.42.0.253
       ns2 IN A 10.42.0.254
       @ IN A ${docs_ip}
+      homepage IN A ${docs_ip}
 runcmd:
   - [systemctl, enable, pdns-recursor]
   - [systemctl, restart, pdns-recursor]
