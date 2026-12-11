@@ -8,6 +8,7 @@ metadata:
     app.kubernetes.io/component: homepage-discovery
   annotations:
     gethomepage.dev/enabled: "true"
+    gethomepage.dev/external: "true"
     gethomepage.dev/group: Operations
     gethomepage.dev/name: Vault
     gethomepage.dev/description: HA secrets manager

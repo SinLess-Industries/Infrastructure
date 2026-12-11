@@ -8,6 +8,8 @@ metadata:
     app.kubernetes.io/component: homepage-discovery
   annotations:
     gethomepage.dev/enabled: "true"
+    gethomepage.dev/siteMonitor: "https://docs.sinlessindustries.com/"
+    gethomepage.dev/external: "true"
     gethomepage.dev/group: Operations
     gethomepage.dev/name: Public Docs
     gethomepage.dev/description: SinLess Industries public documentation

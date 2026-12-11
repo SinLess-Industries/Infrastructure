@@ -9,6 +9,7 @@ metadata:
     app.kubernetes.io/component: homepage-discovery
   annotations:
     gethomepage.dev/enabled: "true"
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=qdrant"
     gethomepage.dev/group: Data & Storage
     gethomepage.dev/name: Qdrant
     gethomepage.dev/description: Private vector database dashboard
