@@ -22,6 +22,9 @@ spec:
       metadata.sinlessindustries.com/description: Helm-managed cert-manager
       metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/namespaces/cert-manager/cert-manager
   values:
+    extraArgs:
+      - --dns01-recursive-nameservers-only
+      - --dns01-recursive-nameservers=1.1.1.1:53,1.0.0.1:53
     crds:
       enabled: true
       keep: true

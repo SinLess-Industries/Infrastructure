@@ -45,7 +45,7 @@ spec:
       mode: Terminate
       certificateRefs:
       - kind: Secret
-        name: homepage-tls
+        name: homepage-acme-tls
     allowedRoutes:
       namespaces:
         from: Same
@@ -69,7 +69,7 @@ spec:
       mode: Terminate
       certificateRefs:
       - kind: Secret
-        name: private-docs-tls
+        name: private-docs-acme-tls
     allowedRoutes:
       namespaces:
         from: Same
