@@ -14,5 +14,6 @@ resources:
   - metallb-system
   - monitoring
   - netbox
+  - public
   - semaphore
   - vault-kubernetes
