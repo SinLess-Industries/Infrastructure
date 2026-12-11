@@ -10,21 +10,12 @@ add another Cilium release to the Flux sync until its ownership is migrated.
 - `bootstrap/k8s-prod/`: bootstrap inputs, not reconciled by Flux.
 - `app-catalog.yaml`: planning only, never reconciled.
 
-## First sync
+## Verify reconciliation
 
-Run `task check:kubernetes` locally. This configuration initially opts in only
-a ConfigMap in the `gitops-smoke` namespace. It does not start a container,
-expose an endpoint, or migrate any live apps.
-
-Before [bootstrapping Flux](https://fluxcd.io/flux/installation/bootstrap/), set
-up a **private Git remote** for this repo, review what will be pushed, and
-confirm the production context `admin@k8s-prod`. Set the bootstrap path to
-`kubernetes/clusters/k8s-prod` and keep the default Flux GitRepository name
-`flux-system`. When bootstrap generates the `flux-system/` subdirectory,
-include it in the root `kustomization.yaml` so Git also manages the controllers
-and root sync. Commit that reference and reconcile. Verify with
-`flux get kustomizations -n flux-system` and
-`kubectl -n gitops-smoke get configmap reconcile-check` on the production context.
+Run `task check:kubernetes` and verify production status with
+`flux --context admin@k8s-prod get kustomizations -n flux-system`.
+The Flux root consumes the GHCR OCI bundle. No persistent bootstrap
+smoke-test resource is required.
 
 See [app conventions](apps/README.md) and the [catalog guide](../docs/kubernetes/app-catalog.md)
 before adding real workloads.
@@ -41,8 +32,7 @@ bash scripts/k8s-prod-flux-ghcr-auth.sh
 ```
 
 Paste the token only at the hidden prompt. The script checks the token can pull
-the artifact before writing the cluster secret, then checks that Flux applies
-the smoke test. Rerun it with a replacement before the credential expires.
+the artifact before writing the cluster secret, then verifies that Flux reconciles the root. Rerun it with a replacement before the credential expires.
 The bootstrap secret stays out of Git and the OCI artifact. The source manifest
 references the secret by name so the binding survives future reconciliation.
 

@@ -2,11 +2,9 @@ version: '3'
 
 tasks:
   check:kubernetes:
-    desc: Render the production Flux root, smoke test, and standalone app drafts
+    desc: Render the production Flux root and standalone app manifests
     cmds:
       - kustomize build kubernetes/clusters/k8s-prod >/dev/null
-      - kustomize build kubernetes/apps/gitops-smoke/reconcile-check >/dev/null
-      - kustomize build kubernetes/namespaces/gitops-smoke >/dev/null
       - kustomize build kubernetes/namespaces/monitoring >/dev/null
       - kustomize build kubernetes/apps/monitoring/kube-state-metrics >/dev/null
       - kustomize build kubernetes/apps/kube-system/metrics-server >/dev/null

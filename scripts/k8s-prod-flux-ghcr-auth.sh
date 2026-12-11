@@ -39,6 +39,5 @@ kubectl --context "$ctx" -n "$ns" patch ocirepository flux-system --type=merge \
 
 flux --context "$ctx" -n "$ns" reconcile source oci flux-system --timeout=2m
 flux --context "$ctx" -n "$ns" reconcile kustomization flux-system --timeout=2m
-kubectl --context "$ctx" -n "$ns" wait --for=condition=Ready \
-  kustomization/gitops-smoke-namespace kustomization/reconcile-check --timeout=3m
-kubectl --context "$ctx" -n gitops-smoke get configmap reconcile-check
+kubectl --context "$ctx" -n "$ns" wait --for=condition=Ready kustomization/flux-system --timeout=3m
+flux --context "$ctx" -n "$ns" get kustomizations
