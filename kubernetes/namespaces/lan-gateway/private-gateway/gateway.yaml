@@ -26,7 +26,7 @@ spec:
       name: private-lan-options
   listeners:
   - name: https
-    hostname: gateway-check.home.sinlessindustries.com
+    hostname: gateway-check.local.sinlessindustries.com
     protocol: HTTPS
     port: 443
     tls:
@@ -38,7 +38,7 @@ spec:
       namespaces:
         from: Same
   - name: homepage
-    hostname: homepage.home.sinlessindustries.com
+    hostname: homepage.local.sinlessindustries.com
     protocol: HTTPS
     port: 443
     tls:
@@ -50,7 +50,7 @@ spec:
       namespaces:
         from: Same
   - name: private-docs
-    hostname: docs.home.sinlessindustries.com
+    hostname: docs.local.sinlessindustries.com
     protocol: HTTPS
     port: 443
     tls:
