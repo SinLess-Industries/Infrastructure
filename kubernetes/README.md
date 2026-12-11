@@ -11,26 +11,16 @@ add another Cilium release to the Flux sync until its ownership is migrated.
 
 ## Where to make a change
 
-Everything for a namespace is under `namespaces/<namespace>/`. For example:
+- `namespaces/<namespace>/<app>/`: workload and release manifests.
+- `namespaces/<namespace>/namespace.yaml`: namespace definition, where managed separately.
+- `namespaces/flux-system/kustomizations/<namespace>/`: Flux definitions grouped by the namespaces they manage.
+- `namespaces/flux-system/repositories/`: OCI and Helm sources. App builds import their corresponding source directories so existing ownership and live source namespaces stay unchanged.
+- `namespaces/flux-system/settings/`: Flux controllers and production root sync.
+- `namespaces/flux-system/secrets/`: SOPS-encrypted cluster-shared settings and bootstrap references. Not included in the published bundle.
 
-```text
-namespaces/cert-manager/
-  namespace.yaml
-  kustomization.yaml         # builds only the namespace
-  cert-manager/
-    kustomization.yaml       # builds the app manifests
-  flux/
-    kustomization.yaml       # indexes this namespace's Flux definitions
-    cert-manager.yaml        # Flux release entry
-    cert-manager-namespace.yaml
-```
-
-The cluster root includes each namespace's `flux/` index; it does not
-apply workload manifests directly. Flux dependencies and prune settings
-are unchanged. Some apps own their namespace themselves; those do not
-need a separate namespace manifest. `app-catalog.yaml` remains planning
-only. [Shared variables](../docs/kubernetes/domain-variables.md) and SOPS
-bootstrap credentials remain separate.
+The production entry point stays at `clusters/k8s-prod/`. Application
+manifests remain in their own namespace folders. Sensitive operator recovery
+files remain outside Flux. See [shared variables](../docs/kubernetes/domain-variables.md).
 
 ## Verify reconciliation
 
@@ -60,7 +50,7 @@ references the secret by name so the binding survives future reconciliation.
 
 ## Semaphore, Renovate, and Kiali pilots
 
-The production Flux root lists these pilots in `namespaces/semaphore/flux/`, `namespaces/automation/flux/`, and `namespaces/istio-system/flux/`.
+The production Flux root lists these pilots in `namespaces/flux-system/kustomizations/`.
 Each is suspended so publishing the bundle cannot start it inadvertently. Enable
 one child at a time after following its app README; leave unrelated suspended
 Flux resources alone.

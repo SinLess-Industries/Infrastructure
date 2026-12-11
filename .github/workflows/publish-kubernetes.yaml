@@ -29,6 +29,7 @@ jobs:
           mkdir -p "$bundle"
           git archive HEAD kubernetes/namespaces kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
           # Bootstrap credentials are provisioned separately, never from this bundle.
+          rm -rf -- "$bundle/kubernetes/namespaces/flux-system/secrets"
           find "$bundle" -type f \( -name '*.sops.yaml' -o -name '*.sops.yml' -o -name '*.sops.json' \) -delete
           if find "$bundle" -type l -print -quit | grep -q .; then
             echo 'Unexpected symlink in manifest bundle'; exit 1

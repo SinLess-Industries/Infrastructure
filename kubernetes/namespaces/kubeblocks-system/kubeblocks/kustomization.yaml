@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - upstream-crds.yaml
-  - helmrepository.yaml
+  - ../../flux-system/repositories/kubeblocks-system--kubeblocks
   - helmrelease.yaml
 labels:
   - pairs:

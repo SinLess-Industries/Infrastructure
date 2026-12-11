@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - release.yaml
+  - ../../flux-system/repositories/external-secrets--external-secrets
   - vault-store.yaml
 labels:
   - pairs:
