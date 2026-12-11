@@ -1,0 +1,36 @@
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: semaphore-private-gateway
+  namespace: semaphore
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: lan-gateway
+  to:
+    - group: ""
+      kind: Service
+      name: semaphore
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: semaphore-private-gateway
+  namespace: semaphore
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: semaphore
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: lan-gateway
+          podSelector:
+            matchLabels:
+              gateway.networking.k8s.io/gateway-name: private-lan
+      ports:
+        - protocol: TCP
+          port: 3000

@@ -36,3 +36,7 @@ spec:
       kind: Certificate
       name: unifi-acme
       namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: semaphore-acme
+      namespace: lan-gateway

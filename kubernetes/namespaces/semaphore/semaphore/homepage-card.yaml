@@ -13,7 +13,7 @@ metadata:
     gethomepage.dev/name: Semaphore
     gethomepage.dev/description: Private Ansible automation pilot
     gethomepage.dev/icon: semaphore.png
-    gethomepage.dev/href: http://127.0.0.1:13005/
+    gethomepage.dev/href: https://semaphore.local.sinlessindustries.com/
 spec:
   hostnames: [semaphore.home.sinlessindustries.com]
   rules:

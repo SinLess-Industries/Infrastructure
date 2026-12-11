@@ -77,3 +77,15 @@ spec:
   issuerRef:
     name: letsencrypt-lan
     kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: semaphore-acme
+  namespace: lan-gateway
+spec:
+  secretName: semaphore-acme-tls
+  dnsNames: [semaphore.local.sinlessindustries.com]
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer

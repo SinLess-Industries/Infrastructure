@@ -4,6 +4,7 @@ resources:
   - homepage-card.yaml
   - namespace.yaml
   - networkpolicy.yaml
+  - lan-access.yaml
   - workload.yaml
 commonAnnotations:
   metadata.sinlessindustries.com/description: Private Semaphore UI automation pilot

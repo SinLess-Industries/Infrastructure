@@ -186,3 +186,20 @@ spec:
     - backendRefs:
         - name: unifi-lan-origin
           port: 11443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: semaphore-lan
+  namespace: lan-gateway
+spec:
+  parentRefs:
+    - name: private-lan
+      sectionName: semaphore-lan
+  hostnames:
+    - semaphore.local.sinlessindustries.com
+  rules:
+    - backendRefs:
+        - name: semaphore
+          namespace: semaphore
+          port: 3000
