@@ -14,7 +14,7 @@ metadata:
     metadata.sinlessindustries.com/description: Private vector database and recovery pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/data-services/qdrant
 spec:
-  suspend: true
+  suspend: false
   interval: 10m
   path: ./kubernetes/apps/data-services/qdrant
   prune: false
@@ -40,7 +40,7 @@ metadata:
     metadata.sinlessindustries.com/description: Database operator pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/kubeblocks-system/kubeblocks
 spec:
-  suspend: true
+  suspend: false
   interval: 10m
   path: ./kubernetes/apps/kubeblocks-system/kubeblocks
   prune: false
@@ -66,7 +66,7 @@ metadata:
     metadata.sinlessindustries.com/description: Disposable PostgreSQL and restore pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/databases/postgresql-pilot
 spec:
-  suspend: true
+  suspend: false
   interval: 10m
   path: ./kubernetes/apps/databases/postgresql-pilot
   prune: false
@@ -94,7 +94,7 @@ metadata:
     metadata.sinlessindustries.com/description: Private infrastructure inventory pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/netbox/netbox
 spec:
-  suspend: true
+  suspend: false
   interval: 10m
   path: ./kubernetes/apps/netbox/netbox
   prune: false

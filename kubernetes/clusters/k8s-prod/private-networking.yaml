@@ -297,11 +297,11 @@ spec:
   - apiVersion: cert-manager.io/v1
     kind: Certificate
     name: gateway-check
-    namespace: cert-manager
+    namespace: lan-gateway
   - apiVersion: apps/v1
     kind: Deployment
     name: gateway-check
-    namespace: cert-manager
+    namespace: lan-gateway
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

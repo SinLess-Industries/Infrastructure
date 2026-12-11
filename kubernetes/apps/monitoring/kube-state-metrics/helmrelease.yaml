@@ -27,7 +27,6 @@ spec:
       metadata.sinlessindustries.com/cluster: k8s-prod
       metadata.sinlessindustries.com/environment: production
       metadata.sinlessindustries.com/owner: sinless-industries
-      app.kubernetes.io/part-of: observability
     podAnnotations:
       metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/monitoring/kube-state-metrics
       metadata.sinlessindustries.com/description: export Kubernetes object state

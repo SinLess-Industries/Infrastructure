@@ -15,3 +15,14 @@ labels:
 commonAnnotations:
   metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/bootstrap/k8s-prod/flux-system
   metadata.sinlessindustries.com/description: reconcile cluster configuration with Flux
+
+# Preserve the currently verified controller placement during Flux recovery.
+patches:
+  - target:
+      kind: Deployment
+      name: (source-controller|helm-controller)
+      namespace: flux-system
+    patch: |
+      - op: add
+        path: /spec/template/spec/nodeSelector/kubernetes.io~1hostname
+        value: talos-prod-worker-02

@@ -70,7 +70,7 @@ metadata:
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
     metadata.sinlessindustries.com/description: production cluster reconciliation
 spec:
-  # Keep Flux suspended until OCI reconciliation recovers; this release is installed via Helm in the meantime.
+  # Keep suspended until ownership of the existing Helm CLI release is explicitly handed to Flux.
   suspend: true
   interval: 10m
   path: ./kubernetes/apps/kube-system/metrics-server
