@@ -22,17 +22,20 @@ and remove the pilot registration if no other clients depend on it.
 
 ## Talos application catalog
 
-`talos-services.json` lists the application and monitoring endpoints
-published as private Consul names. Run
-`bash kubernetes/apps/kube-system/consul-dns/register-talos-services.sh`
-from an authorized checkout to update the records and DNS ACL from the
-live Kubernetes endpoints. It uses the existing SOPS management
-credential and does not mint new credentials or widen reachability.
+`talos-services.json` is the allowlist. The `consul-catalog-sync` CronJob in
+`consul-discovery` refreshes the records every two minutes. It reads only named
+Services plus EndpointSlices in the Qdrant namespace. It logs into Vault with
+a short-lived Kubernetes token, then gets a short-lived Consul token authorized
+to write only the 14 approved service names. No management token is stored in
+Kubernetes. Both APIs use verified TLS.
 
-Records use ClusterIP for standard Services and the single ready pod IP
-for the headless Qdrant service. Re-run after Service recreation or
-Qdrant pod replacement; this is an explicit inventory sync, not a
-continuous controller. These endpoints are intended for Kubernetes
-clients and do not create LAN or public routes. Existing authentication
-and NetworkPolicies still apply. Controller webhooks, storage internals,
-and test endpoints are not published.
+Standard Services use ClusterIPs; the two Qdrant records use the single ready
+headless endpoint and are withdrawn if no endpoint is ready. If adding or
+removing an allowed service, coordinate the Git inventory, namespace RBAC,
+and exact-name Consul write and DNS policies. Removed inventory entries are
+not implicitly deregistered. The manual registration script is for recovery
+or planned inventory updates only.
+
+Existing access controls are unchanged. These names are for Kubernetes clients;
+they do not create LAN or public routes. If the job fails, check its pod logs,
+Vault's Consul engine, and reachability to each Consul server.
