@@ -4,6 +4,7 @@ resources:
   - namespaces.yaml
   - reconcile-check.yaml
   - monitoring.yaml
+  - external-secrets.yaml
   - private-networking.yaml
   - stateful-pilots.yaml
   - private-app-pilots.yaml
