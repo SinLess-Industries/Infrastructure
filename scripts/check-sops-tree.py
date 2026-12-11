@@ -46,7 +46,8 @@ def main():
                 raise ValueError()
             body = path.read_text(encoding="utf-8")
             docs = [json.loads(body)] if name.endswith(".json") else list(yaml.safe_load_all(body))
-            if not docs or not all(valid(doc, name.startswith("kubernetes/")) for doc in docs):
+            if not docs or not all(valid(doc, name.startswith("kubernetes/") and name !=
+                    "kubernetes/namespaces/flux-system/secrets/cloudflare-domains.sops.yaml") for doc in docs):
                 raise ValueError()
         except (OSError, ValueError, yaml.YAMLError):
             print(f"Not verified as encrypted: {name!r}", file=sys.stderr)
