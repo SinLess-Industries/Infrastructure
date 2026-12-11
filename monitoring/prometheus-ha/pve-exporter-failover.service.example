@@ -1,0 +1,16 @@
+[Unit]
+Description=Restricted Proxmox exporter fallback
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+Environment=EXPORTER_MODE=ROLE
+ExecStart=/usr/bin/python3 -B /etc/pve-exporter-failover/proxy.py
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+[Install]
+WantedBy=multi-user.target
