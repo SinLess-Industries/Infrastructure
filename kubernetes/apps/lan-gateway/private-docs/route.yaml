@@ -22,7 +22,7 @@ metadata:
   namespace: lan-gateway
   annotations:
     gethomepage.dev/enabled: 'true'
-    gethomepage.dev/group: Platform
+    gethomepage.dev/group: Operations
     gethomepage.dev/name: Private Docs
     gethomepage.dev/description: SinLess Industries homelab operating and recovery
       notes

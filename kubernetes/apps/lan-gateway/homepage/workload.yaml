@@ -97,23 +97,35 @@ data:
               username: "{{HOMEPAGE_FILE_PROXMOX_USER}}"
               password: "{{HOMEPAGE_FILE_PROXMOX_TOKEN}}"
               fields: [vms, lxc, resources.cpu, resources.mem]
+        - PVE-04:
+            icon: proxmox.png
+            href: https://10.42.0.49:8006/
+            description: Dell PowerEdge R710
+            widget:
+              type: proxmox
+              url: https://10.42.0.63:8006
+              node: pve-04
+              username: "{{HOMEPAGE_FILE_PROXMOX_USER}}"
+              password: "{{HOMEPAGE_FILE_PROXMOX_TOKEN}}"
+              fields: [vms, lxc, resources.cpu, resources.mem]
     - Observability:
         - Grafana Cloud:
             icon: 'grafana.png'
             href: https://sinlessindustries.grafana.net/
             description: Kubernetes metrics and logs
-    - Platform:
+    - Cloud Services:
         - Cloudflare Dashboard:
             icon: cloudflare.png
             href: https://dash.cloudflare.com
             description: Manage DNS, tunnels, and Cloudflare services
+        - Polsia Dashboard:
+            icon: 'https://polsia.com/favicon-192x192.png'
+            href: https://polsia.com/dashboard
+    - Operations:
         - Infrastructure:
             icon: 'https://avatars.githubusercontent.com/u/367204891?v=4&s=96'
             href: https://github.com/SinLess-Industries/Infrastructure
             description: Flux manifests and runbooks
-        - Polsia Dashboard:
-            icon: 'https://polsia.com/favicon-192x192.png'
-            href: https://polsia.com/dashboard
     - GitHub:
         - SinLess Industries:
             icon: 'https://avatars.githubusercontent.com/u/367204891?v=4&s=96'

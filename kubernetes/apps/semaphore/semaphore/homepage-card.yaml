@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/component: homepage-discovery
   annotations:
     gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Platform
+    gethomepage.dev/group: Operations
     gethomepage.dev/name: Semaphore
     gethomepage.dev/description: Private Ansible automation pilot
     gethomepage.dev/icon: semaphore.png

@@ -6,7 +6,7 @@ metadata:
   namespace: netbox
   annotations:
     gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Platform
+    gethomepage.dev/group: Data & Storage
     gethomepage.dev/name: NetBox
     gethomepage.dev/description: Private infrastructure inventory
     gethomepage.dev/icon: netbox.png
@@ -26,7 +26,7 @@ metadata:
   namespace: longhorn-system
   annotations:
     gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Platform
+    gethomepage.dev/group: Data & Storage
     gethomepage.dev/name: Longhorn
     gethomepage.dev/description: Private Kubernetes storage console
     gethomepage.dev/icon: longhorn.png
