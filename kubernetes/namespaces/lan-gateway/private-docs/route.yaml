@@ -7,6 +7,7 @@ spec:
   secretName: private-docs-tls
   dnsNames:
   - docs.home.sinlessindustries.com
+  - local.sinlessindustries.com
   privateKey:
     algorithm: ECDSA
     size: 256
@@ -27,13 +28,16 @@ metadata:
     gethomepage.dev/description: SinLess Industries homelab operating and recovery
       notes
     gethomepage.dev/icon: mdi-book-open-page-variant
-    gethomepage.dev/href: http://127.0.0.1:13001/
+    gethomepage.dev/href: https://local.sinlessindustries.com/
 spec:
   parentRefs:
   - name: private-lan
     sectionName: private-docs
+  - name: private-lan
+    sectionName: private-docs-local
   hostnames:
   - docs.home.sinlessindustries.com
+  - local.sinlessindustries.com
   rules:
   - backendRefs:
     - name: private-docs
