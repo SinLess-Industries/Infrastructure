@@ -1,0 +1,86 @@
+[
+  {
+    "name": "homepage",
+    "namespace": "lan-gateway",
+    "service": "homepage",
+    "port": 3000
+  },
+  {
+    "name": "private-docs",
+    "namespace": "lan-gateway",
+    "service": "private-docs",
+    "port": 8080
+  },
+  {
+    "name": "kiali",
+    "namespace": "istio-system",
+    "service": "kiali",
+    "port": 20001
+  },
+  {
+    "name": "longhorn",
+    "namespace": "longhorn-system",
+    "service": "longhorn-frontend",
+    "port": 80
+  },
+  {
+    "name": "netbox",
+    "namespace": "netbox",
+    "service": "netbox",
+    "port": 80
+  },
+  {
+    "name": "netbox-postgresql",
+    "namespace": "netbox",
+    "service": "netbox-postgresql",
+    "port": 5432
+  },
+  {
+    "name": "netbox-kv",
+    "namespace": "netbox",
+    "service": "netbox-kv",
+    "port": 6379
+  },
+  {
+    "name": "semaphore",
+    "namespace": "semaphore",
+    "service": "semaphore",
+    "port": 3000
+  },
+  {
+    "name": "qdrant",
+    "namespace": "data-services",
+    "service": "qdrant",
+    "port": 6333
+  },
+  {
+    "name": "qdrant-grpc",
+    "namespace": "data-services",
+    "service": "qdrant",
+    "port": 6334
+  },
+  {
+    "name": "postgresql-pilot",
+    "namespace": "databases",
+    "service": "postgresql-pilot-postgresql-postgresql",
+    "port": 5432
+  },
+  {
+    "name": "postgresql-pilot-pgbouncer",
+    "namespace": "databases",
+    "service": "postgresql-pilot-postgresql-postgresql",
+    "port": 6432
+  },
+  {
+    "name": "kube-state-metrics",
+    "namespace": "monitoring",
+    "service": "kube-state-metrics",
+    "port": 8080
+  },
+  {
+    "name": "velero-metrics",
+    "namespace": "velero",
+    "service": "velero",
+    "port": 8085
+  }
+]

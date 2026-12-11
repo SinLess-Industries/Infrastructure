@@ -19,3 +19,20 @@ are bulk registered. Cilium, Istio, and public routing are unchanged.
 For rollback, remove just the `consul:53` block and reconcile Flux.
 Do not delete the CoreDNS ConfigMap. Then close DNS on the Consul VMs
 and remove the pilot registration if no other clients depend on it.
+
+## Talos application catalog
+
+`talos-services.json` lists the application and monitoring endpoints
+published as private Consul names. Run
+`bash kubernetes/apps/kube-system/consul-dns/register-talos-services.sh`
+from an authorized checkout to update the records and DNS ACL from the
+live Kubernetes endpoints. It uses the existing SOPS management
+credential and does not mint new credentials or widen reachability.
+
+Records use ClusterIP for standard Services and the single ready pod IP
+for the headless Qdrant service. Re-run after Service recreation or
+Qdrant pod replacement; this is an explicit inventory sync, not a
+continuous controller. These endpoints are intended for Kubernetes
+clients and do not create LAN or public routes. Existing authentication
+and NetworkPolicies still apply. Controller webhooks, storage internals,
+and test endpoints are not published.
