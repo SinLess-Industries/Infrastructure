@@ -1,0 +1,502 @@
+[
+  {
+    "annotations": {
+      "summary": "Vault has no active node",
+      "description": "No active Vault node is visible. Check seal state, reachability and Raft quorum."
+    },
+    "condition": "B",
+    "data": [
+      {
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "editorMode": "code",
+          "expr": "((sum(homelab_secrets_vault_active{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) or vector(0)) == bool 0) and on() (max(up{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) == 1)",
+          "instant": true,
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "range": false,
+          "refId": "A"
+        },
+        "queryType": "",
+        "refId": "A",
+        "relativeTimeRange": {
+          "from": 600,
+          "to": 0
+        }
+      },
+      {
+        "datasourceUid": "__expr__",
+        "model": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [
+                  0.5
+                ],
+                "type": "gt"
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "B"
+                ]
+              },
+              "reducer": {
+                "params": [],
+                "type": "last"
+              },
+              "type": "query"
+            }
+          ],
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "A",
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "B",
+          "type": "threshold"
+        },
+        "queryType": "",
+        "refId": "B",
+        "relativeTimeRange": {
+          "from": 0,
+          "to": 0
+        }
+      }
+    ],
+    "execErrState": "Error",
+    "folderUID": "sinless-homelab",
+    "for": "2m",
+    "isPaused": false,
+    "keep_firing_for": "0s",
+    "labels": {
+      "component": "vault",
+      "environment": "homelab",
+      "site": "homelab",
+      "severity": "critical"
+    },
+    "noDataState": "OK",
+    "notification_settings": {
+      "group_by": [
+        "grafana_folder",
+        "alertname"
+      ],
+      "group_interval": "10m",
+      "group_wait": "30s",
+      "receiver": "Discord-Homelab-Critical",
+      "repeat_interval": "1d"
+    },
+    "orgID": 1,
+    "ruleGroup": "Vault and Consul health",
+    "title": "Vault has no active node",
+    "uid": "homelab-vault-no-leader"
+  },
+  {
+    "annotations": {
+      "summary": "Vault has an unhealthy or sealed node",
+      "description": "Fewer than three Vault nodes are ready. A standby returning its normal status is not a failure."
+    },
+    "condition": "B",
+    "data": [
+      {
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "editorMode": "code",
+          "expr": "((sum(homelab_secrets_vault_ready{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) or vector(0)) < bool 3) and on() (max(up{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) == 1)",
+          "instant": true,
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "range": false,
+          "refId": "A"
+        },
+        "queryType": "",
+        "refId": "A",
+        "relativeTimeRange": {
+          "from": 600,
+          "to": 0
+        }
+      },
+      {
+        "datasourceUid": "__expr__",
+        "model": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [
+                  0.5
+                ],
+                "type": "gt"
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "B"
+                ]
+              },
+              "reducer": {
+                "params": [],
+                "type": "last"
+              },
+              "type": "query"
+            }
+          ],
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "A",
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "B",
+          "type": "threshold"
+        },
+        "queryType": "",
+        "refId": "B",
+        "relativeTimeRange": {
+          "from": 0,
+          "to": 0
+        }
+      }
+    ],
+    "execErrState": "Error",
+    "folderUID": "sinless-homelab",
+    "for": "5m",
+    "isPaused": false,
+    "keep_firing_for": "0s",
+    "labels": {
+      "component": "vault",
+      "environment": "homelab",
+      "site": "homelab",
+      "severity": "warning"
+    },
+    "noDataState": "OK",
+    "notification_settings": {
+      "group_by": [
+        "grafana_folder",
+        "alertname"
+      ],
+      "group_interval": "10m",
+      "group_wait": "30s",
+      "receiver": "Discord-Homelab",
+      "repeat_interval": "1d"
+    },
+    "orgID": 1,
+    "ruleGroup": "Vault and Consul health",
+    "title": "Vault has an unhealthy or sealed node",
+    "uid": "homelab-vault-degraded"
+  },
+  {
+    "annotations": {
+      "summary": "Consul has no Raft leader",
+      "description": "None of the Consul servers reports a leader. Check server health and Raft quorum."
+    },
+    "condition": "B",
+    "data": [
+      {
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "editorMode": "code",
+          "expr": "((max(homelab_secrets_consul_has_leader{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) or vector(0)) == bool 0) and on() (max(up{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) == 1)",
+          "instant": true,
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "range": false,
+          "refId": "A"
+        },
+        "queryType": "",
+        "refId": "A",
+        "relativeTimeRange": {
+          "from": 600,
+          "to": 0
+        }
+      },
+      {
+        "datasourceUid": "__expr__",
+        "model": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [
+                  0.5
+                ],
+                "type": "gt"
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "B"
+                ]
+              },
+              "reducer": {
+                "params": [],
+                "type": "last"
+              },
+              "type": "query"
+            }
+          ],
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "A",
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "B",
+          "type": "threshold"
+        },
+        "queryType": "",
+        "refId": "B",
+        "relativeTimeRange": {
+          "from": 0,
+          "to": 0
+        }
+      }
+    ],
+    "execErrState": "Error",
+    "folderUID": "sinless-homelab",
+    "for": "2m",
+    "isPaused": false,
+    "keep_firing_for": "0s",
+    "labels": {
+      "component": "consul",
+      "environment": "homelab",
+      "site": "homelab",
+      "severity": "critical"
+    },
+    "noDataState": "OK",
+    "notification_settings": {
+      "group_by": [
+        "grafana_folder",
+        "alertname"
+      ],
+      "group_interval": "10m",
+      "group_wait": "30s",
+      "receiver": "Discord-Homelab-Critical",
+      "repeat_interval": "1d"
+    },
+    "orgID": 1,
+    "ruleGroup": "Vault and Consul health",
+    "title": "Consul has no Raft leader",
+    "uid": "homelab-consul-no-leader"
+  },
+  {
+    "annotations": {
+      "summary": "Consul has an unreachable server or missing peer",
+      "description": "A Consul probe failed or a server reports fewer than three Raft peers."
+    },
+    "condition": "B",
+    "data": [
+      {
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "editorMode": "code",
+          "expr": "(clamp_max(((sum(homelab_secrets_probe_success{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\",service=\"consul\"}) or vector(0)) < bool 3) + ((min(homelab_secrets_consul_raft_peers{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) or vector(0)) < bool 3), 1)) and on() (max(up{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) == 1)",
+          "instant": true,
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "range": false,
+          "refId": "A"
+        },
+        "queryType": "",
+        "refId": "A",
+        "relativeTimeRange": {
+          "from": 600,
+          "to": 0
+        }
+      },
+      {
+        "datasourceUid": "__expr__",
+        "model": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [
+                  0.5
+                ],
+                "type": "gt"
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "B"
+                ]
+              },
+              "reducer": {
+                "params": [],
+                "type": "last"
+              },
+              "type": "query"
+            }
+          ],
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "A",
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "B",
+          "type": "threshold"
+        },
+        "queryType": "",
+        "refId": "B",
+        "relativeTimeRange": {
+          "from": 0,
+          "to": 0
+        }
+      }
+    ],
+    "execErrState": "Error",
+    "folderUID": "sinless-homelab",
+    "for": "5m",
+    "isPaused": false,
+    "keep_firing_for": "0s",
+    "labels": {
+      "component": "consul",
+      "environment": "homelab",
+      "site": "homelab",
+      "severity": "warning"
+    },
+    "noDataState": "OK",
+    "notification_settings": {
+      "group_by": [
+        "grafana_folder",
+        "alertname"
+      ],
+      "group_interval": "10m",
+      "group_wait": "30s",
+      "receiver": "Discord-Homelab",
+      "repeat_interval": "1d"
+    },
+    "orgID": 1,
+    "ruleGroup": "Vault and Consul health",
+    "title": "Consul has an unreachable server or missing peer",
+    "uid": "homelab-consul-degraded"
+  },
+  {
+    "annotations": {
+      "summary": "Vault and Consul monitoring is unavailable",
+      "description": "The off-cluster Prometheus scrape is down or no samples are reaching Grafana Cloud."
+    },
+    "condition": "B",
+    "data": [
+      {
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "editorMode": "code",
+          "expr": "1 - (max(up{job=\"vault-consul-health\",origin_prometheus=\"pve-prometheus-01\"}) or vector(0))",
+          "instant": true,
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "range": false,
+          "refId": "A"
+        },
+        "queryType": "",
+        "refId": "A",
+        "relativeTimeRange": {
+          "from": 600,
+          "to": 0
+        }
+      },
+      {
+        "datasourceUid": "__expr__",
+        "model": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [
+                  0.5
+                ],
+                "type": "gt"
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "B"
+                ]
+              },
+              "reducer": {
+                "params": [],
+                "type": "last"
+              },
+              "type": "query"
+            }
+          ],
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "A",
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "B",
+          "type": "threshold"
+        },
+        "queryType": "",
+        "refId": "B",
+        "relativeTimeRange": {
+          "from": 0,
+          "to": 0
+        }
+      }
+    ],
+    "execErrState": "Error",
+    "folderUID": "sinless-homelab",
+    "for": "5m",
+    "isPaused": false,
+    "keep_firing_for": "0s",
+    "labels": {
+      "component": "observability",
+      "environment": "homelab",
+      "site": "homelab",
+      "severity": "critical"
+    },
+    "noDataState": "OK",
+    "notification_settings": {
+      "group_by": [
+        "grafana_folder",
+        "alertname"
+      ],
+      "group_interval": "10m",
+      "group_wait": "30s",
+      "receiver": "Discord-Homelab-Critical",
+      "repeat_interval": "1d"
+    },
+    "orgID": 1,
+    "ruleGroup": "Vault and Consul health",
+    "title": "Vault and Consul monitoring is unavailable",
+    "uid": "homelab-secrets-telemetry-missing"
+  }
+]
