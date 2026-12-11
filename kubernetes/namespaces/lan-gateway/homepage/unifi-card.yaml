@@ -1,0 +1,22 @@
+# Homepage discovery only; no gateway parent or backend.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: homepage-unifi-card
+  namespace: lan-gateway
+  labels:
+    app.kubernetes.io/component: homepage-discovery
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Operations
+    gethomepage.dev/name: UniFi
+    gethomepage.dev/description: UniFi Network console
+    gethomepage.dev/icon: unifi.png
+    gethomepage.dev/href: https://10.42.0.12:11443/
+spec:
+  hostnames: [unifi.home.sinlessindustries.com]
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /homepage-discovery-only
