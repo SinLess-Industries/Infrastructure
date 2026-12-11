@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - workload.yaml
   - route.yaml
-  - listener.yaml
   - vault-card.yaml
   - consul-card.yaml
   - unifi-card.yaml

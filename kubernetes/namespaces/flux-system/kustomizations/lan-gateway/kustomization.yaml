@@ -6,5 +6,6 @@ resources:
   - homepage.yaml
   - lan-gateway-namespace.yaml
   - lan-acme.yaml
+  - lan-admin.yaml
   - private-docs.yaml
   - private-gateway.yaml

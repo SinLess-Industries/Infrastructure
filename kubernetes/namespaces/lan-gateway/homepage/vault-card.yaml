@@ -12,7 +12,7 @@ metadata:
     gethomepage.dev/name: Vault
     gethomepage.dev/description: HA secrets manager
     gethomepage.dev/icon: vault.png
-    gethomepage.dev/href: https://10.42.0.248:8200/ui/
+    gethomepage.dev/href: https://vault.local.sinlessindustries.com/ui/
 spec:
   hostnames: [vault.local.sinlessindustries.com]
   rules:

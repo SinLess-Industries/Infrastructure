@@ -24,3 +24,15 @@ spec:
       kind: Certificate
       name: private-docs-acme
       namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: consul-acme
+      namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: vault-acme
+      namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: unifi-acme
+      namespace: lan-gateway

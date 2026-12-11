@@ -12,7 +12,7 @@ metadata:
     gethomepage.dev/name: Consul
     gethomepage.dev/description: HA service discovery
     gethomepage.dev/icon: consul.png
-    gethomepage.dev/href: https://10.42.0.248:8501/ui/
+    gethomepage.dev/href: https://consul.local.sinlessindustries.com/ui/
 spec:
   hostnames: [consul.home.sinlessindustries.com]
   rules:

@@ -12,7 +12,7 @@ metadata:
     gethomepage.dev/name: UniFi
     gethomepage.dev/description: UniFi Network console
     gethomepage.dev/icon: unifi.png
-    gethomepage.dev/href: https://10.42.0.12:11443/
+    gethomepage.dev/href: https://unifi.local.sinlessindustries.com/
 spec:
   hostnames: [unifi.home.sinlessindustries.com]
   rules:

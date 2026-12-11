@@ -18,6 +18,9 @@ spec:
           dnsNames:
             - local.sinlessindustries.com
             - homepage.local.sinlessindustries.com
+            - unifi.local.sinlessindustries.com
+            - vault.local.sinlessindustries.com
+            - consul.local.sinlessindustries.com
         dns01:
           cloudflare:
             apiTokenSecretRef:
