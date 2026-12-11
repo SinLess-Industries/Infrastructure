@@ -4,6 +4,7 @@ resources:
 - workload.yaml
 - vault-card.yaml
 - consul-card.yaml
+- public-docs-card.yaml
 labels:
 - includeSelectors: false
   includeTemplates: true
