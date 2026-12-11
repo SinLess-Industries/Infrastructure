@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - public-namespace.yaml
   - public-docs.yaml
+  - issuer.yaml

@@ -1,0 +1,19 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: letsencrypt-public
+  namespace: public
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-public-account
+    solvers:
+      - selector:
+          dnsZones:
+            - sinlessindustries.com
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare
+              key: api-token
