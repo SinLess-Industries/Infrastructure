@@ -1,0 +1,51 @@
+---
+- name: Create systemd override directory for the new Debian VM
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ prometheus_service }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: prometheus_manage_package | bool
+
+- name: Set the new collector's explicit listen address
+  ansible.builtin.template:
+    src: listen.conf.j2
+    dest: "/etc/systemd/system/{{ prometheus_service }}.d/ansible-listen.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  when: prometheus_manage_package | bool
+  notify: Restart Prometheus collector
+
+- name: Install the validated configuration with backup
+  ansible.builtin.copy:
+    src: "{{ prometheus_stage_root }}/prometheus.yml"
+    dest: "{{ prometheus_config_path }}"
+    remote_src: true
+    owner: root
+    group: "{{ 'prometheus' if prometheus_manage_package | bool else 'root' }}"
+    mode: "0640"
+    backup: true
+  no_log: true
+  diff: false
+  notify: Restart Prometheus collector
+
+- name: Restart only if the configuration changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start the approved collector
+  ansible.builtin.systemd_service:
+    name: "{{ prometheus_service }}"
+    enabled: true
+    state: started
+
+- name: Verify the Prometheus readiness endpoint
+  ansible.builtin.uri:
+    url: "http://{{ prometheus_listen_address }}/-/ready"
+    status_code: 200
+    use_proxy: false
+  register: prometheus_ready
+  retries: 12
+  delay: 5
+  until: prometheus_ready.status | default(0) == 200

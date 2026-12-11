@@ -43,6 +43,8 @@ variable "vm" {
       datastore_id      = string
       user_data_file_id = optional(string)
       dns_servers       = optional(list(string), [])
+      ssh_keys          = optional(list(string), [])
+      username          = optional(string, "debian")
       ipv4 = optional(list(object({
         address = optional(string, "dhcp")
         gateway = optional(string)

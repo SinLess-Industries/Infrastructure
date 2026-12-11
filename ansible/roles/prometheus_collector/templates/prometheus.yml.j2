@@ -1,0 +1,10 @@
+# Managed by Ansible. Edit the collector's SOPS configuration.
+{% set config = prometheus_document if prometheus_remote_write_enabled | bool else (prometheus_document | dict2items | rejectattr('key', 'equalto', 'remote_write') | items2dict) %}
+{% set rendered = namespace(yaml=config | to_nice_yaml(indent=2, sort_keys=false, width=4096)) %}
+{% for asset in prometheus_assets %}
+{% set rendered.yaml = rendered.yaml | replace(asset.source | default('/etc/prometheus/' ~ asset.name), asset.dest) %}
+{% endfor %}
+{% for old, new in prometheus_config_replacements.items() %}
+{% set rendered.yaml = rendered.yaml | replace(old, new) %}
+{% endfor %}
+{{ rendered.yaml }}

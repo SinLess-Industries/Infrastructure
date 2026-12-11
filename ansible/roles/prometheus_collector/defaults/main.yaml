@@ -1,0 +1,19 @@
+---
+prometheus_action: audit
+prometheus_manage_package: false
+prometheus_promtool: /usr/bin/promtool
+prometheus_service: prometheus.service
+prometheus_config_path: /etc/prometheus/prometheus.yml
+prometheus_data_path: /var/lib/prometheus
+prometheus_listen_address: "127.0.0.1:9090"
+prometheus_stage_root: /etc/prometheus/ansible-staged
+prometheus_controller_config_dir: "{{ playbook_dir }}/../../.local/prometheus"
+# Absolute destinations keep referenced files valid when config is checked from staging.
+# Use a fresh, versioned path for changed assets, so the current service is unaffected.
+prometheus_assets: []
+prometheus_confirm_replica_restart: false
+prometheus_ha_cluster: homelab-offcluster-prometheus
+prometheus_remote_write_enabled: false
+prometheus_confirm_remote_write: false
+prometheus_manage_helpers: false
+prometheus_config_replacements: {}

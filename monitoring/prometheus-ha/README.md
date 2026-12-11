@@ -1,25 +1,44 @@
 # Off-cluster Prometheus HA
 
-- PVE-01: existing CT 105, 10.42.0.20, replica `pve01`.
-- PVE-04: Debian VM 254, 10.42.0.252, replica `pve04`, local UI bound
-  to loopback. Both services start at boot and have independent local TSDBs.
-- Both collectors scrape the same targets and run their own Vault/Consul
-  probes. Exporter source allowlists admit only the original sources plus
-  the replica IP. Legacy MySQL and Minecraft targets were already down.
-- The existing `origin_prometheus` is retained as a **pair** identifier to
-  preserve current selectors. Shared targets use `cluster=homelab-offcluster-prometheus`
-  and distinct `__replica__` labels for cloud deduplication.
-- A separate remote-write queue forwards only the heartbeat and build info
-  for each replica, using isolated cluster labels to prevent HA suppression.
-  Never mix different HA cluster labels in one remote-write queue.
-- Grafana alerts warn if one heartbeat disappears and page if both disappear.
-  Grafana Cloud is the shared query endpoint; local Prometheus histories
-  are not merged. The pre-HA primary config was saved on CT 105.
+| Collector | Guest | Address | Grafana replica |
+| --- | --- | --- | --- |
+| Primary | VM 257 on PVE-01 | 10.42.0.251 | `pve01` |
+| Replica | VM 254 on PVE-04 | 10.42.0.252 | `pve04` |
 
-The current PVE exporter CT (104) and security aggregation endpoint still run
-on PVE-01. An outage of the entire physical host can take those sources down
-even though the collector survives. A LAN/WAN outage can also block remote write.
+The two collectors have independent local TSDBs. Grafana Cloud deduplicates
+shared scrapes with `cluster=homelab-offcluster-prometheus` and distinct
+`__replica__` labels. Keep the existing `origin_prometheus` pair identifier
+for dashboard selectors. Separate remote-write queues send each heartbeat
+using a distinct cluster label, so both heartbeats remain visible. A healthy
+heartbeat alone does not prove shared scrapes are reaching Grafana.
 
-Use `build-replica-config.py source.yml destination.yml pve01|pve04` on
-the pre-HA configuration, validate using `promtool check config`, and
-roll out one collector at a time. Keep the remote-write credential out of Git.
+The Proxmox API exporter and hardware-capacity exporter now run directly on
+PVE-01. The API exporter can fall back to the mTLS-protected exporter on VM
+254. Capacity, disk, and security metrics still depend on their source hosts.
+The MySQL and Minecraft jobs were already down before the migration. A
+collector stop is not a physical host or network outage test.
+
+## Build and recover
+
+- VM definitions: [Prometheus Terraform environment](../../terraform/environments/prometheus/README.md).
+  VM 257 uses the host CPU profile because the previous profile required AES,
+  which PVE-01 did not expose. Both VMs are configured to start at host boot.
+- Guest configuration: [Ansible collector guide](../../ansible/playbooks/prometheus.md).
+  Keep host-specific inputs in SOPS and do not start two writers with the same
+  replica label.
+- VM 257 is in the nightly 02:30 Proxmox backup job on `homelab-pbs`. Its
+  first successful backup was `vm/257/2026-12-11T21:25:08Z`.
+- Restore to a disposable VM ID first. Disable start-on-boot and remove all
+  NICs before booting the clone. Check the guest's Prometheus startup logs or
+  loopback `/-/ready`. Never attach a clone to the LAN while it has the
+  production IP and remote-write settings. CT 104 and CT 105 are retired;
+  their retained PBS backups are historical only.
+
+## Failover test
+
+On December 11, 2026, only Prometheus on VM 257 was stopped, with an automatic
+restart queued. After its heartbeat stopped advancing, Grafana Cloud still
+received fresh successful scrapes for Proxmox cluster and nodes, Vault/Consul,
+capacity, disk health, and the security exporter while VM 254 kept writing.
+The primary was restarted and both heartbeats resumed. Neither Proxmox host
+was stopped.

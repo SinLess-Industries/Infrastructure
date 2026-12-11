@@ -1,0 +1,55 @@
+---
+- name: Decrypt helper bundle on the controller
+  ansible.builtin.command:
+    argv:
+      - sops
+      - decrypt
+      - "{{ prometheus_controller_config_dir }}/{{ inventory_hostname }}/helpers.sops.yaml"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  register: prometheus_helpers
+  no_log: true
+
+- name: Create helper directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/pve-exporter-failover, mode: "0700" }
+    - { path: /usr/local/libexec, mode: "0755" }
+
+- name: Install helper files with restricted ownership
+  ansible.builtin.copy:
+    content: "{{ ((prometheus_helpers.stdout | from_yaml)[item.key] | b64decode) | replace('http://10.42.0.19:9221', 'http://10.42.0.63:9221') if item.key == 'proxy.py' else ((prometheus_helpers.stdout | from_yaml)[item.key] | b64decode) }}"
+    dest: "{{ item.path }}"
+    owner: root
+    group: "{{ item.group | default('root') }}"
+    mode: "{{ item.mode }}"
+  no_log: true
+  diff: false
+  register: prometheus_helper_files
+  loop:
+    - { key: vault-consul-probe.py, path: /usr/local/libexec/vault-consul-probe.py, mode: "0644" }
+    - { key: vault-consul-ca.crt, path: /etc/prometheus/vault-consul-ca.crt, mode: "0644" }
+    - { key: proxy.py, path: /etc/pve-exporter-failover/proxy.py, mode: "0600" }
+    - { key: ca.crt, path: /etc/pve-exporter-failover/ca.crt, mode: "0600" }
+    - { key: client.crt, path: /etc/pve-exporter-failover/client.crt, mode: "0600" }
+    - { key: client.key, path: /etc/pve-exporter-failover/client.key, mode: "0600" }
+    - { key: grafana-cloud-token, path: /etc/prometheus/grafana-cloud-token, group: prometheus, mode: "0640" }
+    - { key: vault-consul-probe.service, path: /etc/systemd/system/vault-consul-probe.service, mode: "0644" }
+    - { key: pve-exporter-failover.service, path: /etc/systemd/system/pve-exporter-failover.service, mode: "0644" }
+
+- name: Start only the candidate helper services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    daemon_reload: "{{ prometheus_helper_files.changed }}"
+    enabled: true
+    state: "{{ 'restarted' if prometheus_helper_files.changed else 'started' }}"
+  loop:
+    - vault-consul-probe.service
+    - pve-exporter-failover.service
+  when: prometheus_action == 'activate'

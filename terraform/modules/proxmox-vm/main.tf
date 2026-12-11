@@ -92,6 +92,14 @@ resource "proxmox_virtual_environment_vm" "this" {
       datastore_id      = initialization.value.datastore_id
       user_data_file_id = initialization.value.user_data_file_id
 
+      dynamic "user_account" {
+        for_each = length(initialization.value.ssh_keys) == 0 ? [] : [initialization.value]
+        content {
+          username = user_account.value.username
+          keys     = user_account.value.ssh_keys
+        }
+      }
+
       dynamic "dns" {
         for_each = length(initialization.value.dns_servers) > 0 ? [initialization.value.dns_servers] : []
         content {

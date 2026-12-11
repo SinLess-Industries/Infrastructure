@@ -1,0 +1,7 @@
+---
+- name: Restart Prometheus collector
+  ansible.builtin.systemd_service:
+    name: "{{ prometheus_service }}"
+    daemon_reload: true
+    state: restarted
+  become: true

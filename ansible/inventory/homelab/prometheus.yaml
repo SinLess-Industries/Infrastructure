@@ -1,0 +1,28 @@
+---
+all:
+  children:
+    prometheus_collectors:
+      vars:
+        prometheus_config_replacements:
+          "10.42.0.19:9222": "10.42.0.63:9222"
+      hosts:
+        prometheus-primary-candidate:
+          ansible_host: 10.42.0.251
+          ansible_user: debian
+          prometheus_vm_id: 257
+          prometheus_vm_uuid: c6fd99ec-720e-4629-8487-b6946ec505ca
+          prometheus_replica_role: primary
+          prometheus_ha_replica: pve01
+          prometheus_assets:
+            - { name: pve.yaml, source: /etc/prometheus/rules/pve.yaml, dest: /etc/prometheus/releases/initial/pve.yaml }
+            - { name: homelab-security-exporter.crt, dest: /etc/prometheus/releases/initial/homelab-security-exporter.crt }
+          prometheus_manage_package: true
+          prometheus_manage_helpers: true
+        prometheus-02:
+          ansible_host: 10.42.0.252
+          prometheus_vm_id: 254
+          prometheus_vm_uuid: bcca603d-0c96-488f-a18d-19d1cf2b7cfe
+          prometheus_replica_role: replica
+          prometheus_ha_replica: pve04
+          prometheus_manage_package: false
+          prometheus_promtool: /usr/local/bin/promtool

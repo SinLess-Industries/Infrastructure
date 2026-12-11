@@ -1,0 +1,151 @@
+---
+- name: Validate requested action and rollout scope
+  ansible.builtin.assert:
+    that:
+      - prometheus_action in ['audit', 'stage', 'activate']
+      - prometheus_action == 'audit' or (ansible_play_hosts_all | length == 1 and ansible_limit | default('') == inventory_hostname)
+      - prometheus_action != 'activate' or prometheus_replica_role != 'replica' or prometheus_confirm_replica_restart | bool
+    fail_msg: >-
+      Stage or activate one exact inventory hostname with --limit.
+      Replica activation also requires prometheus_confirm_replica_restart=true.
+
+- name: Read current Prometheus service status
+  ansible.builtin.command:
+    argv: [systemctl, show, "{{ prometheus_service }}", --property=LoadState,ActiveState,SubState]
+  register: prometheus_service_status
+  changed_when: false
+  failed_when: prometheus_service_status.rc != 0 and 'LoadState=not-found' not in prometheus_service_status.stdout
+  check_mode: false
+
+- name: Report current service status
+  ansible.builtin.debug:
+    msg:
+      vm_id: "{{ prometheus_vm_id }}"
+      role: "{{ prometheus_replica_role }}"
+      service: "{{ prometheus_service_status.stdout_lines }}"
+
+- name: Stage or activate Prometheus
+  when: prometheus_action != 'audit'
+  become: true
+  block:
+    - name: Require real staging for validation
+      ansible.builtin.assert:
+        that: not ansible_check_mode
+        fail_msg: Use audit for read-only checks; staging needs real files to run promtool.
+
+    - name: Verify candidate hardware UUID before changes
+      when: prometheus_vm_uuid | default('') | length > 0
+      block:
+        - name: Read VM UUID
+          ansible.builtin.slurp:
+            src: /sys/class/dmi/id/product_uuid
+          register: prometheus_dmi
+        - name: Require the expected VM
+          ansible.builtin.assert:
+            that: (prometheus_dmi.content | b64decode | trim | lower) == (prometheus_vm_uuid | lower)
+
+    - name: Load the full collector configuration from local SOPS ciphertext
+      ansible.builtin.command:
+        argv:
+          - sops
+          - decrypt
+          - "{{ prometheus_controller_config_dir }}/{{ inventory_hostname }}/prometheus.sops.yaml"
+      register: prometheus_source
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      no_log: true
+
+    - name: Parse and verify expected HA identity
+      ansible.builtin.set_fact:
+        prometheus_document: "{{ prometheus_source.stdout | from_yaml }}"
+      no_log: true
+
+    - name: Require full configuration and the expected HA labels
+      ansible.builtin.assert:
+        that:
+          - prometheus_document is mapping
+          - prometheus_document.scrape_configs | length > 0
+          - prometheus_document.global.external_labels.cluster == prometheus_ha_cluster
+          - prometheus_document.global.external_labels.__replica__ == prometheus_ha_replica
+          - prometheus_remote_write_enabled | bool == false or prometheus_document.remote_write | default([]) | length > 0
+          - not (prometheus_remote_write_enabled | bool) or prometheus_action != 'activate' or prometheus_confirm_remote_write | bool
+        fail_msg: A complete configuration with the correct identity and explicit remote-write approval is required.
+      no_log: true
+
+    - name: Install Debian Prometheus package without starting it
+      ansible.builtin.apt:
+        name: prometheus
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        policy_rc_d: 101
+      when: prometheus_manage_package | bool
+
+    - name: Ensure private staging directory exists
+      ansible.builtin.file:
+        path: "{{ prometheus_stage_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Validate asset path boundaries
+      ansible.builtin.assert:
+        that:
+          - item.name is match('^[A-Za-z0-9][A-Za-z0-9._-]*$')
+          - item.dest is match('^/etc/prometheus/releases/[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$')
+      loop: "{{ prometheus_assets }}"
+
+    - name: Create versioned directories for referenced assets
+      ansible.builtin.file:
+        path: "{{ item.dest | dirname }}"
+        state: directory
+        owner: root
+        group: "{{ 'prometheus' if prometheus_manage_package | bool else 'root' }}"
+        mode: "0750"
+      loop: "{{ prometheus_assets }}"
+
+    - name: Decrypt versioned asset bundle locally
+      when: prometheus_assets | length > 0
+      ansible.builtin.command:
+        argv:
+          - sops
+          - decrypt
+          - "{{ prometheus_controller_config_dir }}/{{ inventory_hostname }}/assets.sops.yaml"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      register: prometheus_asset_source
+      no_log: true
+
+    - name: Stage referenced assets without replacing existing files
+      ansible.builtin.copy:
+        content: "{{ (prometheus_asset_source.stdout | from_yaml)[item.name] }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: "{{ 'prometheus' if prometheus_manage_package | bool else 'root' }}"
+        mode: "0640"
+        force: false
+      loop: "{{ prometheus_assets }}"
+      no_log: true
+      diff: false
+
+    - name: Stage the primary's helper services and local credentials
+      ansible.builtin.include_tasks: helpers.yaml
+      when: prometheus_manage_helpers | bool
+
+    - name: Render and validate the complete collector configuration
+      ansible.builtin.template:
+        src: prometheus.yml.j2
+        dest: "{{ prometheus_stage_root }}/prometheus.yml"
+        owner: root
+        group: root
+        mode: "0600"
+        validate: "{{ prometheus_promtool }} check config %s"
+      no_log: true
+      diff: false
+
+    - name: Activate only after explicit approval
+      ansible.builtin.include_tasks: activate.yaml
+      when: prometheus_action == 'activate'

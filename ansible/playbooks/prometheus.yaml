@@ -1,0 +1,8 @@
+---
+- name: Manage Prometheus collectors one at a time
+  hosts: prometheus_collectors
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: false
+  roles:
+    - prometheus_collector
