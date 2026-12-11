@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - monitoring.yaml
   - external-secrets.yaml
+  - public-docs.yaml
   - consul-dns.yaml
   - vault-kubernetes-engine.yaml
   - private-networking.yaml
