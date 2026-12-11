@@ -1,0 +1,8 @@
+[Unit]
+Description=Nightly encrypted Consul Raft snapshot
+[Timer]
+OnCalendar=*-*-* 09:00:00 UTC
+AccuracySec=1min
+Persistent=true
+[Install]
+WantedBy=timers.target

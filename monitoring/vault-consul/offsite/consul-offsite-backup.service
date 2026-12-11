@@ -1,0 +1,23 @@
+[Unit]
+Description=Back up Consul Raft to private R2
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/consul-offsite-backup.py
+DynamicUser=yes
+UMask=0077
+RuntimeDirectory=consul-offsite
+StateDirectory=consul-offsite
+LoadCredentialEncrypted=consul.token:/etc/consul-offsite/consul.token.cred
+LoadCredentialEncrypted=r2.json:/etc/consul-offsite/r2.json.cred
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=8min
