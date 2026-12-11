@@ -38,7 +38,7 @@ write_files:
     content: |
       $ORIGIN ${domain}.
       $TTL 300
-      @ IN SOA ns1 hostmaster (5 3600 600 86400 300)
+      @ IN SOA ns1 hostmaster (7 3600 600 86400 300)
       @ IN NS ns1
       @ IN NS ns2
       ns1 IN A 10.42.0.253
@@ -53,6 +53,10 @@ write_files:
       pve-02 IN A 10.42.0.15
       pve-03 IN A 10.42.0.65
       pve-04 IN A 10.42.0.49
+      kiali IN A ${docs_ip}
+      netbox IN A ${docs_ip}
+      qdrant IN A ${docs_ip}
+      longhorn IN A ${docs_ip}
 runcmd:
   - [systemctl, enable, pdns-recursor]
   - [systemctl, restart, pdns-recursor]

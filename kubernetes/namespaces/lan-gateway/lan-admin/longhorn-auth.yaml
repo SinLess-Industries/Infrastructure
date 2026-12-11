@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: longhorn-lan-proxy
+  namespace: lan-gateway
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location = /gateway-health { return 200 "ok"; }
+      location / {
+        auth_basic "Private Longhorn";
+        auth_basic_user_file /auth/htpasswd;
+        proxy_pass http://longhorn-frontend.longhorn-system.svc.cluster.local;
+        proxy_set_header Authorization "";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: longhorn-lan-proxy
+  namespace: lan-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: longhorn-lan-proxy
+  template:
+    metadata:
+      labels:
+        app: longhorn-lan-proxy
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: {path: /gateway-health, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 20m, memory: 24Mi}
+            limits: {memory: 96Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/nginx/conf.d, readOnly: true}
+            - {name: auth, mountPath: /auth, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: longhorn-lan-proxy}
+        - name: auth
+          secret: {secretName: longhorn-lan-auth}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: longhorn-lan-proxy
+  namespace: lan-gateway
+spec:
+  selector: {app: longhorn-lan-proxy}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: longhorn-lan-proxy
+  namespace: lan-gateway
+spec:
+  podSelector:
+    matchLabels: {app: longhorn-lan-proxy}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {gateway.networking.k8s.io/gateway-name: private-lan}
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: longhorn-system}
+          podSelector:
+            matchLabels: {app: longhorn-ui}
+      ports:
+        - {protocol: TCP, port: 8000}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: longhorn-lan
+  namespace: lan-gateway
+spec:
+  parentRefs:
+    - {name: private-lan, sectionName: longhorn-lan}
+  hostnames: [longhorn.local.sinlessindustries.com]
+  rules:
+    - backendRefs:
+        - {name: longhorn-lan-proxy, port: 8080}

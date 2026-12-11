@@ -40,3 +40,19 @@ spec:
       kind: Certificate
       name: semaphore-acme
       namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: kiali-acme
+      namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: longhorn-acme
+      namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: netbox-acme
+      namespace: lan-gateway
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+      name: qdrant-acme
+      namespace: lan-gateway

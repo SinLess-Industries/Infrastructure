@@ -1,0 +1,64 @@
+# Homepage discovery only. No Gateway parent or backend is configured.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: homepage-kiali-card
+  namespace: istio-system
+  labels:
+    app.kubernetes.io/name: kiali
+    app.kubernetes.io/component: homepage-discovery
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Observability
+    gethomepage.dev/name: Kiali
+    gethomepage.dev/description: Private Istio mesh console
+    gethomepage.dev/icon: https://kiali.io/favicon.svg
+    gethomepage.dev/href: https://kiali.local.sinlessindustries.com/kiali/
+spec:
+  hostnames: [kiali.home.sinlessindustries.com]
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /homepage-discovery-only
+---
+# Discovery metadata only: these HTTPRoutes attach to no Gateway and have no backends.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: homepage-netbox-card
+  namespace: netbox
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Data & Storage
+    gethomepage.dev/name: NetBox
+    gethomepage.dev/description: Private infrastructure inventory
+    gethomepage.dev/icon: netbox.png
+    gethomepage.dev/href: https://netbox.local.sinlessindustries.com/
+spec:
+  hostnames: [netbox.home.sinlessindustries.com]
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /homepage-discovery-only
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: homepage-longhorn-card
+  namespace: longhorn-system
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Data & Storage
+    gethomepage.dev/name: Longhorn
+    gethomepage.dev/description: Private Kubernetes storage console
+    gethomepage.dev/icon: longhorn.png
+    gethomepage.dev/href: https://longhorn.local.sinlessindustries.com/
+spec:
+  hostnames: [longhorn.home.sinlessindustries.com]
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /homepage-discovery-only

@@ -13,7 +13,7 @@ metadata:
     gethomepage.dev/name: Qdrant
     gethomepage.dev/description: Private vector database dashboard
     gethomepage.dev/icon: qdrant.png
-    gethomepage.dev/href: http://127.0.0.1:13006/dashboard/
+    gethomepage.dev/href: https://qdrant.local.sinlessindustries.com/dashboard/
 spec:
   hostnames: [qdrant.home.sinlessindustries.com]
   rules:

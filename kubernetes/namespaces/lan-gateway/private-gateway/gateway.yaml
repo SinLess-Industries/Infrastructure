@@ -121,3 +121,51 @@ spec:
     allowedRoutes:
       namespaces:
         from: Same
+  - name: kiali-lan
+    hostname: kiali.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+        - kind: Secret
+          name: kiali-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: netbox-lan
+    hostname: netbox.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+        - kind: Secret
+          name: netbox-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: qdrant-lan
+    hostname: qdrant.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+        - kind: Secret
+          name: qdrant-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: longhorn-lan
+    hostname: longhorn.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+        - kind: Secret
+          name: longhorn-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same

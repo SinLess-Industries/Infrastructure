@@ -37,6 +37,7 @@ spec:
       - 127.0.0.1
       - netbox
       - netbox.netbox.svc.cluster.local
+      - netbox.local.sinlessindustries.com
     existingSecret: netbox-config
     superuser:
       name: pilot-admin

@@ -22,6 +22,10 @@ spec:
             - unifi.local.sinlessindustries.com
             - vault.local.sinlessindustries.com
             - consul.local.sinlessindustries.com
+            - kiali.local.sinlessindustries.com
+            - netbox.local.sinlessindustries.com
+            - qdrant.local.sinlessindustries.com
+            - longhorn.local.sinlessindustries.com
         dns01:
           cloudflare:
             apiTokenSecretRef:

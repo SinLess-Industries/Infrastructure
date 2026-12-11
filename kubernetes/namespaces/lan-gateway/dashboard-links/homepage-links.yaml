@@ -1,44 +1,4 @@
-# Discovery metadata only: these HTTPRoutes attach to no Gateway and have no backends.
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: homepage-netbox-card
-  namespace: netbox
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Data & Storage
-    gethomepage.dev/name: NetBox
-    gethomepage.dev/description: Private infrastructure inventory
-    gethomepage.dev/icon: netbox.png
-    gethomepage.dev/href: http://127.0.0.1:13002/
-spec:
-  hostnames: [netbox.home.sinlessindustries.com]
-  rules:
-    - matches:
-        - path:
-            type: Exact
-            value: /homepage-discovery-only
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: homepage-longhorn-card
-  namespace: longhorn-system
-  annotations:
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/group: Data & Storage
-    gethomepage.dev/name: Longhorn
-    gethomepage.dev/description: Private Kubernetes storage console
-    gethomepage.dev/icon: longhorn.png
-    gethomepage.dev/href: http://127.0.0.1:13003/
-spec:
-  hostnames: [longhorn.home.sinlessindustries.com]
-  rules:
-    - matches:
-        - path:
-            type: Exact
-            value: /homepage-discovery-only
----
+# Discovery metadata only: attaches to no Gateway and has no backends.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

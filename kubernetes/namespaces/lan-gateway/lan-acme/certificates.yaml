@@ -89,3 +89,51 @@ spec:
   issuerRef:
     name: letsencrypt-lan
     kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kiali-acme
+  namespace: lan-gateway
+spec:
+  secretName: kiali-acme-tls
+  dnsNames: [kiali.local.sinlessindustries.com]
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: netbox-acme
+  namespace: lan-gateway
+spec:
+  secretName: netbox-acme-tls
+  dnsNames: [netbox.local.sinlessindustries.com]
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: qdrant-acme
+  namespace: lan-gateway
+spec:
+  secretName: qdrant-acme-tls
+  dnsNames: [qdrant.local.sinlessindustries.com]
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: longhorn-acme
+  namespace: lan-gateway
+spec:
+  secretName: longhorn-acme-tls
+  dnsNames: [longhorn.local.sinlessindustries.com]
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
