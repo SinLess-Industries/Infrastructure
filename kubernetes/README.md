@@ -6,9 +6,25 @@ add another Cilium release to the Flux sync until its ownership is migrated.
 
 - `apps/<namespace>/<app>/`: one directory per application.
 - `namespaces/<namespace>/`: namespace resources, defined once.
-- `clusters/k8s-prod/`: explicit production list and reconciliation order.
+- `clusters/k8s-prod/`: Flux entries organized by concern; dependencies determine apply order.
 - `bootstrap/k8s-prod/`: bootstrap inputs, not reconciled by Flux.
 - `app-catalog.yaml`: planning only, never reconciled.
+
+## Where to make a change
+
+| Change | Edit |
+| --- | --- |
+| An app, route, or Helm release | `apps/<namespace>/<app>/` |
+| A namespace definition | `namespaces/<namespace>/`, or the owning app when it creates its own namespace |
+| Enable, pause, or change dependencies for an app | Its named Flux Kustomization under `clusters/k8s-prod/` |
+| Shared domain variables | [Domain variables](../docs/kubernetes/domain-variables.md) |
+| App planning, without deploying | `app-catalog.yaml` |
+
+The production Flux groups are `namespaces`, `networking`, `security`,
+`observability`, `data`, `automation`, and `apps`. Each file is named after
+the live Flux Kustomization. The group names only organize files;
+`dependsOn` controls ordering. Do not move an app directory without
+updating its Flux path. Keep SOPS sources out of the public OCI bundle.
 
 ## Verify reconciliation
 
@@ -38,7 +54,7 @@ references the secret by name so the binding survives future reconciliation.
 
 ## Semaphore, Renovate, and Kiali pilots
 
-The production Flux root lists these pilots in `clusters/k8s-prod/private-app-pilots.yaml`.
+The production Flux root lists these pilots in `clusters/k8s-prod/apps/`, `automation/`, and `observability/`.
 Each is suspended so publishing the bundle cannot start it inadvertently. Enable
 one child at a time after following its app README; leave unrelated suspended
 Flux resources alone.

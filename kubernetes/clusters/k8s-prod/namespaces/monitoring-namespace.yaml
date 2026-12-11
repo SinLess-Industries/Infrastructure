@@ -1,0 +1,24 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monitoring-namespace
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: monitoring-namespace
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/clusters/k8s-prod
+    metadata.sinlessindustries.com/description: production cluster reconciliation
+spec:
+  interval: 10m
+  path: ./kubernetes/namespaces/monitoring
+  prune: false
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  wait: true
+  timeout: 2m
