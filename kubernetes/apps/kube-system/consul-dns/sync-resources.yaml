@@ -1,0 +1,580 @@
+{
+  "apiVersion": "v1",
+  "kind": "Namespace",
+  "metadata": {
+    "name": "consul-discovery",
+    "labels": {
+      "pod-security.kubernetes.io/enforce": "restricted",
+      "pod-security.kubernetes.io/audit": "restricted"
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ServiceAccount",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "consul-discovery"
+  },
+  "automountServiceAccountToken": false
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "ClusterRoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "ClusterRole",
+    "name": "vault-eso-tokenreview-create"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "data-services"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "qdrant"
+      ],
+      "verbs": [
+        "get"
+      ]
+    },
+    {
+      "apiGroups": [
+        "discovery.k8s.io"
+      ],
+      "resources": [
+        "endpointslices"
+      ],
+      "verbs": [
+        "list"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "data-services"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "databases"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "postgresql-pilot-postgresql-postgresql"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "databases"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "istio-system"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "kiali"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "istio-system"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "lan-gateway"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "homepage",
+        "private-docs"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "lan-gateway"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "longhorn-system"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "longhorn-frontend"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "longhorn-system"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "monitoring"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "kube-state-metrics"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "monitoring"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "netbox"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "netbox",
+        "netbox-kv",
+        "netbox-postgresql"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "netbox"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "semaphore"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "semaphore"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "semaphore"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "velero"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "services"
+      ],
+      "resourceNames": [
+        "velero"
+      ],
+      "verbs": [
+        "get"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "RoleBinding",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "velero"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "Role",
+    "name": "consul-catalog-sync"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "consul-catalog-sync",
+      "namespace": "consul-discovery"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "CronJob",
+  "metadata": {
+    "name": "consul-catalog-sync",
+    "namespace": "consul-discovery"
+  },
+  "spec": {
+    "schedule": "*/2 * * * *",
+    "concurrencyPolicy": "Forbid",
+    "startingDeadlineSeconds": 90,
+    "successfulJobsHistoryLimit": 2,
+    "failedJobsHistoryLimit": 4,
+    "jobTemplate": {
+      "spec": {
+        "backoffLimit": 0,
+        "activeDeadlineSeconds": 100,
+        "template": {
+          "spec": {
+            "serviceAccountName": "consul-catalog-sync",
+            "automountServiceAccountToken": false,
+            "restartPolicy": "Never",
+            "securityContext": {
+              "runAsNonRoot": true,
+              "runAsUser": 65532,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "containers": [
+              {
+                "name": "sync",
+                "image": "docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+                "command": [
+                  "python3",
+                  "-B",
+                  "/etc/catalog/sync.py"
+                ],
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "25m",
+                    "memory": "32Mi"
+                  },
+                  "limits": {
+                    "cpu": "300m",
+                    "memory": "128Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "config",
+                    "mountPath": "/etc/catalog",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "kube",
+                    "mountPath": "/var/run/kube",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "config",
+                "configMap": {
+                  "name": "consul-catalog-sync"
+                }
+              },
+              {
+                "name": "kube",
+                "projected": {
+                  "sources": [
+                    {
+                      "serviceAccountToken": {
+                        "path": "token",
+                        "audience": "https://10.42.0.246:6443",
+                        "expirationSeconds": 600
+                      }
+                    },
+                    {
+                      "configMap": {
+                        "name": "kube-root-ca.crt",
+                        "items": [
+                          {
+                            "key": "ca.crt",
+                            "path": "ca.crt"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
