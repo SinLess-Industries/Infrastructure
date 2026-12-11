@@ -21,6 +21,23 @@ def request(url, body=None, token=None):
         data = response.read()
         return json.loads(data) if data else None
 
+# Keep Vault's credential valid after the refresh Job and its pod exit.
+issuer_context = ssl.create_default_context(cafile="/var/run/issuer/ca.crt")
+issuer_req = urllib.request.Request(
+    kube_host + "/api/v1/namespaces/vault-kubernetes/serviceaccounts/vault-token-minter/token",
+    data=json.dumps({
+        "apiVersion": "authentication.k8s.io/v1", "kind": "TokenRequest",
+        "spec": {"audiences": [kube_host], "expirationSeconds": 3600},
+    }).encode(),
+    headers={"Content-Type": "application/json", "Authorization": "Bearer " + kube_token},
+)
+try:
+    with urllib.request.urlopen(issuer_req, context=issuer_context, timeout=8) as response:
+        minter_token = json.load(response)["status"]["token"]
+except (OSError, KeyError, ValueError) as error:
+    detail = error.code if isinstance(error, urllib.error.HTTPError) else type(error).__name__
+    sys.exit(f"Kubernetes issuer TokenRequest failed: {detail}")
+
 for host in vault_peers:
     base = f"https://{host}:8200/v1"
     try:
@@ -31,7 +48,7 @@ for host in vault_peers:
                         {"role": "kubernetes-engine-issuer", "jwt": kube_token})
         request(base + "/kubernetes/config",
                 {"kubernetes_host": kube_host, "kubernetes_ca_cert": kube_ca,
-                 "service_account_jwt": kube_token, "disable_local_ca_jwt": True},
+                 "service_account_jwt": minter_token, "disable_local_ca_jwt": True},
                 login["auth"]["client_token"])
         print(f"Refreshed the Vault Kubernetes issuer on {host}.", flush=True)
         break

@@ -21,6 +21,38 @@ metadata:
   namespace: vault-kubernetes
 automountServiceAccountToken: false
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-token-minter
+  namespace: vault-kubernetes
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: refresh-vault-token-minter
+  namespace: vault-kubernetes
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["vault-token-minter"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: refresh-vault-token-minter
+  namespace: vault-kubernetes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: refresh-vault-token-minter
+subjects:
+  - kind: ServiceAccount
+    name: kubernetes-engine-issuer
+    namespace: vault-kubernetes
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -43,7 +75,7 @@ roleRef:
   name: mint-pod-status-reader-token
 subjects:
   - kind: ServiceAccount
-    name: kubernetes-engine-issuer
+    name: vault-token-minter
     namespace: vault-kubernetes
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -134,7 +166,7 @@ spec:
                 sources:
                   - serviceAccountToken:
                       path: token
-                      expirationSeconds: 3600
+                      expirationSeconds: 600
                       audience: https://10.42.0.246:6443
                   - configMap:
                       name: kube-root-ca.crt
