@@ -3,6 +3,15 @@ kind: Issuer
 metadata:
   name: letsencrypt-public
   namespace: public
+  labels:
+    app.kubernetes.io/name: letsencrypt-public
+    app.kubernetes.io/component: certificate-issuer
+    app.kubernetes.io/managed-by: Flux
+    metadata.sinlessindustries.com/scope: public
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/namespaces/public/issuer
+    metadata.sinlessindustries.com/domain-source: flux-system/cloudflare-domains
+    metadata.sinlessindustries.com/challenge: Cloudflare DNS-01
 spec:
   acme:
     server: https://acme-v02.api.letsencrypt.org/directory
