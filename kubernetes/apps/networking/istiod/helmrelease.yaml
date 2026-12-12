@@ -21,4 +21,6 @@ spec:
     annotations:
       metadata.sinlessindustries.com/description: Helm-managed istiod
       metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/networking/istiod
-  values: {}
+  values:
+    global:
+      istioNamespace: networking

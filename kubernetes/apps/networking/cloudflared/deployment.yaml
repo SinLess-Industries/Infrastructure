@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: cloudflared-public-docs
-  namespace: lan-gateway
+  namespace: networking
   labels:
     app.kubernetes.io/name: cloudflared-public-docs
   annotations:

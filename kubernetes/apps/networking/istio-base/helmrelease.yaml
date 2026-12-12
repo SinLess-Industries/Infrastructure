@@ -23,3 +23,5 @@ spec:
       metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/networking/istio-base
   values:
     defaultRevision: default
+    global:
+      istioNamespace: networking

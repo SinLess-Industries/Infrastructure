@@ -18,7 +18,7 @@ spec:
   - apiVersion: apps/v1
     kind: Deployment
     name: cloudflared-public-docs
-    namespace: lan-gateway
+    namespace: networking
   patches:
   - target:
       kind: Namespace
@@ -36,4 +36,3 @@ spec:
       kind: PersistentVolumeClaim
     patch: "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: prune-protection\n\
       \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
-  suspend: true
