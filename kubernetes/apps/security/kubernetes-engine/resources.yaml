@@ -1,82 +1,81 @@
 apiVersion: v1
-kind: Namespace
-metadata:
-  name: vault-kubernetes
-  labels:
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/audit: restricted
-    pod-security.kubernetes.io/warn: restricted
----
-apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: kubernetes-engine-issuer
-  namespace: vault-kubernetes
+  namespace: security
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: pod-status-reader
-  namespace: vault-kubernetes
+  namespace: default
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: vault-token-minter
-  namespace: vault-kubernetes
+  namespace: security
 automountServiceAccountToken: false
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: refresh-vault-token-minter
-  namespace: vault-kubernetes
+  namespace: security
 rules:
-  - apiGroups: [""]
-    resources: ["serviceaccounts/token"]
-    resourceNames: ["vault-token-minter"]
-    verbs: ["create"]
+- apiGroups:
+  - ''
+  resources:
+  - serviceaccounts/token
+  resourceNames:
+  - vault-token-minter
+  verbs:
+  - create
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: refresh-vault-token-minter
-  namespace: vault-kubernetes
+  namespace: security
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: refresh-vault-token-minter
 subjects:
-  - kind: ServiceAccount
-    name: kubernetes-engine-issuer
-    namespace: vault-kubernetes
+- kind: ServiceAccount
+  name: kubernetes-engine-issuer
+  namespace: security
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: mint-pod-status-reader-token
-  namespace: vault-kubernetes
+  namespace: default
 rules:
-  - apiGroups: [""]
-    resources: ["serviceaccounts/token"]
-    resourceNames: ["pod-status-reader"]
-    verbs: ["create"]
+- apiGroups:
+  - ''
+  resources:
+  - serviceaccounts/token
+  resourceNames:
+  - pod-status-reader
+  verbs:
+  - create
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: mint-pod-status-reader-token
-  namespace: vault-kubernetes
+  namespace: default
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: mint-pod-status-reader-token
 subjects:
-  - kind: ServiceAccount
-    name: vault-token-minter
-    namespace: vault-kubernetes
+- kind: ServiceAccount
+  name: vault-token-minter
+  namespace: security
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -87,41 +86,45 @@ roleRef:
   kind: ClusterRole
   name: vault-eso-tokenreview-create
 subjects:
-  - kind: ServiceAccount
-    name: kubernetes-engine-issuer
-    namespace: vault-kubernetes
+- kind: ServiceAccount
+  name: kubernetes-engine-issuer
+  namespace: security
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: pod-status-reader
-  namespace: vault-kubernetes
+  namespace: default
 rules:
-  - apiGroups: [""]
-    resources: ["pods"]
-    verbs: ["get", "list"]
+- apiGroups:
+  - ''
+  resources:
+  - pods
+  verbs:
+  - get
+  - list
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: pod-status-reader
-  namespace: vault-kubernetes
+  namespace: default
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: pod-status-reader
 subjects:
-  - kind: ServiceAccount
-    name: pod-status-reader
-    namespace: vault-kubernetes
+- kind: ServiceAccount
+  name: pod-status-reader
+  namespace: default
 ---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: vault-kubernetes-issuer
-  namespace: vault-kubernetes
+  namespace: security
 spec:
-  schedule: "*/10 * * * *"
+  schedule: '*/10 * * * *'
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 180
@@ -143,31 +146,45 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           containers:
-            - name: refresh
-              image: docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-              command: ["python3", "-B", "/etc/vault-trust/refresh.py"]
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop: ["ALL"]
-              resources:
-                requests: {cpu: 25m, memory: 32Mi}
-                limits: {cpu: 200m, memory: 96Mi}
-              volumeMounts:
-                - {name: configuration, mountPath: /etc/vault-trust, readOnly: true}
-                - {name: issuer, mountPath: /var/run/issuer, readOnly: true}
-          volumes:
+          - name: refresh
+            image: docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+            command:
+            - python3
+            - -B
+            - /etc/vault-trust/refresh.py
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            resources:
+              requests:
+                cpu: 25m
+                memory: 32Mi
+              limits:
+                cpu: 200m
+                memory: 96Mi
+            volumeMounts:
             - name: configuration
-              configMap:
-                name: vault-kubernetes-issuer
+              mountPath: /etc/vault-trust
+              readOnly: true
             - name: issuer
-              projected:
-                sources:
-                  - serviceAccountToken:
-                      path: token
-                      expirationSeconds: 600
-                      audience: https://10.42.0.246:6443
-                  - configMap:
-                      name: kube-root-ca.crt
-                      items: [{key: ca.crt, path: ca.crt}]
+              mountPath: /var/run/issuer
+              readOnly: true
+          volumes:
+          - name: configuration
+            configMap:
+              name: vault-kubernetes-issuer
+          - name: issuer
+            projected:
+              sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 600
+                  audience: https://10.42.0.246:6443
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                  - key: ca.crt
+                    path: ca.crt

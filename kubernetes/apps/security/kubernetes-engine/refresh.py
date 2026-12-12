@@ -24,7 +24,7 @@ def request(url, body=None, token=None):
 # Keep Vault's credential valid after the refresh Job and its pod exit.
 issuer_context = ssl.create_default_context(cafile="/var/run/issuer/ca.crt")
 issuer_req = urllib.request.Request(
-    kube_host + "/api/v1/namespaces/vault-kubernetes/serviceaccounts/vault-token-minter/token",
+    kube_host + "/api/v1/namespaces/security/serviceaccounts/vault-token-minter/token",
     data=json.dumps({
         "apiVersion": "authentication.k8s.io/v1", "kind": "TokenRequest",
         "spec": {"audiences": [kube_host], "expirationSeconds": 3600},

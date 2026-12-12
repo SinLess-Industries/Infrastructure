@@ -4,7 +4,7 @@ Vault's `kubernetes/` secrets engine issues short-lived API tokens. This
 is separate from ESO reading KV secrets via the `talos-eso` auth mount.
 
 - `kubernetes/creds/pod-status-read` issues a token for the existing
-  `pod-status-reader` service account, in `vault-kubernetes` only. The default
+  `pod-status-reader` service account, in `default` only. The default
   token TTL is 10 minutes and the maximum is 15 minutes. It can get and list
   pods, but not pod logs or secrets, and not resources in other namespaces.
 - `kubernetes-pod-status-credentials` is a Vault policy that only allows issuing
@@ -30,4 +30,4 @@ its RoleBinding; restore access only after resolving the incident.
 
 Before onboarding production callers, verify scheduled refresh, alerts and
 Vault backup restore, and give clients an HA Vault endpoint. This pilot
-deliberately grants no access to production workload namespaces.
+deliberately grants no access to Secrets or to other namespaces.
