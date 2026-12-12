@@ -2,7 +2,7 @@ apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
   name: netbox
-  namespace: netbox
+  namespace: management
   labels:
     app.kubernetes.io/part-of: netbox
   annotations:

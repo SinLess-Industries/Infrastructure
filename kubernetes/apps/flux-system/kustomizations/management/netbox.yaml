@@ -14,13 +14,14 @@ metadata:
     metadata.sinlessindustries.com/description: Private infrastructure inventory pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/management/netbox
 spec:
-  suspend: true
   interval: 10m
   path: ./kubernetes/apps/management/netbox
   prune: true
   sourceRef:
     kind: OCIRepository
     name: flux-system
+  dependsOn:
+  - name: netbox-dependencies
   wait: true
   timeout: 10m
   patches:
