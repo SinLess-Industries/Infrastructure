@@ -51,3 +51,123 @@ spec:
     - name: falco-falcosidekick-ui
       namespace: falco
       port: 2802
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: nats-grafana-card
+  namespace: lan-gateway
+  labels:
+    app.kubernetes.io/component: homepage-discovery
+  annotations:
+    gethomepage.dev/enabled: 'true'
+    gethomepage.dev/external: 'true'
+    gethomepage.dev/group: Kubernetes
+    gethomepage.dev/name: NATS
+    gethomepage.dev/description: Workload health in Grafana
+    gethomepage.dev/icon: grafana.png
+    gethomepage.dev/href: https://sinlessindustries.grafana.net/d/homelab-nats-health
+spec:
+  hostnames:
+  - sinlessindustries.grafana.net
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /homepage-discovery-only
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: keda-grafana-card
+  namespace: lan-gateway
+  labels:
+    app.kubernetes.io/component: homepage-discovery
+  annotations:
+    gethomepage.dev/enabled: 'true'
+    gethomepage.dev/external: 'true'
+    gethomepage.dev/group: Kubernetes
+    gethomepage.dev/name: KEDA
+    gethomepage.dev/description: Workload health in Grafana
+    gethomepage.dev/icon: grafana.png
+    gethomepage.dev/href: https://sinlessindustries.grafana.net/d/homelab-keda-health
+spec:
+  hostnames:
+  - sinlessindustries.grafana.net
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /homepage-discovery-only
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: karmada-grafana-card
+  namespace: lan-gateway
+  labels:
+    app.kubernetes.io/component: homepage-discovery
+  annotations:
+    gethomepage.dev/enabled: 'true'
+    gethomepage.dev/external: 'true'
+    gethomepage.dev/group: Kubernetes
+    gethomepage.dev/name: Karmada
+    gethomepage.dev/description: Workload health in Grafana
+    gethomepage.dev/icon: grafana.png
+    gethomepage.dev/href: https://sinlessindustries.grafana.net/d/homelab-karmada-health
+spec:
+  hostnames:
+  - sinlessindustries.grafana.net
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /homepage-discovery-only
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: kubescape-grafana-card
+  namespace: lan-gateway
+  labels:
+    app.kubernetes.io/component: homepage-discovery
+  annotations:
+    gethomepage.dev/enabled: 'true'
+    gethomepage.dev/external: 'true'
+    gethomepage.dev/group: Kubernetes
+    gethomepage.dev/name: Kubescape
+    gethomepage.dev/description: Workload health in Grafana
+    gethomepage.dev/icon: grafana.png
+    gethomepage.dev/href: https://sinlessindustries.grafana.net/d/homelab-kubescape-health
+spec:
+  hostnames:
+  - sinlessindustries.grafana.net
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /homepage-discovery-only
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: kubeedge-grafana-card
+  namespace: lan-gateway
+  labels:
+    app.kubernetes.io/component: homepage-discovery
+  annotations:
+    gethomepage.dev/enabled: 'true'
+    gethomepage.dev/external: 'true'
+    gethomepage.dev/group: Kubernetes
+    gethomepage.dev/name: KubeEdge
+    gethomepage.dev/description: Workload health in Grafana
+    gethomepage.dev/icon: grafana.png
+    gethomepage.dev/href: https://sinlessindustries.grafana.net/d/homelab-kubeedge-health
+spec:
+  hostnames:
+  - sinlessindustries.grafana.net
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /homepage-discovery-only

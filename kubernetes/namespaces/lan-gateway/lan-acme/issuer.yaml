@@ -26,6 +26,8 @@ spec:
             - netbox.local.sinlessindustries.com
             - qdrant.local.sinlessindustries.com
             - longhorn.local.sinlessindustries.com
+            - falco.local.sinlessindustries.com
+            - opencost.local.sinlessindustries.com
         dns01:
           cloudflare:
             apiTokenSecretRef:

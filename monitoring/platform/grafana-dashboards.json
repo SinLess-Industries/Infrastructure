@@ -1,0 +1,362 @@
+{
+  "nats": {
+    "uid": "homelab-nats-health",
+    "title": "NATS JetStream · Homelab workload health",
+    "tags": [
+      "homelab",
+      "kubernetes",
+      "nats"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 41,
+    "refresh": "1m",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "timeseries",
+        "title": "Pod readiness",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "max by (pod) (kube_pod_status_ready{namespace=\"nats\",condition=\"true\"})",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Container restarts",
+        "gridPos": {
+          "x": 0,
+          "y": 8,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum by(pod) (max by(pod,container) (kube_pod_container_status_restarts_total{namespace=\"nats\"}))",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "keda": {
+    "uid": "homelab-keda-health",
+    "title": "KEDA · Homelab workload health",
+    "tags": [
+      "homelab",
+      "kubernetes",
+      "keda"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 41,
+    "refresh": "1m",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "timeseries",
+        "title": "Pod readiness",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "max by (pod) (kube_pod_status_ready{namespace=\"keda\",condition=\"true\"})",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Container restarts",
+        "gridPos": {
+          "x": 0,
+          "y": 8,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum by(pod) (max by(pod,container) (kube_pod_container_status_restarts_total{namespace=\"keda\"}))",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "karmada": {
+    "uid": "homelab-karmada-health",
+    "title": "Karmada · Homelab workload health",
+    "tags": [
+      "homelab",
+      "kubernetes",
+      "karmada"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 41,
+    "refresh": "1m",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "timeseries",
+        "title": "Pod readiness",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "max by (pod) (kube_pod_status_ready{namespace=\"karmada-system\",condition=\"true\"})",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Container restarts",
+        "gridPos": {
+          "x": 0,
+          "y": 8,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum by(pod) (max by(pod,container) (kube_pod_container_status_restarts_total{namespace=\"karmada-system\"}))",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "kubescape": {
+    "uid": "homelab-kubescape-health",
+    "title": "Kubescape · Homelab workload health",
+    "tags": [
+      "homelab",
+      "kubernetes",
+      "kubescape"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 41,
+    "refresh": "1m",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "timeseries",
+        "title": "Pod readiness",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "max by (pod) (kube_pod_status_ready{namespace=\"kubescape\",condition=\"true\"})",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Container restarts",
+        "gridPos": {
+          "x": 0,
+          "y": 8,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum by(pod) (max by(pod,container) (kube_pod_container_status_restarts_total{namespace=\"kubescape\"}))",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "kubeedge": {
+    "uid": "homelab-kubeedge-health",
+    "title": "KubeEdge · Homelab workload health",
+    "tags": [
+      "homelab",
+      "kubernetes",
+      "kubeedge"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 41,
+    "refresh": "1m",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "type": "timeseries",
+        "title": "Pod readiness",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "max by (pod) (kube_pod_status_ready{namespace=\"kubeedge\",condition=\"true\"})",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Container restarts",
+        "gridPos": {
+          "x": 0,
+          "y": 8,
+          "w": 24,
+          "h": 8
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        },
+        "targets": [
+          {
+            "refId": "A",
+            "expr": "sum by(pod) (max by(pod,container) (kube_pod_container_status_restarts_total{namespace=\"kubeedge\"}))",
+            "editorMode": "code",
+            "legendFormat": "{{pod}}",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "grafanacloud-prom"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

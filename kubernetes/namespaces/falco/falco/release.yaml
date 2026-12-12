@@ -40,6 +40,8 @@ spec:
         replicaCount: 1
         existingSecret: falco-ui-auth
         ttl: 7d
+        redis:
+          storageEnabled: false
     resources:
       requests:
         cpu: 75m
