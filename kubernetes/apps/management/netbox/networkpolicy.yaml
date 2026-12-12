@@ -15,3 +15,27 @@ spec:
   policyTypes:
     - Ingress
   ingress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: netbox-private-gateway
+  namespace: management
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: netbox
+      app.kubernetes.io/instance: netbox
+      app.kubernetes.io/component: netbox
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: networking
+      podSelector:
+        matchLabels:
+          gateway.networking.k8s.io/gateway-name: private-lan
+    ports:
+    - protocol: TCP
+      port: 8080

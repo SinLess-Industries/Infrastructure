@@ -24,3 +24,49 @@ spec:
     - name: falco-falcosidekick-ui
       namespace: security
       port: 2802
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: netbox-lan
+  namespace: networking
+  annotations:
+    gethomepage.dev/enabled: 'true'
+    gethomepage.dev/group: Kubernetes
+    gethomepage.dev/name: NetBox
+    gethomepage.dev/icon: netbox.png
+    gethomepage.dev/description: Infrastructure inventory
+    gethomepage.dev/href: https://netbox.local.sinlessindustries.com/
+spec:
+  parentRefs:
+  - name: private-lan
+    sectionName: netbox-lan
+  hostnames: [netbox.local.sinlessindustries.com]
+  rules:
+  - backendRefs:
+    - name: netbox
+      namespace: management
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: kiali-lan
+  namespace: networking
+  annotations:
+    gethomepage.dev/enabled: 'true'
+    gethomepage.dev/group: Kubernetes
+    gethomepage.dev/name: Kiali
+    gethomepage.dev/icon: kiali.png
+    gethomepage.dev/description: Read-only Istio mesh console
+    gethomepage.dev/href: https://kiali.local.sinlessindustries.com/kiali/
+spec:
+  parentRefs:
+  - name: private-lan
+    sectionName: kiali-lan
+  hostnames: [kiali.local.sinlessindustries.com]
+  rules:
+  - backendRefs:
+    - name: kiali
+      namespace: monitoring
+      port: 20001
