@@ -1,0 +1,23 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: public-namespace
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/part-of: public-services
+  annotations:
+    metadata.sinlessindustries.com/description: Reconcile public-namespace
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/networking/public-namespace
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./kubernetes/apps/networking/public-namespace
+  prune: false
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  timeout: 6m
+  wait: true

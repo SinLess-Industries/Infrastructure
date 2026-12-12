@@ -28,7 +28,7 @@ jobs:
         run: |
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
-          git archive HEAD kubernetes/namespaces kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
+          git archive HEAD kubernetes/apps kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
           # Only validated SOPS Secret manifests from the managed scope may ship.
           python3 scripts/check-flux-bundle.py "$bundle"
       - name: Install pinned Flux CLI

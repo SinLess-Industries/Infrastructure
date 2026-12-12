@@ -1,0 +1,66 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: karmada
+  namespace: karmada-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/name: karmada
+    app.kubernetes.io/managed-by: Flux
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/automation/karmada
+spec:
+  interval: 30m
+  timeout: 12m
+  releaseName: karmada
+  chart:
+    spec:
+      chart: karmada
+      sourceRef:
+        kind: HelmRepository
+        name: karmada
+      version: v1.19.0
+  install:
+    crds: Create
+  upgrade:
+    crds: CreateReplace
+  values:
+    apiServer:
+      serviceType: ClusterIP
+      resources:
+        requests:
+          cpu: 100m
+          memory: 192Mi
+        limits:
+          memory: 768Mi
+    etcd:
+      internal:
+        storageType: pvc
+        pvc:
+          storageClass: longhorn-pilot
+          size: 2Gi
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            memory: 384Mi
+        nodeSelector:
+          kubernetes.io/hostname: talos-prod-worker-01
+    kubeControllerManager:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 96Mi
+        limits:
+          memory: 384Mi
+    cfssl:
+      image:
+        repository: cfssl/cfssl
+        tag: latest@sha256:9d1a9a42faff6f84607e5046fb1e2a3fdcd87d41e0cd8b774935ddb15423df2f
+    kubectl:
+      image:
+        repository: bitnamisecure/kubectl
+        tag: latest@sha256:0f8dfc72d1fd8731347148ad1cb821c5053af1defea41d1500b37e5af9d61316

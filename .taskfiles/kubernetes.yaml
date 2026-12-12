@@ -5,15 +5,15 @@ tasks:
     desc: Render the production Flux root and standalone app manifests
     cmds:
       - kustomize build kubernetes/clusters/k8s-prod >/dev/null
-      - kustomize build kubernetes/namespaces/monitoring >/dev/null
-      - kustomize build kubernetes/namespaces/monitoring/kube-state-metrics >/dev/null
-      - kustomize build kubernetes/namespaces/kube-system/metrics-server >/dev/null
-      - kustomize build kubernetes/namespaces/monitoring/alloy >/dev/null
-      - kustomize build kubernetes/namespaces/data-services/qdrant >/dev/null
-      - kustomize build kubernetes/namespaces/kubeblocks-system/kubeblocks >/dev/null
-      - kustomize build kubernetes/namespaces/databases/postgresql-pilot >/dev/null
-      - kustomize build kubernetes/namespaces/netbox/netbox >/dev/null
-      - kustomize build kubernetes/namespaces/netbox/netbox-dependencies >/dev/null
-      - kustomize build kubernetes/namespaces/semaphore/semaphore >/dev/null
-      - kustomize build kubernetes/namespaces/automation/renovate >/dev/null
-      - kustomize build kubernetes/namespaces/istio-system/kiali >/dev/null
+      - kustomize build kubernetes/apps/monitoring >/dev/null
+      - kustomize build kubernetes/apps/monitoring/kube-state-metrics >/dev/null
+      - kustomize build kubernetes/apps/kube-system/metrics-server >/dev/null
+      - kustomize build kubernetes/apps/monitoring/alloy >/dev/null
+      - kustomize build kubernetes/apps/data/qdrant >/dev/null
+      - kustomize build kubernetes/apps/data/kubeblocks >/dev/null
+      - kustomize build kubernetes/apps/data/postgresql-pilot >/dev/null
+      - kustomize build kubernetes/apps/management/netbox >/dev/null
+      - kustomize build kubernetes/apps/management/netbox-dependencies >/dev/null
+      - kustomize build kubernetes/apps/automation/semaphore >/dev/null
+      - kustomize build kubernetes/apps/automation >/dev/null
+      - kustomize build kubernetes/apps/monitoring/kiali >/dev/null

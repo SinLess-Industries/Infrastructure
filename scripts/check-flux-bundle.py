@@ -3,7 +3,7 @@ import re
 import sys
 
 root = pathlib.Path(sys.argv[1])
-managed = root / "kubernetes/namespaces/flux-system/secrets/managed"
+managed = root / "kubernetes/apps/flux-system/secrets/managed"
 private = managed.parent
 for p in private.iterdir():
     if p.is_symlink():

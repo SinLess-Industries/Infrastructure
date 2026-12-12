@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - workload.yaml
+  - route.yaml
+  - vault-card.yaml
+  - consul-card.yaml
+  - unifi-card.yaml
+  - public-docs-card.yaml
+labels:
+  - includeSelectors: false
+    includeTemplates: true
+    pairs:
+      metadata.sinlessindustries.com/cluster: k8s-prod
+      metadata.sinlessindustries.com/environment: production
+      metadata.sinlessindustries.com/owner: sinless-industries
+      app.kubernetes.io/part-of: homelab
+      app.kubernetes.io/name: homepage
+commonAnnotations:
+  metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/management/homepage
+  metadata.sinlessindustries.com/description: Private homelab dashboard
+configMapGenerator:
+  - name: homepage-artwork
+    namespace: lan-gateway
+    files:
+      - homepage-background.webp

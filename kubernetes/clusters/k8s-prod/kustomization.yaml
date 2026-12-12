@@ -1,4 +1,17 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../namespaces/flux-system
+  - ../../apps
+# Automation and monitoring retain their separate Flux owners.
+# The built-in default and kube-system namespaces are Kubernetes-owned.
+patches:
+  - target:
+      version: v1
+      kind: Namespace
+      name: (automation|default|kube-system|monitoring)
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: unused
+      $patch: delete

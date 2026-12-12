@@ -31,3 +31,19 @@ __pycache__/
 
 # Local-only source and build output for the private docs site
 /docs/private/
+
+# Local-only Kubernetes credentials
+/kubernetes/apps/monitoring/alloy/alloy-grafana-cloud.sops.yaml
+/kubernetes/apps/management/homepage/homepage-proxmox.sops.yaml
+/kubernetes/apps/data/qdrant/qdrant-pilot-auth.sops.yaml
+
+# Track Flux-managed encrypted files despite the global secrets/ ignore rule.
+!/kubernetes/apps/flux-system/secrets/
+/kubernetes/apps/flux-system/secrets/*
+!/kubernetes/apps/flux-system/secrets/README.md
+!/kubernetes/apps/flux-system/secrets/cloudflare-domains.sops.yaml
+!/kubernetes/apps/flux-system/secrets/managed/
+
+# Public trust anchors used for upstream TLS verification
+!/kubernetes/apps/networking/lan-admin/unifi-ca.pem
+!/kubernetes/apps/networking/lan-admin/vault-consul-ca.pem

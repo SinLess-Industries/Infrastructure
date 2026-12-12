@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../flux-system/repositories/monitoring--alloy
+  - helmrelease.yaml
+configMapGenerator:
+  - name: alloy-config
+    namespace: monitoring
+    files:
+      - config.alloy
+configurations:
+  - kustomizeconfig.yaml
+labels:
+  - includeSelectors: false
+    includeTemplates: true
+    pairs:
+      metadata.sinlessindustries.com/cluster: k8s-prod
+      metadata.sinlessindustries.com/environment: production
+      metadata.sinlessindustries.com/owner: sinless-industries
+      app.kubernetes.io/name: alloy
+      app.kubernetes.io/part-of: observability
+      app.kubernetes.io/managed-by: Flux
+commonAnnotations:
+  metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/monitoring/alloy
+  metadata.sinlessindustries.com/description: collect Kubernetes metrics and logs

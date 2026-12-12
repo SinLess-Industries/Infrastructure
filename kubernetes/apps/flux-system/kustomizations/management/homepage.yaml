@@ -1,0 +1,31 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: homepage
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/part-of: homelab
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/management/homepage
+    metadata.sinlessindustries.com/description: Private homelab dashboard
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 6m
+  path: ./kubernetes/apps/management/homepage
+  prune: false
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  dependsOn:
+  - name: lan-gateway-namespace
+  - name: cert-manager
+  - name: private-gateway
+  healthChecks:
+  - apiVersion: apps/v1
+    kind: Deployment
+    name: homepage
+    namespace: lan-gateway

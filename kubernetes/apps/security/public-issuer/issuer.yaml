@@ -1,0 +1,52 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: letsencrypt-public
+  namespace: public
+  labels:
+    app.kubernetes.io/name: letsencrypt-public
+    app.kubernetes.io/component: certificate-issuer
+    app.kubernetes.io/managed-by: Flux
+    metadata.sinlessindustries.com/scope: public
+  annotations:
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/security/public-issuer
+    metadata.sinlessindustries.com/domain-source: flux-system/cloudflare-domains
+    metadata.sinlessindustries.com/challenge: Cloudflare DNS-01
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-public-account
+    solvers:
+      - selector:
+          dnsZones:
+            - "${SINLESS_INDUSTRIES_DOMAIN}"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare
+              key: api-token
+      - selector:
+          dnsZones:
+            - "${MOBIUS_INFERNIUM_DOMAIN}"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare-mobius
+              key: api-token
+      - selector:
+          dnsZones:
+            - "${ENDLESS_CODEX_DOMAIN}"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare-endless
+              key: api-token
+      - selector:
+          dnsZones:
+            - "${AEREALITH_DOMAIN}"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: public-acme-cloudflare-aerealith
+              key: api-token

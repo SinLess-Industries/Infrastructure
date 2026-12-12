@@ -1,6 +1,6 @@
 # Shared Cloudflare domain variables
 
-SOPS source: `kubernetes/namespaces/flux-system/secrets/cloudflare-domains.sops.yaml`. The file is
+SOPS source: `kubernetes/apps/flux-system/secrets/cloudflare-domains.sops.yaml`. The file is
 outside the Flux OCI bundle and contains no Cloudflare API credential.
 
 | Variable | Value |

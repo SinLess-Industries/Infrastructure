@@ -1,0 +1,24 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: lan-address
+  namespace: flux-system
+  labels:
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+    app.kubernetes.io/part-of: private-networking
+  annotations:
+    metadata.sinlessindustries.com/description: Reconcile lan-address
+    metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/networking/lan-address
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./kubernetes/apps/networking/lan-address
+  prune: false
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  timeout: 6m
+  dependsOn:
+  - name: metallb

@@ -1,0 +1,24 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: istiod
+  namespace: istio-system
+spec:
+  interval: 30m
+  releaseName: istiod
+  chart:
+    spec:
+      chart: istiod
+      version: 1.32.1
+      sourceRef:
+        kind: HelmRepository
+        name: istiod
+  commonMetadata:
+    labels:
+      metadata.sinlessindustries.com/cluster: k8s-prod
+      metadata.sinlessindustries.com/environment: production
+      metadata.sinlessindustries.com/owner: sinless-industries
+    annotations:
+      metadata.sinlessindustries.com/description: Helm-managed istiod
+      metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/networking/istiod
+  values: {}

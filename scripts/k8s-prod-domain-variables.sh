@@ -5,7 +5,7 @@ k(){ kubectl --context admin@k8s-prod "$@"; }
 if [ "$#" -eq 0 ]; then set -- flux-system; fi
 for ns in "$@"; do
   k get namespace "$ns" >/dev/null
-  sops decrypt --output-type json kubernetes/namespaces/flux-system/secrets/cloudflare-domains.sops.yaml |
+  sops decrypt --output-type json kubernetes/apps/flux-system/secrets/cloudflare-domains.sops.yaml |
   jq -e --arg ns "$ns" '
     . as $v
     | if (keys|sort) != (["AEREALITH_DOMAIN","CLOUDFLARE_DOMAINS","ENDLESS_CODEX_DOMAIN","MOBIUS_INFERNIUM_DOMAIN","SINLESS_INDUSTRIES_DOMAIN"]|sort) then error("unexpected keys") else . end
