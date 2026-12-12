@@ -2,7 +2,7 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: kiali
-  namespace: istio-system
+  namespace: monitoring
 spec:
   releaseName: kiali
   interval: 30m
@@ -35,8 +35,8 @@ spec:
               - key: kubernetes.io/metadata.name
                 operator: In
                 values:
-                  - istio-system
-                  - mesh-echo
+                  - networking
+                  - monitoring
       ingress:
         enabled: false
       service_type: ClusterIP
@@ -54,7 +54,7 @@ spec:
     external_services:
       prometheus:
         enabled: true
-        url: http://kiali-pilot-prometheus.mesh-echo.svc.cluster.local:9090
+        url: http://kiali-pilot-prometheus.monitoring.svc.cluster.local:9090
       custom_dashboards:
         enabled: false
       grafana:

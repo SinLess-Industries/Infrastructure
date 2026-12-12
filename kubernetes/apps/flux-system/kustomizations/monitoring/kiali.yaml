@@ -14,7 +14,6 @@ metadata:
     metadata.sinlessindustries.com/description: Private Istio mesh observability pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/monitoring/kiali
 spec:
-  suspend: true
   interval: 10m
   path: ./kubernetes/apps/monitoring/kiali
   prune: false
@@ -27,5 +26,5 @@ spec:
   - apiVersion: helm.toolkit.fluxcd.io/v2
     kind: HelmRelease
     name: kiali
-    namespace: istio-system
+    namespace: monitoring
   timeout: 10m

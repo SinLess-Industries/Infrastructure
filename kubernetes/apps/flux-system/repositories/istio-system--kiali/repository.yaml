@@ -2,7 +2,7 @@ apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
   name: kiali
-  namespace: istio-system
+  namespace: monitoring
 spec:
   interval: 1h
   url: https://kiali.org/helm-charts

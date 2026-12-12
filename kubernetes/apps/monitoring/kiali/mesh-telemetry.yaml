@@ -2,14 +2,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: kiali-pilot-prometheus
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: kiali-pilot-prometheus
 data:
   prometheus.yml: "global:\n  scrape_interval: 10s\nscrape_configs:\n  - job_name:\
     \ mesh-echo-sidecars\n    metrics_path: /stats/prometheus\n    static_configs:\n\
-    \      - targets:\n          - mesh-echo-metrics.mesh-echo.svc.cluster.local:15090\n\
-    \          - mesh-client-metrics.mesh-echo.svc.cluster.local:15090\n    metric_relabel_configs:\n\
+    \      - targets:\n          - mesh-echo-metrics.monitoring.svc.cluster.local:15090\n\
+    \          - mesh-client-metrics.monitoring.svc.cluster.local:15090\n    metric_relabel_configs:\n\
     \      - source_labels: [__name__]\n        regex: 'istio_(requests_total|request_duration_milliseconds(_bucket|_sum|_count))'\n\
     \        action: keep\n"
 ---
@@ -17,7 +17,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: kiali-pilot-prometheus
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: kiali-pilot-prometheus
 spec:
@@ -86,7 +86,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: kiali-pilot-prometheus
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: kiali-pilot-prometheus
 spec:
@@ -101,7 +101,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: kiali-pilot-prometheus
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: kiali-pilot-prometheus
 spec:
@@ -114,7 +114,7 @@ spec:
   - from:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: istio-system
+          kubernetes.io/metadata.name: monitoring
       podSelector:
         matchLabels:
           app.kubernetes.io/name: kiali
@@ -126,7 +126,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mesh-echo
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: mesh-echo
 spec:
@@ -175,7 +175,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mesh-echo
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: mesh-echo
 spec:
@@ -190,7 +190,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mesh-echo-metrics
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: mesh-echo-metrics
 spec:
@@ -205,7 +205,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mesh-client
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: mesh-client
 spec:
@@ -254,7 +254,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mesh-client-metrics
-  namespace: mesh-echo
+  namespace: monitoring
   labels:
     app.kubernetes.io/name: mesh-client-metrics
 spec:
