@@ -86,7 +86,9 @@ spec:
       - target:
           kind: ClusterRole
           name: ^cloudcore-common$
-        patch: "- op: replace\n  path: /metadata/name\n  value: cloudcore-common-automation\n"
+        patch: "- op: replace\n  path: /metadata/name\n  value: cloudcore-common-automation\n\
+          - op: add\n  path: /rules/-\n  value:\n    apiGroups: [devices.kubeedge.io]\n\
+          \    resources: [devicestatuses]\n    verbs: [get, list, watch]\n"
       - target:
           kind: ClusterRoleBinding
           name: ^cloudcore$
