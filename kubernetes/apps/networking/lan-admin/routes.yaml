@@ -58,7 +58,13 @@ spec:
   hostnames:
   - vault.local.sinlessindustries.com
   rules:
-  - backendRefs:
+  - filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: Accept-Encoding
+          value: gzip
+    backendRefs:
     - name: vault-lan-origin
       port: 8200
 ---
