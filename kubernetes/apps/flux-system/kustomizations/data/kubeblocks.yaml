@@ -14,7 +14,6 @@ metadata:
     metadata.sinlessindustries.com/description: Database operator pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/data/kubeblocks
 spec:
-  suspend: true
   interval: 10m
   path: ./kubernetes/apps/data/kubeblocks
   prune: true
