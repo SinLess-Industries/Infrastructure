@@ -31,8 +31,14 @@ The NixOS desktop has a separate context, `admin@k8s-prod-ha`:
 
     kubectl --context admin@k8s-prod-ha get nodes
 
-The original context remains the default and rollback. No Talos, Cilium,
-Flux, or Vault endpoint was migrated. Plan those separately: preserve
-service-account audiences and certificates and verify each client before
-retiring the old endpoint. The live proxy handoff from .253 to .254
-passed all 15 readiness checks and both DNS servers kept answering.
+The original context remains available for rollback. The desktop now
+defaults to `admin@k8s-prod-ha`. Talos and Cilium use the new endpoint,
+as do Vault TokenReview and the Kubernetes credentials engine. Consul
+prefers the in-cluster service and uses the HA endpoint as first fallback.
+The service-account issuer and audience remain tied to the original VIP
+identity; this is intentional and not a transport dependency. Both API
+addresses are included in the certificates. Do not remove the original
+VIP without a separate rollback review.
+
+The live proxy handoff from .253 to .254 passed all 15 readiness checks
+and both DNS servers kept answering.

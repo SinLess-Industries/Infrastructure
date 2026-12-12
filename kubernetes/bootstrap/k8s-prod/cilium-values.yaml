@@ -1,8 +1,11 @@
 ipam:
   mode: kubernetes
 kubeProxyReplacement: false
-k8sServiceHost: 10.42.0.246
+k8sServiceHost: 10.42.0.5
 k8sServicePort: 6443
+updateStrategy:
+  rollingUpdate:
+    maxUnavailable: 1
 cgroup:
   autoMount:
     enabled: false

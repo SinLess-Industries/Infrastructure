@@ -5,9 +5,10 @@ provider "proxmox" {
 }
 
 locals {
-  network_prefix = tonumber(split("/", var.management_network.cidr)[1])
-  addresses      = concat([var.api_vip], [for n in values(var.nodes) : n.address])
-  endpoint       = "https://${var.api_vip}:6443"
+  network_prefix      = tonumber(split("/", var.management_network.cidr)[1])
+  addresses           = concat([var.api_vip], [for n in values(var.nodes) : n.address])
+  endpoint            = "https://10.42.0.5:6443"
+  legacy_api_audience = "https://${var.api_vip}:6443"
 }
 
 resource "terraform_data" "preflight" {
@@ -175,8 +176,14 @@ resource "talos_machine_configuration_apply" "node" {
       })
     }
     cluster = {
-      network   = { cni = { name = "none" } }
-      apiServer = { certSANs = ["10.42.0.5"] }
+      network = { cni = { name = "none" } }
+      apiServer = {
+        certSANs = ["10.42.0.5", var.api_vip]
+        extraArgs = {
+          api-audiences          = local.legacy_api_audience
+          service-account-issuer = local.legacy_api_audience
+        }
+      }
     }
     }), yamlencode({
     apiVersion = "v1alpha1"
