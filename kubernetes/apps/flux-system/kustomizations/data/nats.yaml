@@ -45,7 +45,6 @@ spec:
       kind: Cluster
     patch: "apiVersion: v1\nkind: Cluster\nmetadata:\n  name: prune-protection\n \
       \ annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
-  suspend: true
   dependsOn:
   - name: longhorn
   - name: flux-system-secrets
