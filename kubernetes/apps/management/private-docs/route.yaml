@@ -1,26 +1,8 @@
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: private-docs
-  namespace: lan-gateway
-spec:
-  secretName: private-docs-tls
-  dnsNames:
-  - docs.home.sinlessindustries.com
-  - local.sinlessindustries.com
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-    rotationPolicy: Always
-  issuerRef:
-    name: lan-ca
-    kind: Issuer
----
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: private-docs
-  namespace: lan-gateway
+  namespace: management
   annotations:
     gethomepage.dev/enabled: 'true'
     gethomepage.dev/group: Operations
@@ -32,11 +14,9 @@ metadata:
 spec:
   parentRefs:
   - name: private-lan
-    sectionName: private-docs
-  - name: private-lan
+    namespace: networking
     sectionName: private-docs-local
   hostnames:
-  - docs.home.sinlessindustries.com
   - local.sinlessindustries.com
   rules:
   - backendRefs:

@@ -16,10 +16,3 @@ commonAnnotations:
   metadata.sinlessindustries.com/description: LAN-only HTTPS gateway and disposable
     test route
   metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/networking/private-gateway
-patches:
-- path: ../../management/homepage/listener.yaml
-  target:
-    group: gateway.networking.k8s.io
-    version: v1
-    kind: Gateway
-    name: private-lan

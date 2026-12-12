@@ -19,14 +19,13 @@ spec:
   path: ./kubernetes/apps/monitoring/kiali
   prune: false
   dependsOn:
-    - name: istiod
+  - name: istiod
   sourceRef:
     kind: OCIRepository
     name: flux-system
-  # Check the dashboard workload, not the intentionally unattached discovery route.
   healthChecks:
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      name: kiali
-      namespace: istio-system
+  - apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    name: kiali
+    namespace: istio-system
   timeout: 10m

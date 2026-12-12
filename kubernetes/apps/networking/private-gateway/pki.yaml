@@ -2,7 +2,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: bootstrap-selfsigned
-  namespace: lan-gateway
+  namespace: networking
 spec:
   selfSigned: {}
 ---
@@ -10,7 +10,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: lan-root
-  namespace: lan-gateway
+  namespace: networking
 spec:
   isCA: true
   commonName: SinLess Industries k8s-prod LAN Root CA
@@ -29,7 +29,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: lan-ca
-  namespace: lan-gateway
+  namespace: networking
 spec:
   ca:
     secretName: lan-root
@@ -38,7 +38,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: gateway-check
-  namespace: lan-gateway
+  namespace: networking
 spec:
   secretName: gateway-check-tls
   dnsNames:

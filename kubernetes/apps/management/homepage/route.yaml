@@ -1,32 +1,16 @@
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: homepage
-  namespace: lan-gateway
-spec:
-  secretName: homepage-tls
-  dnsNames:
-    - homepage.local.sinlessindustries.com
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-    rotationPolicy: Always
-  issuerRef:
-    name: lan-ca
-    kind: Issuer
----
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: homepage
-  namespace: lan-gateway
+  namespace: management
 spec:
   parentRefs:
-    - name: private-lan
-      sectionName: homepage
+  - name: private-lan
+    namespace: networking
+    sectionName: homepage
   hostnames:
-    - homepage.local.sinlessindustries.com
+  - homepage.local.sinlessindustries.com
   rules:
-    - backendRefs:
-        - name: homepage
-          port: 3000
+  - backendRefs:
+    - name: homepage
+      port: 3000

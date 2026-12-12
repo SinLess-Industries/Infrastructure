@@ -21,6 +21,6 @@ commonAnnotations:
   metadata.sinlessindustries.com/description: Private homelab dashboard
 configMapGenerator:
   - name: homepage-artwork
-    namespace: lan-gateway
+    namespace: management
     files:
       - homepage-background.webp

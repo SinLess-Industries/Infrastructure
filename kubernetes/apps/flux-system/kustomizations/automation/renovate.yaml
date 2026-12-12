@@ -11,7 +11,8 @@ metadata:
     app.kubernetes.io/part-of: gitops
     app.kubernetes.io/managed-by: Flux
   annotations:
-    metadata.sinlessindustries.com/description: Dependency update pilot in dry-run mode
+    metadata.sinlessindustries.com/description: Dependency update pilot in dry-run
+      mode
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/automation/renovate
 spec:
   suspend: true

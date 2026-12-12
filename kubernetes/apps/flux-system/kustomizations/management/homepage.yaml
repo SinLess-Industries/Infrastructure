@@ -21,48 +21,28 @@ spec:
     kind: OCIRepository
     name: flux-system
   dependsOn:
-  - name: lan-gateway-namespace
   - name: cert-manager
   - name: private-gateway
+  - name: flux-system-secrets
   healthChecks:
   - apiVersion: apps/v1
     kind: Deployment
     name: homepage
-    namespace: lan-gateway
+    namespace: management
   patches:
   - target:
       kind: Namespace
-    patch: |
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: CustomResourceDefinition
-    patch: |
-      apiVersion: v1
-      kind: CustomResourceDefinition
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: CustomResourceDefinition\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: PersistentVolume
-    patch: |
-      apiVersion: v1
-      kind: PersistentVolume
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: PersistentVolumeClaim
-    patch: |
-      apiVersion: v1
-      kind: PersistentVolumeClaim
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"

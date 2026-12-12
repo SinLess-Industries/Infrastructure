@@ -11,10 +11,11 @@ metadata:
     app.kubernetes.io/part-of: gitops
     app.kubernetes.io/managed-by: Flux
   annotations:
-    metadata.sinlessindustries.com/description: Private vector database and recovery pilot
+    metadata.sinlessindustries.com/description: Private vector database and recovery
+      pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/data/qdrant
 spec:
-  suspend: false
+  suspend: true
   interval: 10m
   path: ./kubernetes/apps/data/qdrant
   prune: true
@@ -26,55 +27,25 @@ spec:
   patches:
   - target:
       kind: Namespace
-    patch: |
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: CustomResourceDefinition
-    patch: |
-      apiVersion: v1
-      kind: CustomResourceDefinition
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: CustomResourceDefinition\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: PersistentVolume
-    patch: |
-      apiVersion: v1
-      kind: PersistentVolume
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: PersistentVolumeClaim
-    patch: |
-      apiVersion: v1
-      kind: PersistentVolumeClaim
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: HelmRelease
-    patch: |
-      apiVersion: v1
-      kind: HelmRelease
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: HelmRelease\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: Cluster
-    patch: |
-      apiVersion: v1
-      kind: Cluster
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: Cluster\nmetadata:\n  name: prune-protection\n \
+      \ annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"

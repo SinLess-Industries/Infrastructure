@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: public-docs
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: public-docs
 spec:

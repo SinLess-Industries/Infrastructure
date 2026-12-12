@@ -15,7 +15,7 @@ metadata:
     metadata.sinlessindustries.com/description: production cluster reconciliation
 spec:
   dependsOn:
-    - name: monitoring-namespace
+  - name: monitoring-namespace
   interval: 10m
   path: ./kubernetes/apps/monitoring/kube-state-metrics
   prune: true
@@ -23,45 +23,25 @@ spec:
     kind: OCIRepository
     name: flux-system
   healthChecks:
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      name: kube-state-metrics
-      namespace: monitoring
+  - apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    name: kube-state-metrics
+    namespace: monitoring
   timeout: 5m
   patches:
   - target:
       kind: Namespace
-    patch: |
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: CustomResourceDefinition
-    patch: |
-      apiVersion: v1
-      kind: CustomResourceDefinition
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: CustomResourceDefinition\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: PersistentVolume
-    patch: |
-      apiVersion: v1
-      kind: PersistentVolume
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"
   - target:
       kind: PersistentVolumeClaim
-    patch: |
-      apiVersion: v1
-      kind: PersistentVolumeClaim
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
+    patch: "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: prune-protection\n\
+      \  annotations:\n    kustomize.toolkit.fluxcd.io/prune: disabled\n"

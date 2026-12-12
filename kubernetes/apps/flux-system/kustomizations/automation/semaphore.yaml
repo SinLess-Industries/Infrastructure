@@ -21,10 +21,9 @@ spec:
   sourceRef:
     kind: OCIRepository
     name: flux-system
-  # Check the dashboard workload, not the intentionally unattached discovery route.
   healthChecks:
-    - apiVersion: apps/v1
-      kind: StatefulSet
-      name: semaphore
-      namespace: semaphore
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    name: semaphore
+    namespace: semaphore
   timeout: 10m

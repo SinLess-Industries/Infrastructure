@@ -2,7 +2,7 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: letsencrypt-lan
-  namespace: lan-gateway
+  namespace: networking
   labels:
     app.kubernetes.io/component: certificate-issuer
     metadata.sinlessindustries.com/scope: lan

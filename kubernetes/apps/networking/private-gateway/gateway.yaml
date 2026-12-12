@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: private-lan-options
-  namespace: lan-gateway
+  namespace: networking
 data:
   service: "spec:\n  externalTrafficPolicy: Local\n  loadBalancerSourceRanges:\n \
     \ - 10.42.0.0/24\n"
@@ -11,7 +11,7 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: private-lan
-  namespace: lan-gateway
+  namespace: networking
 spec:
   gatewayClassName: istio
   addresses:
@@ -36,7 +36,14 @@ spec:
         name: gateway-check-tls
     allowedRoutes:
       namespaces:
-        from: Same
+        from: Selector
+        selector:
+          matchExpressions:
+          - key: kubernetes.io/metadata.name
+            operator: In
+            values:
+            - networking
+            - management
   - name: homepage
     hostname: homepage.local.sinlessindustries.com
     protocol: HTTPS
@@ -48,19 +55,14 @@ spec:
         name: homepage-acme-tls
     allowedRoutes:
       namespaces:
-        from: Same
-  - name: private-docs
-    hostname: docs.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-      - kind: Secret
-        name: private-docs-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
+        from: Selector
+        selector:
+          matchExpressions:
+          - key: kubernetes.io/metadata.name
+            operator: In
+            values:
+            - networking
+            - management
   - name: private-docs-local
     hostname: local.sinlessindustries.com
     protocol: HTTPS
@@ -72,124 +74,11 @@ spec:
         name: private-docs-acme-tls
     allowedRoutes:
       namespaces:
-        from: Same
-  - name: vault-lan
-    hostname: vault.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: vault-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: consul-lan
-    hostname: consul.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: consul-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: unifi-lan
-    hostname: unifi.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: unifi-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: semaphore-lan
-    hostname: semaphore.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: semaphore-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: kiali-lan
-    hostname: kiali.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: kiali-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: netbox-lan
-    hostname: netbox.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: netbox-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: qdrant-lan
-    hostname: qdrant.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: qdrant-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: longhorn-lan
-    hostname: longhorn.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-        - kind: Secret
-          name: longhorn-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: opencost-lan
-    hostname: opencost.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-      - kind: Secret
-        name: opencost-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
-  - name: falco-lan
-    hostname: falco.local.sinlessindustries.com
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-      - kind: Secret
-        name: falco-acme-tls
-    allowedRoutes:
-      namespaces:
-        from: Same
+        from: Selector
+        selector:
+          matchExpressions:
+          - key: kubernetes.io/metadata.name
+            operator: In
+            values:
+            - networking
+            - management

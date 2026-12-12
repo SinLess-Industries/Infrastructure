@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: private-docs
-  namespace: lan-gateway
+  namespace: management
 spec:
   replicas: 1
   selector:
@@ -52,7 +52,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: private-docs
-  namespace: lan-gateway
+  namespace: management
 spec:
   type: ClusterIP
   selector:

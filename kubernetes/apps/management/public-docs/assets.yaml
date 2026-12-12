@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: public-docs-assets-0
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: public-docs
 binaryData:
@@ -23,7 +23,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: public-docs-assets-1
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: public-docs
 binaryData:
@@ -38,7 +38,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: public-docs-assets-2
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: public-docs
 binaryData:
@@ -61,7 +61,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: public-docs-assets-3
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: public-docs
 binaryData:
@@ -76,7 +76,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: public-docs-assets-4
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: public-docs
 binaryData:
@@ -90,7 +90,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: public-docs-assets-5
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: public-docs
 binaryData:
