@@ -9,7 +9,7 @@ from pathlib import Path
 
 NODES = ("10.42.0.248", "10.42.0.249", "10.42.0.250")
 ROOT = Path("/etc/catalog")
-API_ENDPOINTS = ("https://kubernetes.default.svc", "https://10.42.0.241:6443", "https://10.42.0.242:6443")
+API_ENDPOINTS = ("https://kubernetes.default.svc", "https://10.42.0.5:6443", "https://10.42.0.241:6443", "https://10.42.0.242:6443")
 TLS = ssl.create_default_context(cafile=str(ROOT / "ca.crt"))
 KTLS = ssl.create_default_context(cafile="/var/run/kube/ca.crt")
 JWT = Path("/var/run/kube/token").read_text().strip()

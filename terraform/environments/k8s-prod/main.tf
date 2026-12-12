@@ -175,7 +175,8 @@ resource "talos_machine_configuration_apply" "node" {
       })
     }
     cluster = {
-      network = { cni = { name = "none" } }
+      network   = { cni = { name = "none" } }
+      apiServer = { certSANs = ["10.42.0.5"] }
     }
     }), yamlencode({
     apiVersion = "v1alpha1"

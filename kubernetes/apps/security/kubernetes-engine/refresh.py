@@ -7,7 +7,8 @@ from pathlib import Path
 
 vault_peers = ("10.42.0.248", "10.42.0.249", "10.42.0.250")
 vault_context = ssl.create_default_context(cafile="/etc/vault-trust/ca.crt")
-kube_host = "https://10.42.0.246:6443"
+kube_host = "https://10.42.0.5:6443"
+kube_audience = "https://10.42.0.246:6443"
 kube_token = Path("/var/run/issuer/token").read_text().strip()
 kube_ca = Path("/var/run/issuer/ca.crt").read_text()
 
@@ -27,7 +28,7 @@ issuer_req = urllib.request.Request(
     kube_host + "/api/v1/namespaces/security/serviceaccounts/vault-token-minter/token",
     data=json.dumps({
         "apiVersion": "authentication.k8s.io/v1", "kind": "TokenRequest",
-        "spec": {"audiences": [kube_host], "expirationSeconds": 3600},
+        "spec": {"audiences": [kube_audience], "expirationSeconds": 3600},
     }).encode(),
     headers={"Content-Type": "application/json", "Authorization": "Bearer " + kube_token},
 )
