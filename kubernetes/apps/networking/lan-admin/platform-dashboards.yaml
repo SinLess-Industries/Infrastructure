@@ -21,8 +21,8 @@ spec:
   - opencost.local.sinlessindustries.com
   rules:
   - backendRefs:
-    - name: opencost
-      namespace: opencost
+    - name: cost-monitoring-opencost
+      namespace: monitoring
       port: 9090
 ---
 apiVersion: gateway.networking.k8s.io/v1
