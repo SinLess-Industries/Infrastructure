@@ -28,6 +28,14 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
+    # Reserve control-plane memory for the Kubernetes API and etcd.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
     driver:
       kind: modern_ebpf
       modernEbpf:
