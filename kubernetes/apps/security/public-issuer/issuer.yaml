@@ -2,12 +2,12 @@ apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: letsencrypt-public
-  namespace: public
+  namespace: management
   labels:
     app.kubernetes.io/name: letsencrypt-public
     app.kubernetes.io/component: certificate-issuer
     app.kubernetes.io/managed-by: Flux
-    metadata.sinlessindustries.com/scope: public
+    metadata.sinlessindustries.com/scope: public-hostnames
   annotations:
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/security/public-issuer
     metadata.sinlessindustries.com/domain-source: flux-system/cloudflare-domains

@@ -10,7 +10,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: renovate
   policyTypes: [Ingress, Egress]
-  ingress: []
   egress:
     - to:
         - namespaceSelector:

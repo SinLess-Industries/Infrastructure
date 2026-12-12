@@ -15,9 +15,8 @@ metadata:
       mode
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/automation/renovate
 spec:
-  suspend: true
   interval: 10m
-  path: ./kubernetes/apps/automation
+  path: ./kubernetes/apps/automation/renovate
   prune: false
   sourceRef:
     kind: OCIRepository
