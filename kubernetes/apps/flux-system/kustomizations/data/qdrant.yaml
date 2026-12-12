@@ -15,7 +15,6 @@ metadata:
       pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/data/qdrant
 spec:
-  suspend: true
   interval: 10m
   path: ./kubernetes/apps/data/qdrant
   prune: true

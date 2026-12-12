@@ -14,7 +14,6 @@ metadata:
     metadata.sinlessindustries.com/description: Private Ansible automation pilot
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/automation/semaphore
 spec:
-  suspend: true
   interval: 10m
   path: ./kubernetes/apps/automation/semaphore
   prune: false
