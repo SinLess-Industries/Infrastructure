@@ -4,3 +4,4 @@ resources:
 - ../kubeedge-namespace
 - ../../flux-system/repositories/kubeedge--cloudcore
 - release.yaml
+- release-automation.yaml
