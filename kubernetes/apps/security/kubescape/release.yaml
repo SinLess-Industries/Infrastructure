@@ -28,6 +28,8 @@ spec:
     crds: CreateReplace
   values:
     clusterName: k8s-prod
+    ksNamespace: security
+    excludeNamespaces: "security,kube-system,kube-public,kube-node-lease,kubeconfig,gmp-system,gmp-public"
     global:
       enableClusterWideSecretAccess: false
     configurations:

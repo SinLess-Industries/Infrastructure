@@ -142,3 +142,27 @@ spec:
     allowedRoutes:
       namespaces:
         from: Same
+  - name: falco-lan
+    hostname: falco.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: falco-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: longhorn-lan
+    hostname: longhorn.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: longhorn-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same

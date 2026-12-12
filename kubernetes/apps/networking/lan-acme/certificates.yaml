@@ -108,3 +108,30 @@ spec:
   issuerRef:
     name: letsencrypt-lan
     kind: Issuer
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: falco-acme
+  namespace: networking
+spec:
+  secretName: falco-acme-tls
+  dnsNames:
+  - falco.local.sinlessindustries.com
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: longhorn-acme
+  namespace: networking
+spec:
+  secretName: longhorn-acme-tls
+  dnsNames:
+  - longhorn.local.sinlessindustries.com
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
