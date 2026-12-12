@@ -18,5 +18,5 @@ configMapGenerator:
         metadata.sinlessindustries.com/owner: sinless-industries
 
   - name: consul-catalog-sync
-    namespace: consul-discovery
+    namespace: automation
     files: [sync.py, talos-services.json, ca.crt]
