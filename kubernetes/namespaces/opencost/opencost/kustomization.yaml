@@ -4,3 +4,4 @@ resources:
 - ../namespace
 - ../../flux-system/repositories/opencost--opencost
 - release.yaml
+- dashboard-grant.yaml

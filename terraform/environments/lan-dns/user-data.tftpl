@@ -56,6 +56,8 @@ write_files:
       kiali IN A ${docs_ip}
       netbox IN A ${docs_ip}
       qdrant IN A ${docs_ip}
+      opencost IN A ${docs_ip}
+      falco IN A ${docs_ip}
       longhorn IN A ${docs_ip}
 runcmd:
   - [systemctl, enable, pdns-recursor]

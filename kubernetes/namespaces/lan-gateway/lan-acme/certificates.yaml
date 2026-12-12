@@ -137,3 +137,29 @@ spec:
   issuerRef:
     name: letsencrypt-lan
     kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: opencost-acme
+  namespace: lan-gateway
+spec:
+  secretName: opencost-acme-tls
+  dnsNames:
+  - opencost.local.sinlessindustries.com
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: falco-acme
+  namespace: lan-gateway
+spec:
+  secretName: falco-acme-tls
+  dnsNames:
+  - falco.local.sinlessindustries.com
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
