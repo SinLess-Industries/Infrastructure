@@ -133,3 +133,9 @@ variable "longhorn_pilot_disks" {
     error_message = "Select two existing workers on separate Proxmox hosts with a datastore and integer data-disk size of at least 18 GiB each."
   }
 }
+
+variable "longhorn_expansion_enabled" {
+  description = "Attach and mount the second 40 GiB Longhorn disk on both dedicated storage workers."
+  type        = bool
+  default     = true
+}

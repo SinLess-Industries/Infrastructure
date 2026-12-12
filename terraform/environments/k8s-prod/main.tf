@@ -78,6 +78,16 @@ resource "proxmox_virtual_environment_vm" "node" {
     }
   }
 
+  dynamic "disk" {
+    for_each = var.longhorn_expansion_enabled && contains(keys(var.longhorn_pilot_disks), each.key) ? [var.longhorn_pilot_disks[each.key]] : []
+    content {
+      datastore_id = disk.value.datastore
+      interface    = "scsi2"
+      file_format  = "raw"
+      size         = 40
+    }
+  }
+
   cdrom {
     interface = "ide2"
     file_id   = var.iso_file_ids[each.value.host]
@@ -149,7 +159,7 @@ resource "talos_machine_configuration_apply" "node" {
         image = contains(keys(var.longhorn_pilot_disks), each.key) ? "factory.talos.dev/installer/613e1592b2da41ae5e265e8789429f22e121aab91cb4deb6bc3c0b6262961245:${var.talos_version}" : "ghcr.io/siderolabs/installer:${var.talos_version}"
       }
       kubelet = merge({ extraConfig = { serverTLSBootstrap = true } }, contains(keys(var.longhorn_pilot_disks), each.key) ? {
-        extraMounts = [{ destination = "/var/mnt/longhorn", type = "bind", source = "/var/mnt/longhorn", options = ["bind", "rshared", "rw"] }]
+        extraMounts = concat([{ destination = "/var/mnt/longhorn", type = "bind", source = "/var/mnt/longhorn", options = ["bind", "rshared", "rw"] }], var.longhorn_expansion_enabled ? [{ destination = "/var/mnt/longhorn-extra", type = "bind", source = "/var/mnt/longhorn-extra", options = ["bind", "rshared", "rw"] }] : [])
       } : {})
       nodeLabels = {
         "sinlessindustries.com/environment" = "production"
@@ -184,6 +194,15 @@ resource "talos_machine_configuration_apply" "node" {
       diskSelector = { match = format("disk.dev_path == \"/dev/sdb\" && disk.size == %du", var.longhorn_pilot_disks[each.key].size_gib * 1073741824) }
       minSize      = "18GB"
       maxSize      = "20GB"
+    }
+    })] : [], var.longhorn_expansion_enabled && contains(keys(var.longhorn_pilot_disks), each.key) ? [yamlencode({
+    apiVersion = "v1alpha1"
+    kind       = "UserVolumeConfig"
+    name       = "longhorn-extra"
+    provisioning = {
+      diskSelector = { match = "!system_disk && disk.transport == \"virtio\" && disk.size == 42949672960u" }
+      minSize      = "38GB"
+      maxSize      = "42GB"
     }
   })] : [])
 
