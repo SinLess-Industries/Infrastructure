@@ -320,7 +320,7 @@
         "targets": [
           {
             "refId": "A",
-            "expr": "max by (pod) (kube_pod_status_ready{namespace=\"kubeedge\",condition=\"true\"})",
+            "expr": "max by (pod) (kube_pod_status_ready{namespace=\"automation\",pod=~\"cloudcore-.*\",condition=\"true\"})",
             "editorMode": "code",
             "legendFormat": "{{pod}}",
             "datasource": {
@@ -347,7 +347,7 @@
         "targets": [
           {
             "refId": "A",
-            "expr": "sum by(pod) (max by(pod,container) (kube_pod_container_status_restarts_total{namespace=\"kubeedge\"}))",
+            "expr": "sum by(pod) (max by(pod,container) (kube_pod_container_status_restarts_total{namespace=\"automation\",pod=~\"cloudcore-.*\"}))",
             "editorMode": "code",
             "legendFormat": "{{pod}}",
             "datasource": {
