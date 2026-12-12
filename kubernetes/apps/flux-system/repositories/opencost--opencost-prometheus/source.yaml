@@ -2,7 +2,7 @@ apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
   name: opencost-prometheus
-  namespace: opencost
+  namespace: monitoring
   labels:
     metadata.sinlessindustries.com/cluster: k8s-prod
     metadata.sinlessindustries.com/environment: production

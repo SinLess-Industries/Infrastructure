@@ -2,7 +2,7 @@ apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
   name: opencost-lan-dashboard
-  namespace: opencost
+  namespace: monitoring
 spec:
   from:
   - group: gateway.networking.k8s.io
@@ -11,4 +11,4 @@ spec:
   to:
   - group: ''
     kind: Service
-    name: opencost
+    name: cost-monitoring-opencost

@@ -2,7 +2,7 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: opencost
-  namespace: opencost
+  namespace: monitoring
   labels:
     metadata.sinlessindustries.com/cluster: k8s-prod
     metadata.sinlessindustries.com/environment: production
@@ -14,7 +14,7 @@ metadata:
 spec:
   interval: 30m
   timeout: 12m
-  releaseName: opencost
+  releaseName: cost-monitoring
   chart:
     spec:
       chart: opencost
@@ -38,8 +38,8 @@ spec:
             memory: 512Mi
       prometheus:
         internal:
-          serviceName: opencost-prometheus-server
-          namespaceName: opencost
+          serviceName: cost-prometheus-server
+          namespaceName: monitoring
       ui:
         enabled: true
   dependsOn:

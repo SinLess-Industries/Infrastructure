@@ -2,7 +2,7 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: opencost-prometheus
-  namespace: opencost
+  namespace: monitoring
   labels:
     metadata.sinlessindustries.com/cluster: k8s-prod
     metadata.sinlessindustries.com/environment: production
@@ -14,7 +14,7 @@ metadata:
 spec:
   interval: 30m
   timeout: 12m
-  releaseName: opencost-prometheus
+  releaseName: cost-prometheus
   chart:
     spec:
       chart: prometheus
@@ -52,7 +52,7 @@ spec:
     extraScrapeConfigs: "- job_name: opencost-kube-state-metrics\n  static_configs:\n\
       \  - targets:\n    - kube-state-metrics.monitoring.svc.cluster.local:8080\n\
       - job_name: opencost\n  honor_labels: true\n  static_configs:\n  - targets:\n\
-      \    - opencost.opencost.svc.cluster.local:9003\n- job_name: opencost-kubelet-cadvisor\n\
+      \    - cost-monitoring-opencost.monitoring.svc.cluster.local:9003\n- job_name: opencost-kubelet-cadvisor\n\
       \  scheme: https\n  tls_config:\n    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt\n\
       \  bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token\n\
       \  kubernetes_sd_configs:\n  - role: node\n  relabel_configs:\n  - source_labels:\n\
