@@ -1,0 +1,210 @@
+{
+  "uid": "homelab-flux-health",
+  "title": "Flux · Homelab GitOps",
+  "description": "Production Flux controller availability, reconciliation, latency and memory from Alloy. The staging cluster has no Flux installation.",
+  "tags": [
+    "homelab",
+    "flux",
+    "kubernetes"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Controllers scraping",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(up{job=\"flux-controllers\",cluster=\"k8s-prod\"})",
+          "legendFormat": "{{controller}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Controller scrape availability",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min by(controller) (up{job=\"flux-controllers\",cluster=\"k8s-prod\"})",
+          "legendFormat": "{{controller}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "id": 2,
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Reconciliations by controller",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(controller) (rate(controller_runtime_reconcile_total{job=\"flux-controllers\",cluster=\"k8s-prod\"}[5m]))",
+          "legendFormat": "{{controller}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "id": 3,
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Reconcile errors in the last hour",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(controller) (increase(controller_runtime_reconcile_errors_total{job=\"flux-controllers\",cluster=\"k8s-prod\"}[1h]))",
+          "legendFormat": "{{controller}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "id": 4,
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "95th percentile reconciliation time",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by(le, controller) (rate(gotk_reconcile_duration_seconds_bucket{job=\"flux-controllers\",cluster=\"k8s-prod\"}[10m])))",
+          "legendFormat": "{{controller}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Controller memory",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(controller) (process_resident_memory_bytes{job=\"flux-controllers\",cluster=\"k8s-prod\"})",
+          "legendFormat": "{{controller}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "id": 6,
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      }
+    }
+  ]
+}
