@@ -1,0 +1,30 @@
+global_defs {
+  enable_script_security
+  script_user root
+}
+vrrp_script check_api {
+  script "/usr/local/sbin/k8s-api-lb-health"
+  interval 2
+  timeout 2
+  rise 2
+  fall 2
+}
+vrrp_instance k8s_api {
+  state BACKUP
+  interface lan0
+  virtual_router_id 135
+  priority {{ api_lb_priority }}
+  advert_int 1
+  nopreempt
+  unicast_src_ip {{ ansible_host }}
+  unicast_peer {
+    {{ api_lb_peer }}
+  }
+  check_unicast_src
+  virtual_ipaddress {
+    10.42.0.5/24 dev lan0
+  }
+  track_script {
+    check_api
+  }
+}

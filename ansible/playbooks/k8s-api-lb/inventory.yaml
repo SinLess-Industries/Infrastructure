@@ -1,0 +1,15 @@
+all:
+  children:
+    api_proxies:
+      vars:
+        ansible_user: dnsadmin
+        ansible_ssh_common_args: '-o StrictHostKeyChecking=yes -o UserKnownHostsFile={{ lookup("env", "HOME") }}/Projects/Infrastructure/.local/lan-dns/known_hosts'
+      hosts:
+        api-lb-01:
+          ansible_host: 10.42.0.253
+          api_lb_peer: 10.42.0.254
+          api_lb_priority: 110
+        api-lb-02:
+          ansible_host: 10.42.0.254
+          api_lb_peer: 10.42.0.253
+          api_lb_priority: 100

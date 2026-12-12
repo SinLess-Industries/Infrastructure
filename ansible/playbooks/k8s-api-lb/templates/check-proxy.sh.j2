@@ -1,0 +1,11 @@
+#!/bin/sh
+exec /usr/bin/python3 -c '
+import csv,io,socket,sys
+with socket.socket(socket.AF_UNIX) as s:
+    s.settimeout(1)
+    s.connect("/run/haproxy/admin.sock")
+    s.sendall(b"show stat\n")
+    data=s.makefile().read().lstrip("# ")
+rows=csv.DictReader(io.StringIO(data))
+sys.exit(0 if any(r["pxname"]=="kube_control_plane" and r["svname"]=="BACKEND" and r["status"]=="UP" for r in rows) else 1)
+'

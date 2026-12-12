@@ -1,0 +1,74 @@
+---
+- name: Install production API proxies on existing independent LAN hosts
+  hosts: api_proxies
+  serial: 1
+  any_errors_fatal: true
+  become: true
+  tasks:
+    - name: Validate pinned inventory and required local credentials
+      ansible.builtin.assert:
+        that:
+          - ansible_host in ['10.42.0.253', '10.42.0.254']
+          - api_lb_material is defined
+    - name: Install the proxy and failover packages
+      ansible.builtin.apt:
+        name: [haproxy, keepalived, iputils-arping]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        policy_rc_d: 101
+    - name: Make HAProxy credential directory
+      ansible.builtin.file:
+        path: /etc/haproxy/k8s-api
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+    - name: Install Kubernetes health-check credentials
+      ansible.builtin.copy:
+        src: "{{ api_lb_material }}/{{ inventory_hostname }}/{{ item }}"
+        dest: "/etc/haproxy/k8s-api/{{ item }}"
+        owner: root
+        group: root
+        mode: '0600'
+      loop: [ca.crt, probe.pem]
+      no_log: true
+    - name: Install HAProxy
+      ansible.builtin.template:
+        src: haproxy.cfg.j2
+        dest: /etc/haproxy/haproxy.cfg
+        mode: '0644'
+        validate: /usr/sbin/haproxy -c -f %s
+      register: haproxy_config
+    - name: Start HAProxy
+      ansible.builtin.systemd_service:
+        name: haproxy
+        state: "{{ 'reloaded' if haproxy_config.changed and api_lb_reload | default(false) else 'started' }}"
+        enabled: true
+    - name: Verify local API frontend
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 6443
+        timeout: 10
+    - name: Configure floating IP only when explicitly enabled
+      when: api_lb_enable_vip | default(false) | bool
+      block:
+        - name: Install the local health gate
+          ansible.builtin.template:
+            src: check-proxy.sh.j2
+            dest: /usr/local/sbin/k8s-api-lb-health
+            owner: root
+            group: root
+            mode: '0755'
+        - name: Install Keepalived settings
+          ansible.builtin.template:
+            src: keepalived.conf.j2
+            dest: /etc/keepalived/keepalived.conf
+            mode: '0600'
+            validate: /usr/sbin/keepalived -t -f %s
+          register: keepalived_config
+        - name: Enable IP failover
+          ansible.builtin.systemd_service:
+            name: keepalived
+            state: "{{ 'restarted' if keepalived_config.changed else 'started' }}"
+            enabled: true

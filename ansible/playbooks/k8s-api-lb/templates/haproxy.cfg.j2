@@ -1,0 +1,23 @@
+global
+  log /dev/log local0
+  stats socket /run/haproxy/admin.sock mode 660 level operator
+defaults
+  mode tcp
+  log global
+  timeout connect 3s
+  timeout client 1h
+  timeout server 1h
+  timeout check 2s
+frontend kubernetes_api
+  bind 0.0.0.0:6443
+  tcp-request connection reject unless { src 10.42.0.0/24 }
+  default_backend kube_control_plane
+backend kube_control_plane
+  balance roundrobin
+  option httpchk
+  http-check send meth GET uri /readyz ver HTTP/1.1 hdr Host kubernetes
+  http-check expect status 200
+  default-server check inter 1s fall 2 rise 2 check-ssl check-sni kubernetes verify required verifyhost kubernetes ca-file /etc/haproxy/k8s-api/ca.crt crt /etc/haproxy/k8s-api/probe.pem
+  server cp01 10.42.0.240:6443
+  server cp02 10.42.0.241:6443
+  server cp03 10.42.0.242:6443
