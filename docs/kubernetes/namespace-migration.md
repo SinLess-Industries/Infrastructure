@@ -44,7 +44,7 @@ Do not remove a legacy Namespace manifest while a child Kustomization still
 imports it. NATS and the PostgreSQL pilot specifically still depend on their
 existing namespace manifests.
 
-Start with OpenCost into monitoring: validate scrape and billing endpoints
-alongside the old instance, switch its private route, then retire the old
-instance. Keep the old namespace until its release and resources are gone.
-Do not bundle that cutover with a data migration or a cluster networking change.
+OpenCost now runs in monitoring, with its own bounded, ephemeral Prometheus.
+The existing private URL points to the replacement. Verify that no workloads,
+claims, or route references remain before deleting each legacy namespace.
+Keep stateful and cluster-networking cutovers separate.
