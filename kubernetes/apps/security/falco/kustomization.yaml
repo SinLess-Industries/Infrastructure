@@ -4,4 +4,3 @@ resources:
 
 - ../../flux-system/repositories/falco--falco
 - release.yaml
-- dashboard-grant.yaml

@@ -22,7 +22,6 @@ spec:
   rules:
   - backendRefs:
     - name: falco-falcosidekick-ui
-      namespace: security
       port: 2802
 ---
 apiVersion: gateway.networking.k8s.io/v1
