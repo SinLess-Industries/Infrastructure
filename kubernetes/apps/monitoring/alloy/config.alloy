@@ -128,7 +128,7 @@ prometheus.remote_write "grafana_cloud" {
 discovery.kubernetes "longhorn_managers" {
   role = "pod"
   namespaces {
-    names = ["longhorn-system"]
+    names = ["data"]
   }
   selectors {
     role = "pod"
