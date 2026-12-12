@@ -48,3 +48,21 @@ OpenCost now runs in monitoring, with its own bounded, ephemeral Prometheus.
 The existing private URL points to the replacement. Verify that no workloads,
 claims, or route references remain before deleting each legacy namespace.
 Keep stateful and cluster-networking cutovers separate.
+
+## Flux pruning
+
+Active production Kustomizations prune objects previously in their own inventories
+when those objects are removed from Git. This is not a sweep of all cluster
+resources. Unmanaged objects and suspended reconcilers are not candidates.
+The root sync is configured to orphan resources if the sync itself is deleted.
+The active Kustomizations apply prune protection to namespaces, CRDs, and
+directly managed PVs/PVCs. Stateful Helm releases and database Cluster resources
+also remain protected during migration.
+
+Use separate Git revisions for each retirement. Verify the replacement, move
+clients and routes, then remove the old release and wait for Helm uninstall.
+Only after inventory and a live discovery check confirm the old namespace has
+no remaining workloads, storage, or consumers, remove its prune protection in
+an applied revision and then remove the namespace in the next revision.
+For a namespace not owned by Flux, first adopt it with a dedicated
+Kustomization rather than giving the root an unbounded delete job.

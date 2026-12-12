@@ -15,7 +15,7 @@ spec:
   interval: 10m
   retryInterval: 30s
   path: ./kubernetes/apps/networking/metallb
-  prune: false
+  prune: true
   sourceRef:
     kind: OCIRepository
     name: flux-system
@@ -27,3 +27,40 @@ spec:
     kind: HelmRelease
     name: metallb
     namespace: metallb-system
+  patches:
+  - target:
+      kind: Namespace
+    patch: |
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: CustomResourceDefinition
+    patch: |
+      apiVersion: v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: PersistentVolume
+    patch: |
+      apiVersion: v1
+      kind: PersistentVolume
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
