@@ -6,6 +6,9 @@ metadata:
     metadata.sinlessindustries.com/cluster: k8s-prod
     metadata.sinlessindustries.com/environment: production
     metadata.sinlessindustries.com/owner: sinless-industries
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
   annotations:
     metadata.sinlessindustries.com/description: stateful applications and backups
     metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/data

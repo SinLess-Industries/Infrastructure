@@ -5,3 +5,5 @@ resources:
 - nats.yaml
 - postgresql-pilot.yaml
 - qdrant.yaml
+- longhorn.yaml
+- velero.yaml

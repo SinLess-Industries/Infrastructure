@@ -2,7 +2,7 @@ apiVersion: velero.io/v1
 kind: BackupStorageLocation
 metadata:
   name: cloudflare-r2
-  namespace: velero
+  namespace: data
 spec:
   config:
     checksumAlgorithm: ''
@@ -17,3 +17,4 @@ spec:
     prefix: k8s-prod
   provider: aws
   validationFrequency: 15s
+  accessMode: ReadOnly
