@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: longhorn-allow-alloy-metrics
-  namespace: longhorn-system
+  namespace: data
   labels:
     app.kubernetes.io/part-of: observability
   annotations:
