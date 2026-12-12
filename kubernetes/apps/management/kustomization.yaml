@@ -2,19 +2,3 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
-  - homepage
-  - netbox
-  - netbox-dependencies
-  - private-docs
-  - public-docs
-patches:
-  - target:
-      kind: Namespace
-      name: ^management$
-    patch: |-
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: management
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled

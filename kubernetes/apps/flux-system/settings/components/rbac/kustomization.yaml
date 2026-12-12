@@ -1,8 +1,0 @@
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - clusterrole-crd-controller-flux-system.yaml
-  - clusterrole-flux-edit-flux-system.yaml
-  - clusterrole-flux-view-flux-system.yaml
-  - clusterrolebinding-cluster-reconciler-flux-system.yaml
-  - clusterrolebinding-crd-controller-flux-system.yaml

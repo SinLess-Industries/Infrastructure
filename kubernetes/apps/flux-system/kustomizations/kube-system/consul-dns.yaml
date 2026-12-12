@@ -1,0 +1,60 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: consul-dns
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/part-of: gitops
+    app.kubernetes.io/managed-by: Flux
+    metadata.sinlessindustries.com/cluster: k8s-prod
+    metadata.sinlessindustries.com/environment: production
+    metadata.sinlessindustries.com/owner: sinless-industries
+  annotations:
+    metadata.sinlessindustries.com/description: Forward the Consul zone without changing the default DNS path
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./kubernetes/apps/kube-system/consul-dns
+  prune: true
+  sourceRef:
+    kind: OCIRepository
+    name: flux-system
+  timeout: 3m
+  force: false
+  patches:
+  - target:
+      kind: Namespace
+    patch: |
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: CustomResourceDefinition
+    patch: |
+      apiVersion: v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: PersistentVolume
+    patch: |
+      apiVersion: v1
+      kind: PersistentVolume
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: prune-protection
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
