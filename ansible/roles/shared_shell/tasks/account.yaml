@@ -1,0 +1,75 @@
+---
+- name: Inspect account Zsh configuration without following symlinks
+  ansible.builtin.stat:
+    path: "{{ shell_home }}/.zshrc"
+    follow: false
+  register: shell_rc
+
+- name: Avoid overwriting externally managed or redirected shell profiles
+  ansible.builtin.assert:
+    that:
+      - not shell_rc.stat.exists or (shell_rc.stat.isreg and not shell_rc.stat.islnk and shell_rc.stat.uid == shell_attrs[1] | int)
+
+- name: Keep the existing startup file and add a managed interactive block
+  ansible.builtin.blockinfile:
+    path: "{{ shell_home }}/.zshrc"
+    create: true
+    owner: "{{ shell_name }}"
+    group: "{{ shell_attrs[2] }}"
+    mode: "{{ shell_rc.stat.mode | default('0600') }}"
+    marker: "# {mark} ANSIBLE SINLESS SHELL"
+    backup: true
+    block: "{{ lookup('ansible.builtin.template', shared_shell_templates ~ '/portable-user-hook.zsh.j2') }}"
+    validate: /usr/bin/zsh -n %s
+
+- name: Verify interactive shell startup as this user
+  ansible.builtin.command:
+    argv:
+      - /bin/sh
+      - -c
+      - 'exec "$@" </dev/null'
+      - sh
+      - /usr/sbin/runuser
+      - -u
+      - "{{ shell_name }}"
+      - --
+      - /usr/bin/env
+      - "HOME={{ shell_home }}"
+      - "ZDOTDIR={{ shell_home }}"
+      - TERM=xterm-256color
+      - /usr/bin/timeout
+      - 45s
+      - /usr/bin/zsh
+      - -ic
+      - '[[ "$EDITOR" == nano && "$VISUAL" == nano && "$STARSHIP_CONFIG" == /etc/sinless-shell/starship.toml && "$HISTSIZE" == 20000 && -n "${_SINLESS_SHARED_SHELL_LOADED:-}" ]] && print -r -- SINLESS_SHELL_OK'
+  register: shared_shell_smoke
+  changed_when: false
+  failed_when: shared_shell_smoke.rc != 0 or 'SINLESS_SHELL_OK' not in shared_shell_smoke.stdout_lines or shared_shell_smoke.stderr | trim | length > 0
+
+- name: Verify non-interactive shells remain quiet for automation
+  ansible.builtin.command:
+    argv:
+      - /bin/sh
+      - -c
+      - 'exec "$@" </dev/null'
+      - sh
+      - /usr/sbin/runuser
+      - -u
+      - "{{ shell_name }}"
+      - --
+      - /usr/bin/env
+      - "HOME={{ shell_home }}"
+      - "ZDOTDIR={{ shell_home }}"
+      - /usr/bin/zsh
+      - -c
+      - 'print -r -- NONINTERACTIVE_OK'
+  register: shared_shell_quiet
+  changed_when: false
+  failed_when: shared_shell_quiet.rc != 0 or shared_shell_quiet.stdout != 'NONINTERACTIVE_OK' or shared_shell_quiet.stderr | trim | length > 0
+
+- name: Change only the existing approved login account after validation
+  ansible.builtin.user:
+    name: "{{ shell_name }}"
+    shell: /usr/bin/zsh
+    create_home: false
+  when: shared_shell_change_login | bool

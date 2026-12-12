@@ -1,0 +1,28 @@
+CLOUDFLARE_API_TOKEN: ENC[AES256_GCM,data:gWDbL81dzrMHDpIBaKbQACTL8kbzt50DM7pRs4OIrwOXjQXttSVGOzlP1NQSfMVs2xlfXTo=,iv:M/kW7kV/Ou7CLQBsby+bzzK29HAD31V25uZqXcXRQCQ=,tag:obV3j7aIr4ZdSoPs/YYRXw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAwcldjZGJ4LzVsaW9VaVpE
+            a3FVcWNGMXdkYmhhbHAwUXUwdG52QklTR1VVCkxpbkhQMkxNMGl5YmloOC9ubnQw
+            TEt6eXcrNUExWXVrKzhEMXZIYndoT1EKLS0tIC9ma292cHR0bzVrNU5VN1pPVi9h
+            eWttSXA3eS9VaWovK2dWN0lsRWxScjgKbGrdbqv+MRYMb+t+Yx8tu7LHtctejpZi
+            u/yBq1ZxtD102fyUXSPQinNbVhBQglXf8W5Bu9/EPej4YnEVSu2ZEA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
+    lastmodified: "2026-12-12T08:20:41Z"
+    mac: ENC[AES256_GCM,data:lT19B1P26x4fTYGF3NcPGBrWRRnP8QwoI6yKuc33m90ezFcP4c2pgMKdFrwWBnxNmQ/GI1ynTOZZ8K5JJ+PhhJDupb0JN12INx7j9Z4RjeofVIy87yIMimktTSl89ttDSZ+CKE/OCLbBqJwyTzJCQ6cScMOW5p6UqX5dfyB53hE=,iv:3P+GoZDQve4+U0H8SIoaaE6x9DO4ifrg7EsNrSWw85A=,tag:tbuNAb3ra9HtDWC9PNfdtA==,type:str]
+    pgp:
+        - created_at: "2026-12-12T08:20:41Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hF4DlT3dGDdHGA8SAQdAvCjrFu2VsZ2dehlfOHS3+SQG/pdyz+yUjyxncHhiAxIw
+            tbabH+2TjzkdU/DDEMFcu47gTmDIDQVGMkY5UfXtCL5evT69FjfucusYFBrDHOdx
+            0lEBf8mFUf21hdmaxxx47JLmy0Mwceqmjqn7WeJdJsPqA0JaMgGxBMBLhjRmA+Ib
+            m6R6uU7rIQH1CYCshggLKON8upQx0VGoGnRAG2sMCU68E3E=
+            =WZp9
+            -----END PGP MESSAGE-----
+          fp: BC3D81453A31326701E14F9CD479A2A85414CE28
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

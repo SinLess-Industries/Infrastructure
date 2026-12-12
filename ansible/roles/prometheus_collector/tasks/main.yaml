@@ -2,7 +2,7 @@
 - name: Validate requested action and rollout scope
   ansible.builtin.assert:
     that:
-      - prometheus_action in ['audit', 'stage', 'activate']
+      - prometheus_action in ['audit', 'stage', 'activate', 'dns_drift']
       - prometheus_action == 'audit' or (ansible_play_hosts_all | length == 1 and ansible_limit | default('') == inventory_hostname)
       - prometheus_action != 'activate' or prometheus_replica_role != 'replica' or prometheus_confirm_replica_restart | bool
     fail_msg: >-
@@ -11,7 +11,7 @@
 
 - name: Read current Prometheus service status
   ansible.builtin.command:
-    argv: [systemctl, show, "{{ prometheus_service }}", --property=LoadState,ActiveState,SubState]
+    argv: [systemctl, show, "--property=LoadState,ActiveState,SubState", "{{ prometheus_service }}"]
   register: prometheus_service_status
   changed_when: false
   failed_when: prometheus_service_status.rc != 0 and 'LoadState=not-found' not in prometheus_service_status.stdout
@@ -25,7 +25,7 @@
       service: "{{ prometheus_service_status.stdout_lines }}"
 
 - name: Stage or activate Prometheus
-  when: prometheus_action != 'audit'
+  when: prometheus_action in ['stage', 'activate']
   become: true
   block:
     - name: Require real staging for validation
@@ -146,6 +146,32 @@
       no_log: true
       diff: false
 
+    - name: Check whether this replica already has DNS drift monitoring
+      ansible.builtin.stat:
+        path: /usr/local/lib/cloudflare-dns-drift/configure.py
+      register: prometheus_drift_helper
+      when: prometheus_vm_id | int == 254
+
+    - name: Preserve the local DNS scrape on future replica deployments
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - /usr/local/lib/cloudflare-dns-drift/configure.py
+          - "{{ prometheus_stage_root }}/prometheus.yml"
+          - "{{ prometheus_promtool }}"
+      when: prometheus_vm_id | int == 254 and prometheus_drift_helper.stat.exists
+      register: prometheus_drift_staged
+      changed_when: prometheus_drift_staged.stdout == 'changed'
+      no_log: true
+
     - name: Activate only after explicit approval
       ansible.builtin.include_tasks: activate.yaml
       when: prometheus_action == 'activate'
+
+
+- name: Deploy the DNS drift integration on the designated replica
+  ansible.builtin.include_tasks:
+    file: dns-drift.yaml
+    apply:
+      become: true
+  when: prometheus_action == 'dns_drift'

@@ -1,0 +1,29 @@
+---
+all:
+  children:
+    shell_targets:
+      vars:
+        shared_shell_change_login: true
+      children:
+        shell_debian_vms:
+          vars:
+            ansible_user: debian
+            shared_shell_accounts: [debian]
+          hosts:
+            ha-secrets-01: { ansible_host: 10.42.0.248 }
+            ha-secrets-02: { ansible_host: 10.42.0.249 }
+            ha-secrets-03: { ansible_host: 10.42.0.250 }
+            prometheus-01: { ansible_host: 10.42.0.251 }
+            prometheus-02: { ansible_host: 10.42.0.252 }
+            lan-dns-01: { ansible_host: 10.42.0.253, ansible_user: dnsadmin, shared_shell_accounts: [dnsadmin] }
+            lan-dns-02: { ansible_host: 10.42.0.254, ansible_user: dnsadmin, shared_shell_accounts: [dnsadmin] }
+        shell_proxmox:
+          vars:
+            ansible_user: root
+            shared_shell_accounts: [root]
+            shared_shell_allow_root_login_change: true
+          hosts:
+            pve-01: { ansible_host: 10.42.0.63 }
+            pve-02: { ansible_host: 10.42.0.15 }
+            pve-03: { ansible_host: 10.42.0.65 }
+            pve-04: { ansible_host: 10.42.0.49 }

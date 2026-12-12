@@ -1,0 +1,141 @@
+---
+- name: Require an explicitly selected supported host and account
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.os_family == 'Debian'
+      - ansible_facts.architecture in shared_shell_starship_archives
+      - ansible_limit | default('') | length > 0
+      - shared_shell_accounts | length > 0
+      - not (shared_shell_change_login | bool and 'root' in shared_shell_accounts) or shared_shell_allow_root_login_change | bool
+    fail_msg: Select a Debian-family target with --limit and declare its existing accounts.
+
+- name: Read target accounts before installing anything
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ item }}"
+  loop: "{{ shared_shell_accounts }}"
+  register: shared_shell_passwd
+
+- name: Reject unexpected home paths and non-login service accounts
+  ansible.builtin.assert:
+    that:
+      - item.ansible_facts.getent_passwd[item.item][4] == ('/root' if item.item == 'root' else '/home/' ~ item.item)
+      - item.ansible_facts.getent_passwd[item.item][5] is not search('(?:nologin|false)$')
+  loop: "{{ shared_shell_passwd.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Simulate shell package installation
+  ansible.builtin.command:
+    argv:
+      - apt-get
+      - --simulate
+      - --no-remove
+      - --no-install-recommends
+      - install
+      - zsh
+      - nano
+      - zsh-autosuggestions
+      - zsh-syntax-highlighting
+  environment:
+    LC_ALL: C
+  register: shared_shell_apt_simulation
+  changed_when: false
+  check_mode: false
+  failed_when: >-
+    shared_shell_apt_simulation.rc != 0 or
+    not (shared_shell_apt_simulation.stdout is search('(?m)^0 upgraded, [0-9]+ newly installed, 0 to remove'))
+
+- name: Install shell packages without upgrading the host or restarting services
+  ansible.builtin.apt:
+    name: [zsh, nano, zsh-autosuggestions, zsh-syntax-highlighting]
+    state: present
+    install_recommends: false
+    fail_on_autoremove: true
+    policy_rc_d: 101
+    lock_timeout: 60
+
+- name: Configure and verify the shell after packages are installed
+  when: not ansible_check_mode
+  block:
+    - name: Create root-owned shared shell paths
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - /etc/sinless-shell
+        - /usr/local/lib/sinless-shell
+        - /var/cache/sinless-shell
+
+    - name: Fetch pinned Starship release and verify SHA-256
+      ansible.builtin.get_url:
+        url: "https://github.com/starship/starship/releases/download/v{{ shared_shell_starship_version }}/starship-{{ ansible_facts.architecture }}-unknown-linux-musl.tar.gz"
+        checksum: "sha256:{{ shared_shell_starship_archives[ansible_facts.architecture] }}"
+        dest: "/var/cache/sinless-shell/starship-{{ shared_shell_starship_version }}-{{ ansible_facts.architecture }}.tar.gz"
+        mode: "0644"
+        timeout: 30
+
+    - name: Extract only the verified Starship executable into its versioned directory
+      ansible.builtin.file:
+        path: "/usr/local/lib/sinless-shell/{{ shared_shell_starship_version }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Unpack the Starship executable
+      ansible.builtin.unarchive:
+        src: "/var/cache/sinless-shell/starship-{{ shared_shell_starship_version }}-{{ ansible_facts.architecture }}.tar.gz"
+        dest: "/usr/local/lib/sinless-shell/{{ shared_shell_starship_version }}"
+        remote_src: true
+        include: [starship]
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Select the verified Starship version
+      ansible.builtin.file:
+        src: "/usr/local/lib/sinless-shell/{{ shared_shell_starship_version }}/starship"
+        dest: /usr/local/lib/sinless-shell/starship
+        state: link
+        owner: root
+        group: root
+
+    - name: Install versioned Zsh and Starship configuration
+      ansible.builtin.template:
+        src: "{{ shared_shell_templates }}/{{ item.src }}"
+        dest: "/etc/sinless-shell/{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "0644"
+        validate: "{{ item.validate | default(omit) }}"
+        backup: true
+      loop:
+        - { src: portable.zshrc.j2, dest: zshrc, validate: "/usr/bin/zsh -n %s" }
+        - { src: portable-aliases.zsh.j2, dest: aliases.zsh, validate: "/usr/bin/zsh -n %s" }
+        - { src: starship.toml.j2, dest: starship.toml }
+
+    - name: Render the shared Starship prompt and reject configuration warnings
+      ansible.builtin.command:
+        argv: [/usr/bin/timeout, 10s, /usr/local/lib/sinless-shell/starship, prompt]
+        chdir: /etc/sinless-shell
+      environment:
+        STARSHIP_CONFIG: /etc/sinless-shell/starship.toml
+        TERM: xterm-256color
+      register: shared_shell_prompt
+      changed_when: false
+      failed_when: shared_shell_prompt.rc != 0 or shared_shell_prompt.stderr | trim | length > 0 or shared_shell_prompt.stdout | trim | length == 0
+
+    - name: Set up and test each existing account
+      ansible.builtin.include_tasks: account.yaml
+      loop: "{{ shared_shell_passwd.results }}"
+      loop_control:
+        loop_var: shell_account
+        label: "{{ shell_account.item }}"
+      vars:
+        shell_name: "{{ shell_account.item }}"
+        shell_attrs: "{{ shell_account.ansible_facts.getent_passwd[shell_account.item] }}"
+        shell_home: "{{ shell_attrs[4] }}"

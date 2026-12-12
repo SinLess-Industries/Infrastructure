@@ -1,0 +1,17 @@
+[Unit]
+Description=Compare Cloudflare DNS with Infrastructure Git
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=cloudflare-dns-drift
+Group=cloudflare-dns-drift
+StateDirectory=cloudflare-dns-drift
+StateDirectoryMode=0750
+ExecStart=/usr/bin/python3 /usr/local/lib/cloudflare-dns-drift/check.py check
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+TimeoutStartSec=5min

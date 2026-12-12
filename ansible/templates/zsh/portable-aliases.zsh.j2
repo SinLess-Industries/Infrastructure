@@ -1,0 +1,10 @@
+# Portable, interactive shortcuts; no deployment or destructive commands on startup.
+alias e=nano v=nano ll='ls -lh' la='ls -lah' ..='cd ..' ...='cd ../..'
+alias g=git gs='git status --short --branch'
+alias gl='git log --oneline --graph --decorate'
+alias gd='git diff' dfh='df -h'
+alias j='journalctl -xe' services='systemctl --type=service --state=running'
+if (( $+commands[kubectl] )); then alias k=kubectl; fi
+if (( $+commands[helm] )); then alias h=helm; fi
+if (( $+commands[terraform] )); then alias tf=terraform; fi
+if (( $+commands[docker] )); then alias d=docker; fi

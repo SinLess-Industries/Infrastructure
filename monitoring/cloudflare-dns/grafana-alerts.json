@@ -1,0 +1,198 @@
+[
+  {
+    "folderUID": "sinless-homelab",
+    "ruleGroup": "Cloudflare DNS drift",
+    "orgID": 1,
+    "condition": "B",
+    "for": "3m",
+    "noDataState": "OK",
+    "execErrState": "Error",
+    "isPaused": false,
+    "labels": {
+      "component": "cloudflare-dns",
+      "environment": "homelab",
+      "site": "homelab",
+      "severity": "warning"
+    },
+    "notification_settings": {
+      "receiver": "Discord-Homelab",
+      "group_by": [
+        "grafana_folder",
+        "alertname",
+        "zone"
+      ],
+      "group_wait": "30s",
+      "group_interval": "10m",
+      "repeat_interval": "30d"
+    },
+    "uid": "homelab-dns-drift-record",
+    "title": "Cloudflare DNS differs from Git",
+    "annotations": {
+      "summary": "Cloudflare DNS differs from Git",
+      "description": "{{ $labels.zone }}: {{ $labels.record_type }} {{ $labels.record }} is {{ $labels.drift_kind }}. Compare Cloudflare and Infrastructure main before applying any DNS change."
+    },
+    "data": [
+      {
+        "refId": "A",
+        "queryType": "",
+        "relativeTimeRange": {
+          "from": 600,
+          "to": 0
+        },
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "editorMode": "code",
+          "expr": "max by (zone, record, record_type, drift_kind, fingerprint) (homelab_dns_drift_record{job=\"cloudflare-dns-drift\"})",
+          "instant": true,
+          "range": false,
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "A"
+        }
+      },
+      {
+        "refId": "B",
+        "queryType": "",
+        "relativeTimeRange": {
+          "from": 0,
+          "to": 0
+        },
+        "datasourceUid": "__expr__",
+        "model": {
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "refId": "B",
+          "expression": "A",
+          "type": "threshold",
+          "conditions": [
+            {
+              "type": "query",
+              "evaluator": {
+                "type": "gt",
+                "params": [
+                  0.5
+                ]
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "B"
+                ]
+              },
+              "reducer": {
+                "type": "last",
+                "params": []
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "folderUID": "sinless-homelab",
+    "ruleGroup": "Cloudflare DNS drift",
+    "orgID": 1,
+    "condition": "B",
+    "for": "3m",
+    "noDataState": "OK",
+    "execErrState": "Error",
+    "isPaused": false,
+    "labels": {
+      "component": "cloudflare-dns",
+      "environment": "homelab",
+      "site": "homelab",
+      "severity": "warning"
+    },
+    "notification_settings": {
+      "receiver": "Discord-Homelab",
+      "group_by": [
+        "grafana_folder",
+        "alertname",
+        "zone"
+      ],
+      "group_wait": "30s",
+      "group_interval": "10m",
+      "repeat_interval": "30d"
+    },
+    "uid": "homelab-dns-drift-health",
+    "title": "Cloudflare DNS drift check is unhealthy",
+    "annotations": {
+      "summary": "Cloudflare DNS drift check is unhealthy",
+      "description": "The daily DNS comparison failed, has no successful result in 26 hours, or stopped reporting. Check the cloudflare-dns-drift timer and Prometheus on VM 254."
+    },
+    "data": [
+      {
+        "refId": "A",
+        "queryType": "",
+        "relativeTimeRange": {
+          "from": 600,
+          "to": 0
+        },
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "editorMode": "code",
+          "expr": "((max by (zone) (homelab_dns_drift_check_ok{job=\"cloudflare-dns-drift\"}) == 0) + 1) or (time() - max by (zone) (homelab_dns_drift_last_success_seconds{job=\"cloudflare-dns-drift\"}) > bool 93600) or on() absent_over_time(homelab_dns_drift_check_ok{job=\"cloudflare-dns-drift\"}[10m])",
+          "instant": true,
+          "range": false,
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "A"
+        }
+      },
+      {
+        "refId": "B",
+        "queryType": "",
+        "relativeTimeRange": {
+          "from": 0,
+          "to": 0
+        },
+        "datasourceUid": "__expr__",
+        "model": {
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "refId": "B",
+          "expression": "A",
+          "type": "threshold",
+          "conditions": [
+            {
+              "type": "query",
+              "evaluator": {
+                "type": "gt",
+                "params": [
+                  0.5
+                ]
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "B"
+                ]
+              },
+              "reducer": {
+                "type": "last",
+                "params": []
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

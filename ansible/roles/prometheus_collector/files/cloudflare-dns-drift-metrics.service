@@ -1,0 +1,16 @@
+[Unit]
+Description=Serve DNS drift metrics to the local Prometheus collector
+
+[Service]
+Type=simple
+User=cloudflare-dns-drift
+Group=cloudflare-dns-drift
+ExecStart=/usr/bin/python3 /usr/local/lib/cloudflare-dns-drift/check.py serve
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

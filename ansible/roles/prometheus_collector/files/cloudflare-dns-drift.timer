@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Cloudflare DNS drift check
+
+[Timer]
+OnCalendar=*-*-* 09:15:00 UTC
+RandomizedDelaySec=5m
+Persistent=true
+Unit=cloudflare-dns-drift.service
+
+[Install]
+WantedBy=timers.target

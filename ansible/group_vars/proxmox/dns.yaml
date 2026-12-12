@@ -1,9 +1,0 @@
----
-# Preserve current resolvers. Public fallbacks cannot resolve private records.
-proxmox_cluster_dns_enabled: false
-proxmox_cluster_dns_servers: []
-proxmox_cluster_dns_fallback_servers: []
-proxmox_cluster_dns_search_domain: local.sinlessindustries.com
-proxmox_cluster_dns_resolver_max_servers: 3
-proxmox_cluster_dns_query_timeout: 5
-proxmox_cluster_dns_verify_attempts: 3

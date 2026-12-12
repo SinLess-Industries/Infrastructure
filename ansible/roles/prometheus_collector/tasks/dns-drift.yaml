@@ -1,0 +1,112 @@
+---
+- name: Verify target VM before configuring the DNS checker
+  ansible.builtin.slurp:
+    src: /sys/class/dmi/id/product_uuid
+  register: drift_dmi
+
+- name: Require VM 254 specifically
+  ansible.builtin.assert:
+    that:
+      - prometheus_vm_id | int == 254
+      - (drift_dmi.content | b64decode | trim | lower) == (prometheus_vm_uuid | lower)
+
+- name: Decrypt the DNS-only token on the controller
+  ansible.builtin.command:
+    argv:
+      - sops
+      - decrypt
+      - "{{ playbook_dir }}/../../terraform/environments/cloudflare-dns/drift-read.sops.yaml"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  register: drift_token
+  no_log: true
+
+- name: Create DNS drift service account
+  ansible.builtin.user:
+    name: cloudflare-dns-drift
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Create DNS checker config and code directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/cloudflare-dns-drift, group: cloudflare-dns-drift, mode: "0750" }
+    - { path: /usr/local/lib/cloudflare-dns-drift, group: root, mode: "0755" }
+
+- name: Install read-only Cloudflare credential
+  ansible.builtin.copy:
+    content: "{{ (drift_token.stdout | from_yaml).CLOUDFLARE_API_TOKEN }}"
+    dest: /etc/cloudflare-dns-drift/token
+    owner: root
+    group: cloudflare-dns-drift
+    mode: "0640"
+  no_log: true
+  diff: false
+
+- name: Install DNS drift checker
+  ansible.builtin.copy:
+    src: cloudflare-dns-drift.py
+    dest: /usr/local/lib/cloudflare-dns-drift/check.py
+    mode: "0644"
+    owner: root
+    group: root
+    validate: /usr/bin/python3 -m py_compile %s
+  register: drift_code
+
+- name: Install config overlay helper
+  ansible.builtin.copy:
+    src: cloudflare-dns-prometheus.py
+    dest: /usr/local/lib/cloudflare-dns-drift/configure.py
+    mode: "0644"
+    owner: root
+    group: root
+
+- name: Install DNS drift systemd units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+    owner: root
+    group: root
+  loop:
+    - cloudflare-dns-drift.service
+    - cloudflare-dns-drift.timer
+    - cloudflare-dns-drift-metrics.service
+  register: drift_units
+
+- name: Check all four live zones before wiring the scrape
+  ansible.builtin.systemd_service:
+    name: cloudflare-dns-drift.service
+    daemon_reload: "{{ drift_units is changed }}"
+    state: started
+
+- name: Enable daily DNS check
+  ansible.builtin.systemd_service:
+    name: cloudflare-dns-drift.timer
+    enabled: true
+    state: "{{ 'restarted' if drift_units is changed else 'started' }}"
+
+- name: Enable loopback-only metrics endpoint
+  ansible.builtin.systemd_service:
+    name: cloudflare-dns-drift-metrics.service
+    enabled: true
+    state: "{{ 'restarted' if (drift_units is changed or drift_code is changed) else 'started' }}"
+
+- name: Validate and hot-reload the extra Prometheus scrape configuration
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /usr/local/lib/cloudflare-dns-drift/configure.py
+      - "{{ prometheus_config_path }}"
+      - "{{ prometheus_promtool }}"
+      - --reload
+  register: drift_overlay
+  changed_when: drift_overlay.stdout == 'changed'
+  no_log: true

@@ -1,0 +1,49 @@
+# Managed by Ansible. Only load in interactive Zsh.
+[[ -o interactive ]] || return 0
+[[ -z ${_SINLESS_SHARED_SHELL_LOADED-} ]] || return 0
+typeset -g _SINLESS_SHARED_SHELL_LOADED=1
+
+export EDITOR=nano VISUAL=nano
+export PAGER="${PAGER:-less}" LESS="${LESS:--RFM}"
+typeset -gU path
+path=("$HOME/.local/bin" "$HOME/bin" $path)
+export PATH
+
+typeset -g HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
+mkdir -p -m 700 -- "${HISTFILE:h}" 2>/dev/null
+HISTSIZE=20000
+SAVEHIST=20000
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+setopt INTERACTIVE_COMMENTS MAGIC_EQUAL_SUBST NO_BEEP NO_NOMATCH
+setopt NUMERIC_GLOB_SORT PROMPT_SUBST
+setopt EXTENDED_HISTORY HIST_EXPIRE_DUPS_FIRST HIST_FIND_NO_DUPS
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS SHARE_HISTORY
+WORDCHARS="${WORDCHARS//\\/}"
+PROMPT_EOL_MARK=""
+bindkey -e
+bindkey ' ' magic-space
+bindkey '^U' backward-kill-line
+bindkey '^K' kill-line
+bindkey '^A' beginning-of-line
+bindkey '^E' end-of-line
+bindkey '^[[3~' delete-char
+bindkey '^[[1;5C' forward-word
+bindkey '^[[1;5D' backward-word
+bindkey '^[[5~' beginning-of-buffer-or-history
+bindkey '^[[6~' end-of-buffer-or-history
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+if (( ! $+functions[compdef] )); then
+  autoload -Uz compinit
+  compinit -D
+fi
+
+source /etc/sinless-shell/aliases.zsh
+export STARSHIP_CONFIG=/etc/sinless-shell/starship.toml
+eval "$(/usr/local/lib/sinless-shell/starship init zsh)"
+if [[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+  source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
+if [[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi
