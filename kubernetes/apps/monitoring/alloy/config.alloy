@@ -165,3 +165,49 @@ prometheus.relabel "longhorn_inventory" {
     action = "keep"
   }
 }
+
+// Flux controllers expose Prometheus metrics on the named http-prom pod port.
+discovery.kubernetes "flux_controllers" {
+  role = "pod"
+  namespaces {
+    names = ["flux-system"]
+  }
+  selectors {
+    role = "pod"
+    label = "app in (source-controller,kustomize-controller,helm-controller,notification-controller)"
+  }
+}
+
+discovery.relabel "flux_controllers" {
+  targets = discovery.kubernetes.flux_controllers.targets
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_port_name"]
+    regex = "http-prom"
+    action = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_phase"]
+    regex = "Running"
+    action = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app"]
+    target_label = "controller"
+  }
+}
+
+prometheus.scrape "flux_controllers" {
+  targets = discovery.relabel.flux_controllers.output
+  job_name = "flux-controllers"
+  scrape_interval = "60s"
+  forward_to = [prometheus.relabel.flux_controllers.receiver]
+}
+
+prometheus.relabel "flux_controllers" {
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+  rule {
+    source_labels = ["__name__"]
+    regex = "up|scrape_duration_seconds|gotk_.*|controller_runtime_reconcile_total|controller_runtime_reconcile_errors_total|workqueue_depth|process_resident_memory_bytes"
+    action = "keep"
+  }
+}
