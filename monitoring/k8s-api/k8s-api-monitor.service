@@ -1,0 +1,17 @@
+[Unit]
+Description=Off-cluster Kubernetes API readiness probe
+After=network-online.target
+
+[Service]
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /usr/local/libexec/k8s-api-monitor.py
+User=nobody
+Group=nogroup
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
