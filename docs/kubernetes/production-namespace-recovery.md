@@ -36,3 +36,28 @@ not delete, recycle, or re-import legacy replica directories automatically.
 Before each rollout, verify the target namespace, Helm source, referenced
 Secrets, network rules and bound claim. Check the service at the client-facing
 endpoint rather than relying only on Deployment readiness.
+
+## Follow-up recovery
+
+- NetBox in `management` uses its restored PostgreSQL and media claims, with
+  a private Valkey instance. An authenticated request using the existing
+  account reached the device inventory. The original app signing key and API
+  token pepper were not backed up; the new encrypted values invalidate old
+  sessions and pepper-dependent API tokens. Reissue integrations' API tokens
+  if necessary. The database role passwords were rotated to the new managed
+  SOPS values; the NetBox login password was preserved.
+- The PostgreSQL pilot mounts the recovered `data/data-postgresql-pilot-postgresql-0`
+  PVC with the preserved account secrets. The KubeBlocks add-on's component
+  config moved to `data`; the controller regenerated the immutable hashes
+  for the six version-pinned add-on definitions after one targeted reset.
+- KEDA, Kubescape, Metrics Server, Kiali, External Secrets, Consul catalog refresh,
+  Vault Kubernetes issuer refresh, and the public certificate issuer are again
+  reconciled by Flux. The Vault pilot issues a token for the dedicated reader
+  in `default`; the issuer in `security` does not grant access to Secrets.
+- Longhorn, NetBox, Kiali and Falco have LAN-only TLS routes again. The Longhorn
+  proxy requires a login, and the Falco sensor uses the already privileged
+  `networking` namespace rather than weakening `security`.
+- Renovate is managed but intentionally not scheduled. Its read-only GitHub
+  credential is missing; do not substitute a broad token.
+- Production Karmada remains paused. Its recovered etcd claim is retained;
+  see the app's `RECOVERY.md`. The separate staging pilot is unaffected.
