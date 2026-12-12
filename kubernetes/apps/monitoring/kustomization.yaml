@@ -2,6 +2,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
+  - alloy
+  - kiali
+  - kube-state-metrics
+  - opencost
+  - opencost-prometheus
 labels:
   - includeSelectors: false
     includeTemplates: true
@@ -13,3 +18,14 @@ labels:
 commonAnnotations:
   metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/monitoring
   metadata.sinlessindustries.com/description: host cluster monitoring workloads
+patches:
+  - target:
+      kind: Namespace
+      name: ^monitoring$
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: monitoring
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

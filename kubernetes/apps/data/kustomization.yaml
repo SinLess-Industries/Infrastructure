@@ -2,3 +2,20 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
+  - kubeblocks
+  - longhorn
+  - nats
+  - postgresql-pilot
+  - qdrant
+  - velero
+patches:
+  - target:
+      kind: Namespace
+      name: ^data$
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: data
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

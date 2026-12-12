@@ -13,7 +13,7 @@ add another Cilium release to the Flux sync until its ownership is migrated.
 
 - `apps/<group>/<app>/`: workload and release manifests.
 - `apps/flux-system/kustomizations/<group>/`: Flux definitions grouped to match the app folders.
-- `apps/flux-system/repositories/`: OCI and Helm sources. App builds import their corresponding source directories so existing ownership and live source namespaces stay unchanged.
+- `apps/flux-system/repositories/`: One file per Flux source, indexed by the repository Kustomization. Source names and namespaces are preserved.
 - `apps/flux-system/settings/`: Flux controllers and production root sync.
 - `apps/flux-system/secrets/`: SOPS-encrypted cluster-shared settings and bootstrap references. Only validated encrypted Secret manifests from the managed scope are eligible for the public bundle.
 

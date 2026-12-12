@@ -3,6 +3,10 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - renovate
+  - cloudcore
+  - semaphore
+  - karmada
+  - keda
 patches:
   - target:
       kind: Namespace
@@ -17,6 +21,7 @@ patches:
           metadata.sinlessindustries.com/environment: production
           metadata.sinlessindustries.com/owner: sinless-industries
         annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
           gethomepage.dev/enabled: "false"
           metadata.sinlessindustries.com/description: Suspended, read-only Renovate pilot
           metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/automation/renovate

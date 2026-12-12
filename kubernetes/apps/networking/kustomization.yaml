@@ -2,3 +2,27 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
+  - cloudflared
+  - gateway-api
+  - istio-base
+  - istio-system-namespace
+  - istiod
+  - lan-acme
+  - lan-address
+  - lan-admin
+  - lan-gateway-namespace
+  - metallb
+  - metallb-system-namespace
+  - private-gateway
+  - public-namespace
+patches:
+  - target:
+      kind: Namespace
+      name: ^networking$
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: networking
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
