@@ -24,3 +24,15 @@ it. Never stop DNS. Existing clients may use the native VIP as rollback.
 As the kube-apiserver certificates already cover DNS SAN kubernetes,
 clients using the new IP must set TLS server name kubernetes and keep
 the existing cluster CA. Do not disable TLS verification.
+
+## Using the verified endpoint
+
+The NixOS desktop has a separate context, `admin@k8s-prod-ha`:
+
+    kubectl --context admin@k8s-prod-ha get nodes
+
+The original context remains the default and rollback. No Talos, Cilium,
+Flux, or Vault endpoint was migrated. Plan those separately: preserve
+service-account audiences and certificates and verify each client before
+retiring the old endpoint. The live proxy handoff from .253 to .254
+passed all 15 readiness checks and both DNS servers kept answering.

@@ -32,6 +32,7 @@
         group: root
         mode: '0600'
       loop: [ca.crt, probe.pem]
+      register: haproxy_credentials
       no_log: true
     - name: Install HAProxy
       ansible.builtin.template:
@@ -43,7 +44,7 @@
     - name: Start HAProxy
       ansible.builtin.systemd_service:
         name: haproxy
-        state: "{{ 'reloaded' if haproxy_config.changed and api_lb_reload | default(false) else 'started' }}"
+        state: "{{ 'reloaded' if (haproxy_config.changed or haproxy_credentials.changed or api_lb_reload | default(false)) else 'started' }}"
         enabled: true
     - name: Verify local API frontend
       ansible.builtin.wait_for:
