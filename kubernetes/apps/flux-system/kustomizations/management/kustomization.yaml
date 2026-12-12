@@ -5,3 +5,4 @@ resources:
 - netbox.yaml
 - private-docs.yaml
 - public-docs.yaml
+- netbox-dependencies.yaml

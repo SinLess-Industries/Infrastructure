@@ -3,7 +3,7 @@
   "kind": "Service",
   "metadata": {
     "name": "netbox-postgresql",
-    "namespace": "netbox"
+    "namespace": "management"
   },
   "spec": {
     "selector": {
@@ -23,7 +23,7 @@
   "kind": "StatefulSet",
   "metadata": {
     "name": "netbox-postgresql",
-    "namespace": "netbox"
+    "namespace": "management"
   },
   "spec": {
     "replicas": 1,
@@ -165,7 +165,7 @@
   "kind": "Service",
   "metadata": {
     "name": "netbox-kv",
-    "namespace": "netbox"
+    "namespace": "management"
   },
   "spec": {
     "selector": {
@@ -185,7 +185,7 @@
   "kind": "StatefulSet",
   "metadata": {
     "name": "netbox-kv",
-    "namespace": "netbox"
+    "namespace": "management"
   },
   "spec": {
     "replicas": 1,
@@ -292,7 +292,7 @@
   "kind": "ConfigMap",
   "metadata": {
     "name": "netbox-db-init",
-    "namespace": "netbox"
+    "namespace": "management"
   },
   "data": {
     "10-netbox.sql": "\\getenv app_password NETBOX_PASSWORD\nCREATE ROLE netbox LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;\nCREATE DATABASE netbox OWNER netbox;\n"
@@ -304,7 +304,7 @@
   "kind": "NetworkPolicy",
   "metadata": {
     "name": "netbox-dependency-ingress",
-    "namespace": "netbox"
+    "namespace": "management"
   },
   "spec": {
     "podSelector": {
