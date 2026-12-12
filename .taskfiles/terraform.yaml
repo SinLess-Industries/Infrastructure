@@ -60,3 +60,17 @@ tasks:
     desc: Save encrypted and local copies of the bootstrapped cluster kubeconfig
     cmds:
       - bash scripts/k8s-prod-bootstrap.sh export
+
+  cloudflare-dns:plan:
+    desc: Preview DNS imports or edits for one Cloudflare domain (DOMAIN required)
+    env:
+      DNS_DOMAIN: '{{.DOMAIN}}'
+    cmds:
+      - python3 terraform/environments/cloudflare-dns/dns.py plan "$DNS_DOMAIN"
+
+  cloudflare-dns:apply:
+    desc: Review and apply one domain's saved plan after typing the domain
+    env:
+      DNS_DOMAIN: '{{.DOMAIN}}'
+    cmds:
+      - python3 terraform/environments/cloudflare-dns/dns.py apply "$DNS_DOMAIN"
