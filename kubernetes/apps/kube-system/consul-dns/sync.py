@@ -9,7 +9,7 @@ from pathlib import Path
 
 NODES = ("10.42.0.248", "10.42.0.249", "10.42.0.250")
 ROOT = Path("/etc/catalog")
-API = "https://10.42.0.246:6443"
+API_ENDPOINTS = ("https://kubernetes.default.svc", "https://10.42.0.241:6443", "https://10.42.0.242:6443")
 TLS = ssl.create_default_context(cafile=str(ROOT / "ca.crt"))
 KTLS = ssl.create_default_context(cafile="/var/run/kube/ca.crt")
 JWT = Path("/var/run/kube/token").read_text().strip()
@@ -23,7 +23,15 @@ def request(url, tls, headers=None, data=None, method=None):
     return json.loads(content) if content else None
 
 def kube(path):
-    return request(API + path, KTLS, {"Authorization":"Bearer " + JWT})
+    for api in API_ENDPOINTS:
+        try:
+            return request(api + path, KTLS, {"Authorization": "Bearer " + JWT})
+        except urllib.error.HTTPError as error:
+            if error.code < 500:
+                raise
+        except OSError:
+            continue
+    raise OSError("Kubernetes API unavailable on all configured endpoints")
 
 def vault_token():
     for node in NODES:
