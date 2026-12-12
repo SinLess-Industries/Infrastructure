@@ -2,7 +2,7 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: karmada
-  namespace: karmada-system
+  namespace: automation
   labels:
     metadata.sinlessindustries.com/cluster: k8s-prod
     metadata.sinlessindustries.com/environment: production
@@ -27,6 +27,7 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
+    systemNamespace: automation
     apiServer:
       serviceType: ClusterIP
       resources:
