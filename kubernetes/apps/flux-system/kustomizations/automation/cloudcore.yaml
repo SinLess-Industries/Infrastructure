@@ -22,15 +22,6 @@ spec:
   timeout: 15m
   patches:
   - target:
-      kind: Namespace
-    patch: |
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: prune-protection
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
-  - target:
       kind: CustomResourceDefinition
     patch: |
       apiVersion: v1
