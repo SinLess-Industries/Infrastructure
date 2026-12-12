@@ -2,9 +2,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: semaphore-pilot-isolation
-  namespace: semaphore
+  namespace: automation
 spec:
-  podSelector: {}
-  policyTypes: [Ingress, Egress]
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: semaphore
+  policyTypes:
+  - Ingress
+  - Egress
   ingress: []
   egress: []

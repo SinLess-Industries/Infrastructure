@@ -82,3 +82,39 @@ spec:
             values:
             - networking
             - management
+  - name: vault-lan
+    hostname: vault.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: vault-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: consul-lan
+    hostname: consul.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: consul-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: unifi-lan
+    hostname: unifi.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: unifi-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same

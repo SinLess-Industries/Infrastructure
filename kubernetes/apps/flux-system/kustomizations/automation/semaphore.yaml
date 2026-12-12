@@ -25,5 +25,8 @@ spec:
   - apiVersion: apps/v1
     kind: StatefulSet
     name: semaphore
-    namespace: semaphore
+    namespace: automation
   timeout: 10m
+  dependsOn:
+  - name: longhorn
+  - name: flux-system-secrets

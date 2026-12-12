@@ -2,363 +2,190 @@ apiVersion: v1
 kind: Service
 metadata:
   name: vault-lan-origin
-  namespace: lan-gateway
+  namespace: networking
 spec:
   ports:
-    - name: http
-      port: 8200
-      targetPort: 8200
+  - name: http
+    port: 8200
+    targetPort: 8200
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice
 metadata:
   name: vault-lan-origin
-  namespace: lan-gateway
+  namespace: networking
   labels:
     kubernetes.io/service-name: vault-lan-origin
     endpointslice.kubernetes.io/managed-by: sinless-industries
 addressType: IPv4
 ports:
-  - name: http
-    port: 8200
-    protocol: TCP
+- name: http
+  port: 8200
+  protocol: TCP
 endpoints:
-  - addresses: ["10.42.0.248"]
-    conditions:
-      ready: true
+- addresses:
+  - 10.42.0.248
+  conditions:
+    ready: true
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: BackendTLSPolicy
 metadata:
   name: vault-lan-origin
-  namespace: lan-gateway
+  namespace: networking
 spec:
   targetRefs:
-    - group: ""
-      kind: Service
-      name: vault-lan-origin
-      sectionName: http
+  - group: ''
+    kind: Service
+    name: vault-lan-origin
+    sectionName: http
   validation:
     hostname: ha-secrets-01
     caCertificateRefs:
-      - group: ""
-        kind: ConfigMap
-        name: vault-consul-ca
+    - group: ''
+      kind: ConfigMap
+      name: vault-consul-ca
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: vault-lan
-  namespace: lan-gateway
+  namespace: networking
 spec:
   parentRefs:
-    - name: private-lan
-      sectionName: vault-lan
+  - name: private-lan
+    sectionName: vault-lan
   hostnames:
-    - vault.local.sinlessindustries.com
+  - vault.local.sinlessindustries.com
   rules:
-    - backendRefs:
-        - name: vault-lan-origin
-          port: 8200
+  - backendRefs:
+    - name: vault-lan-origin
+      port: 8200
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: consul-lan-origin
-  namespace: lan-gateway
+  namespace: networking
 spec:
   ports:
-    - name: http
-      port: 8501
-      targetPort: 8501
+  - name: http
+    port: 8501
+    targetPort: 8501
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice
 metadata:
   name: consul-lan-origin
-  namespace: lan-gateway
+  namespace: networking
   labels:
     kubernetes.io/service-name: consul-lan-origin
     endpointslice.kubernetes.io/managed-by: sinless-industries
 addressType: IPv4
 ports:
-  - name: http
-    port: 8501
-    protocol: TCP
+- name: http
+  port: 8501
+  protocol: TCP
 endpoints:
-  - addresses: ["10.42.0.248"]
-    conditions:
-      ready: true
+- addresses:
+  - 10.42.0.248
+  conditions:
+    ready: true
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: BackendTLSPolicy
 metadata:
   name: consul-lan-origin
-  namespace: lan-gateway
+  namespace: networking
 spec:
   targetRefs:
-    - group: ""
-      kind: Service
-      name: consul-lan-origin
-      sectionName: http
+  - group: ''
+    kind: Service
+    name: consul-lan-origin
+    sectionName: http
   validation:
     hostname: ha-secrets-01
     caCertificateRefs:
-      - group: ""
-        kind: ConfigMap
-        name: vault-consul-ca
+    - group: ''
+      kind: ConfigMap
+      name: vault-consul-ca
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: consul-lan
-  namespace: lan-gateway
+  namespace: networking
 spec:
   parentRefs:
-    - name: private-lan
-      sectionName: consul-lan
+  - name: private-lan
+    sectionName: consul-lan
   hostnames:
-    - consul.local.sinlessindustries.com
+  - consul.local.sinlessindustries.com
   rules:
-    - backendRefs:
-        - name: consul-lan-origin
-          port: 8501
+  - backendRefs:
+    - name: consul-lan-origin
+      port: 8501
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: unifi-lan-origin
-  namespace: lan-gateway
+  namespace: networking
 spec:
   ports:
-    - name: http
-      port: 11443
-      targetPort: 11443
+  - name: http
+    port: 11443
+    targetPort: 11443
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice
 metadata:
   name: unifi-lan-origin
-  namespace: lan-gateway
+  namespace: networking
   labels:
     kubernetes.io/service-name: unifi-lan-origin
     endpointslice.kubernetes.io/managed-by: sinless-industries
 addressType: IPv4
 ports:
-  - name: http
-    port: 11443
-    protocol: TCP
+- name: http
+  port: 11443
+  protocol: TCP
 endpoints:
-  - addresses: ["10.42.0.12"]
-    conditions:
-      ready: true
+- addresses:
+  - 10.42.0.12
+  conditions:
+    ready: true
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: BackendTLSPolicy
 metadata:
   name: unifi-lan-origin
-  namespace: lan-gateway
+  namespace: networking
 spec:
   targetRefs:
-    - group: ""
-      kind: Service
-      name: unifi-lan-origin
-      sectionName: http
+  - group: ''
+    kind: Service
+    name: unifi-lan-origin
+    sectionName: http
   validation:
     hostname: unifi.local
     caCertificateRefs:
-      - group: ""
-        kind: ConfigMap
-        name: unifi-ca
+    - group: ''
+      kind: ConfigMap
+      name: unifi-ca
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: unifi-lan
-  namespace: lan-gateway
+  namespace: networking
 spec:
   parentRefs:
-    - name: private-lan
-      sectionName: unifi-lan
+  - name: private-lan
+    sectionName: unifi-lan
   hostnames:
-    - unifi.local.sinlessindustries.com
+  - unifi.local.sinlessindustries.com
   rules:
-    - backendRefs:
-        - name: unifi-lan-origin
-          port: 11443
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: semaphore-lan
-  namespace: lan-gateway
-spec:
-  parentRefs:
-    - name: private-lan
-      sectionName: semaphore-lan
-  hostnames:
-    - semaphore.local.sinlessindustries.com
-  rules:
-    - backendRefs:
-        - name: semaphore
-          namespace: semaphore
-          port: 3000
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: kiali-lan
-  namespace: lan-gateway
-spec:
-  parentRefs:
-    - name: private-lan
-      sectionName: kiali-lan
-  hostnames: [kiali.local.sinlessindustries.com]
-  rules:
-    - backendRefs:
-        - name: kiali
-          namespace: istio-system
-          port: 20001
----
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
-metadata:
-  name: kiali-private-gateway
-  namespace: istio-system
-spec:
-  from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: lan-gateway
-  to:
-    - group: ""
-      kind: Service
-      name: kiali
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: kiali-private-gateway
-  namespace: istio-system
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: kiali
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: lan-gateway
-          podSelector:
-            matchLabels:
-              gateway.networking.k8s.io/gateway-name: private-lan
-      ports:
-        - protocol: TCP
-          port: 20001
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: netbox-lan
-  namespace: lan-gateway
-spec:
-  parentRefs:
-    - name: private-lan
-      sectionName: netbox-lan
-  hostnames: [netbox.local.sinlessindustries.com]
-  rules:
-    - backendRefs:
-        - name: netbox
-          namespace: netbox
-          port: 80
----
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
-metadata:
-  name: netbox-private-gateway
-  namespace: netbox
-spec:
-  from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: lan-gateway
-  to:
-    - group: ""
-      kind: Service
-      name: netbox
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: netbox-private-gateway
-  namespace: netbox
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/component: netbox
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: lan-gateway
-          podSelector:
-            matchLabels:
-              gateway.networking.k8s.io/gateway-name: private-lan
-      ports:
-        - protocol: TCP
-          port: 8080
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: qdrant-lan
-  namespace: lan-gateway
-spec:
-  parentRefs:
-    - name: private-lan
-      sectionName: qdrant-lan
-  hostnames: [qdrant.local.sinlessindustries.com]
-  rules:
-    - backendRefs:
-        - name: qdrant
-          namespace: data-services
-          port: 6333
----
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
-metadata:
-  name: qdrant-private-gateway
-  namespace: data-services
-spec:
-  from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: lan-gateway
-  to:
-    - group: ""
-      kind: Service
-      name: qdrant
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: qdrant-private-gateway
-  namespace: data-services
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: qdrant
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: lan-gateway
-          podSelector:
-            matchLabels:
-              gateway.networking.k8s.io/gateway-name: private-lan
-      ports:
-        - protocol: TCP
-          port: 6333
+  - backendRefs:
+    - name: unifi-lan-origin
+      port: 11443

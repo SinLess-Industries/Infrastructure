@@ -2,12 +2,12 @@ apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
   name: semaphore-private-gateway
-  namespace: semaphore
+  namespace: automation
 spec:
   from:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      namespace: lan-gateway
+      namespace: networking
   to:
     - group: ""
       kind: Service
@@ -17,7 +17,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: semaphore-private-gateway
-  namespace: semaphore
+  namespace: automation
 spec:
   podSelector:
     matchLabels:
@@ -27,7 +27,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: lan-gateway
+              kubernetes.io/metadata.name: networking
           podSelector:
             matchLabels:
               gateway.networking.k8s.io/gateway-name: private-lan

@@ -23,6 +23,18 @@ spec:
     kind: Certificate
     name: private-docs-acme
     namespace: networking
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    name: vault-acme
+    namespace: networking
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    name: consul-acme
+    namespace: networking
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    name: unifi-acme
+    namespace: networking
   patches:
   - target:
       kind: Namespace

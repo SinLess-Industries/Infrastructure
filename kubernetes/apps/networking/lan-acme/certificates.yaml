@@ -31,3 +31,54 @@ spec:
   issuerRef:
     name: letsencrypt-lan
     kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: consul-acme
+  namespace: networking
+spec:
+  secretName: consul-acme-tls
+  dnsNames:
+  - consul.local.sinlessindustries.com
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: vault-acme
+  namespace: networking
+spec:
+  secretName: vault-acme-tls
+  dnsNames:
+  - vault.local.sinlessindustries.com
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: unifi-acme
+  namespace: networking
+spec:
+  secretName: unifi-acme-tls
+  dnsNames:
+  - unifi.local.sinlessindustries.com
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
