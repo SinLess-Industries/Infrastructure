@@ -118,3 +118,27 @@ spec:
     allowedRoutes:
       namespaces:
         from: Same
+  - name: semaphore-lan
+    hostname: semaphore.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: semaphore-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: qdrant-lan
+    hostname: qdrant.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: qdrant-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same

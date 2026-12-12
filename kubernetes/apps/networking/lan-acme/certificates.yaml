@@ -82,3 +82,29 @@ spec:
   issuerRef:
     name: letsencrypt-lan
     kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: semaphore-acme
+  namespace: networking
+spec:
+  secretName: semaphore-acme-tls
+  dnsNames:
+  - semaphore.local.sinlessindustries.com
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: qdrant-acme
+  namespace: networking
+spec:
+  secretName: qdrant-acme-tls
+  dnsNames:
+  - qdrant.local.sinlessindustries.com
+  issuerRef:
+    name: letsencrypt-lan
+    kind: Issuer

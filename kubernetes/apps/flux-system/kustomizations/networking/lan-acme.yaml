@@ -35,6 +35,14 @@ spec:
     kind: Certificate
     name: unifi-acme
     namespace: networking
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    name: qdrant-acme
+    namespace: networking
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    name: semaphore-acme
+    namespace: networking
   patches:
   - target:
       kind: Namespace

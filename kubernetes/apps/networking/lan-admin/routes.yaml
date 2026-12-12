@@ -189,3 +189,75 @@ spec:
   - backendRefs:
     - name: unifi-lan-origin
       port: 11443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: semaphore-lan
+  namespace: networking
+spec:
+  parentRefs:
+  - name: private-lan
+    sectionName: semaphore-lan
+  hostnames:
+  - semaphore.local.sinlessindustries.com
+  rules:
+  - backendRefs:
+    - name: semaphore
+      namespace: automation
+      port: 3000
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: qdrant-lan
+  namespace: networking
+spec:
+  parentRefs:
+  - name: private-lan
+    sectionName: qdrant-lan
+  hostnames:
+  - qdrant.local.sinlessindustries.com
+  rules:
+  - backendRefs:
+    - name: qdrant
+      namespace: data
+      port: 6333
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: qdrant-private-gateway
+  namespace: data
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: networking
+  to:
+  - group: ''
+    kind: Service
+    name: qdrant
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: qdrant-private-gateway
+  namespace: data
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: qdrant
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: networking
+      podSelector:
+        matchLabels:
+          gateway.networking.k8s.io/gateway-name: private-lan
+    ports:
+    - protocol: TCP
+      port: 6333
