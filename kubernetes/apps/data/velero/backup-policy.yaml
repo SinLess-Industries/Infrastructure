@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: longhorn-backup-policy
+  namespace: data
+data:
+  resource-policies.yaml: |
+    version: v1
+    volumePolicies:
+      - conditions:
+          storageClass:
+            - longhorn-pilot
+            - longhorn-static
+          pvcPhase:
+            - Bound
+        action:
+          type: fs-backup
+      - conditions: {}
+        action:
+          type: skip

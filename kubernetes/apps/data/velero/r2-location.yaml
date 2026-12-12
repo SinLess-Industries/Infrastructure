@@ -17,4 +17,4 @@ spec:
     prefix: k8s-prod
   provider: aws
   validationFrequency: 15s
-  accessMode: ReadOnly
+  accessMode: ReadWrite

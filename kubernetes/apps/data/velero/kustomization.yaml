@@ -4,3 +4,5 @@ resources:
 - ../../flux-system/repositories/velero--velero
 - helmrelease.yaml
 - r2-location.yaml
+- backup-policy.yaml
+- r2-schedule.yaml
