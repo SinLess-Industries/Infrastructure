@@ -19,3 +19,7 @@ resources:
 - vault-kubernetes
 - nats
 - keda
+- karmada-system
+- kubescape
+- kubeedge
+- opencost

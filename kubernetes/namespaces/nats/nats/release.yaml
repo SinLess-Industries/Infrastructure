@@ -46,3 +46,15 @@ spec:
           memory: 64Mi
         limits:
           memory: 512Mi
+    podTemplate:
+      merge:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values:
+                  - talos-prod-worker-01
+                  - talos-prod-worker-02
