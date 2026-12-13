@@ -25,7 +25,7 @@ repo=SinLess-Industries/Infrastructure
 decision=$(mktemp); trap 'rm -f "$decision"' EXIT
 for app in "${apps[@]}"; do
   case "$app" in
-    public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets}.yaml);;
+    public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets,kustomization}.yaml);;
     homepage) paths=(kubernetes/apps/management/homepage/{workload.yaml,homepage-background.webp});;
     qdrant) paths=(kubernetes/apps/data/qdrant/workload.yaml);;
     opencost) paths=(kubernetes/apps/monitoring/opencost/release.yaml);;

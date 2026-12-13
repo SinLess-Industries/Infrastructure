@@ -73,13 +73,23 @@ jobs:
           fi
           cp "$live/$path" "$bundle/$path"
           if [[ "$APP" == shared || "$APP" == public-docs ]]; then
-          for name in workload.yaml service.yaml assets.yaml; do
+          for name in workload.yaml service.yaml assets.yaml kustomization.yaml; do
             path="kubernetes/apps/management/public-docs/$name"
             git show "$CANDIDATE:$path" > "$bundle/$path"
           done
           fi
           python3 -m venv "$RUNNER_TEMP/validator"
           "$RUNNER_TEMP/validator/bin/pip" -q install PyYAML==6.0.3
+          if [[ "$APP" == public-docs || "$APP" == shared ]]; then
+            "$RUNNER_TEMP/validator/bin/python" - "$bundle/kubernetes/apps/management/public-docs/kustomization.yaml" <<'PYTHON'
+          import sys, yaml
+          with open(sys.argv[1]) as file:
+              k = yaml.safe_load(file)
+          assert k["kind"] == "Kustomization"
+          assert set(k) <= {"apiVersion", "kind", "resources", "labels", "commonLabels", "commonAnnotations"}, "Dedicated staging coverage is required for additional build directives"
+          assert sorted(k["resources"]) == ["assets.yaml", "service.yaml", "workload.yaml"], "Unexpected Public Docs resource inventory"
+          PYTHON
+          fi
           if [[ "$APP" == shared || "$APP" == homepage ]]; then
           hp=kubernetes/apps/management/homepage
           git show "$CANDIDATE:$hp/workload.yaml" > "$RUNNER_TEMP/homepage-workload.yaml"
@@ -332,7 +342,7 @@ jobs:
           fi
           if [[ "$APP" != shared ]]; then
             case "$APP" in
-              public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets}.yaml);;
+              public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets,kustomization}.yaml);;
               homepage) paths=(kubernetes/apps/management/homepage/{workload.yaml,homepage-background.webp});;
               qdrant) paths=("$q");;
               opencost) paths=("$cost");;
