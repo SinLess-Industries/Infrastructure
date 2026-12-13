@@ -7,7 +7,7 @@ d=$HOME/Projects/Infrastructure/.local/private-docs-gate
 mode=${1:-regular}
 case "$mode" in
   regular) apps=(public-docs homepage qdrant opencost nats netbox semaphore);;
-  longhorn) apps=(longhorn);;
+  longhorn|kiali) apps=("$mode");;
   *) exit 2;;
 esac
 exec 9>"$d/independent-$mode.lock"
@@ -33,11 +33,12 @@ for app in "${apps[@]}"; do
     netbox) paths=(kubernetes/apps/management/netbox/helmrelease.yaml);;
     semaphore) paths=(kubernetes/apps/automation/semaphore/workload.yaml);;
     longhorn) paths=(kubernetes/apps/data/longhorn/helmrelease.yaml);;
+    kiali) paths=(kubernetes/apps/monitoring/kiali/helmrelease.yaml);;
   esac
   fingerprint(){ for path in "${paths[@]}"; do git rev-parse "$1:$path" || return; done | sha256sum | cut -d' ' -f1; }
   content=$(fingerprint "$rev")
   previous=$(cat "$d/$app-promoted" 2>/dev/null || fingerprint "$base")
-  [[ $content != "$previous" || ( $app == longhorn && ! -f "$d/$app-promoted" ) ]] || continue
+  [[ $content != "$previous" || ( ( $app == longhorn || $app == kiali ) && ! -f "$d/$app-promoted" ) ]] || continue
   [[ ! -f "$d/$app-rejected" || $(cat "$d/$app-rejected") != "$rev" ]] || continue
   kubectl --request-timeout=8s -n flux-system get ks "$app-candidate" -o json | jq -e --arg d "$digest" '.status.lastAttemptedRevision==$d and any(.status.conditions[];.type=="Ready" and .status!="Unknown")' >/dev/null || continue
   probe="scripts/check-$app-candidate.sh"

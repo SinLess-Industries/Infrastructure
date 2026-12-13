@@ -12,6 +12,7 @@ on:
       - 'kubernetes/staging/gitops/nats/**'
       - 'kubernetes/staging/gitops/longhorn/**'
       - 'kubernetes/staging/gitops/kiali/**'
+      - 'kubernetes/apps/monitoring/kiali/helmrelease.yaml'
       - 'kubernetes/apps/data/longhorn/helmrelease.yaml'
       - 'kubernetes/staging/gitops/netbox/**'
       - 'kubernetes/staging/gitops/semaphore/**'
@@ -73,6 +74,11 @@ jobs:
           version=$(sed -n 's/^      version: //p' kubernetes/apps/data/longhorn/helmrelease.yaml)
           if [[ "$version" =~ ^1[.]13[.](0|[1-9][0-9]*)$ ]]; then
             sed -i "s/^      version: .*/      version: $version/" "$lh/bootstrap.yaml"
+          fi
+          ki="$bundle/kubernetes/staging/gitops/kiali/kiali-release.yaml"
+          version=$(sed -n 's/^      version: //p' kubernetes/apps/monitoring/kiali/helmrelease.yaml | tr -d '"')
+          if [[ "$version" =~ ^2[.]34[.](0|[1-9][0-9]*)$ ]]; then
+            sed -i "s/^      version: .*/      version: \"$version\"/" "$ki"
           fi
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
