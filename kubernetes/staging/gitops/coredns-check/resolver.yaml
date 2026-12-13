@@ -20,7 +20,7 @@ spec:
           args: [-conf, /etc/coredns/Corefile]
           ports: [{name: dns, containerPort: 1053, protocol: UDP}]
           readinessProbe: {httpGet: {path: /ready, port: 8181}}
-          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL], add: [NET_BIND_SERVICE]}}
           volumeMounts: [{name: config, mountPath: /etc/coredns, readOnly: true}]
       volumes: [{name: config, configMap: {name: resolver}}]
 ---
