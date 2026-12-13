@@ -52,7 +52,13 @@ resource "talos_machine_configuration_apply" "worker" {
       machine = {
         install    = { disk = "/dev/sda", image = "ghcr.io/siderolabs/installer:${local.talos_version}" }
         nodeLabels = { "sinlessindustries.com/environment" = "staging" }
-        kubelet    = { extraConfig = { serverTLSBootstrap = true } }
+        kubelet = {
+          extraConfig = { serverTLSBootstrap = true }
+          extraMounts = [
+            { source = "/var/lib/staging-longhorn-fixture", destination = "/var/lib/staging-longhorn-fixture", type = "bind", options = ["bind", "rshared", "rw"] },
+            { source = "/var/lib/staging-netbox-fixture", destination = "/var/lib/staging-netbox-fixture", type = "bind", options = ["bind", "rw"] }
+          ]
+        }
       }
       cluster = {
         network = {
