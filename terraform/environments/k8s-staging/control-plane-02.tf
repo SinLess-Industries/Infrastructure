@@ -49,9 +49,12 @@ resource "talos_machine_configuration_apply" "control_plane_02" {
       machine = {
         install    = { disk = "/dev/sda", image = "ghcr.io/siderolabs/installer:${local.talos_version}" }
         nodeLabels = { "sinlessindustries.com/environment" = "staging" }
+        network    = local.staging_vip_network["02"]
+        certSANs   = local.staging_api_sans
       }
       cluster = {
         allowSchedulingOnControlPlanes = true
+        apiServer                      = { certSANs = local.staging_api_sans }
         network = {
           cni            = { name = "flannel" }
           podSubnets     = ["10.244.0.0/16"]

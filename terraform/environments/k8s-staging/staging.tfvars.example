@@ -1,2 +1,10 @@
 node_ip   = "10.42.0.66"
 worker_ip = "10.42.0.67"
+
+# Leave these off until the exact VM-create plan and network addresses are verified.
+enable_control_plane_02 = false
+enable_control_plane_03 = false
+# control_plane_02_ip = "<verified staging lease>"
+# control_plane_03_ip = "<verified staging lease>"
+# staging_api_vip     = "<reserved staging address outside the DHCP pool>"
+staging_ha_cutover = false

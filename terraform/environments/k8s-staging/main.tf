@@ -12,7 +12,7 @@ locals {
   name          = "k8s-staging"
   hostname      = "talos-staging-01"
   talos_version = "v1.12.6"
-  endpoint      = var.node_ip == null ? null : "https://${var.node_ip}:6443"
+  endpoint      = var.node_ip == null ? null : "https://${var.staging_ha_cutover ? var.staging_api_vip : var.node_ip}:6443"
   configured    = var.node_ip == null ? {} : { staging = var.node_ip }
 }
 
@@ -65,9 +65,12 @@ resource "talos_machine_configuration_apply" "staging" {
       machine = {
         install    = { disk = "/dev/sda", image = "ghcr.io/siderolabs/installer:${local.talos_version}" }
         nodeLabels = { "sinlessindustries.com/environment" = "staging" }
+        network    = local.staging_vip_network["01"]
+        certSANs   = local.staging_api_sans
       }
       cluster = {
         allowSchedulingOnControlPlanes = true
+        apiServer                      = { certSANs = local.staging_api_sans }
         network = {
           cni            = { name = "flannel" }
           podSubnets     = ["10.244.0.0/16"]

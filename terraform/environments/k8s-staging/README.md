@@ -37,3 +37,25 @@ etcd health and a fresh recoverable snapshot first. Two etcd voters require
 both nodes and do not tolerate a single failure. For availability, plan three
 control-plane members across separate hosts and a staging API endpoint that
 does not depend on the original node. The current endpoint is unchanged.
+
+## Three-member staging control plane
+
+The primary (258) is on PVE-02 NVMe. The optional peers are VM 260 on
+PVE-01 and VM 261 on PVE-03. Check host memory and latency before placement.
+The existing worker on PVE-04 and production are not part of this change.
+
+1. Verify a new staging etcd snapshot and copy it off all three target hosts.
+2. Confirm two fixed peer leases and a vacant same-subnet API VIP outside
+   the DHCP pool. Reserve them before assigning the VIP.
+3. Plan both VM creations with the peer IPs and VIP unset. Review for only
+   those two creates; do not accept replacement of the existing VM or state.
+4. Verify each maintenance VM by MAC and IP. Enable the VIP and server SANs
+   on the existing control plane via a reviewed config patch; preserve its
+   Talos image extensions, Longhorn mounts, API identity, and current endpoint.
+5. Join the peers without bootstrapping etcd again. Join the second peer as
+   soon as the first is healthy. Do not leave a two-voter topology as the
+   finished result. Verify three voting members and all API endpoints.
+6. Only then enable staging_ha_cutover and selectively review Talos changes.
+   Validate the VIP with the staging CA; avoid making any unrelated current
+   machine-config changes. Test loss of one staging control plane after all
+   three members are healthy and back up again.
