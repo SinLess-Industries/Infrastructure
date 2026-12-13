@@ -5,6 +5,9 @@ base="$HOME/Projects/Infrastructure/.local/prometheus/known_hosts"
 root=$(cd "$(dirname "$0")/../.." && pwd)
 rc=0
 "$root/scripts/check-private-docs-candidate.sh" "$1" || rc=$?
+if (( rc == 0 )) && [[ ${REQUIRE_OPENCOST:-false} == true ]]; then
+  "$root/scripts/check-opencost-candidate.sh" "$1" || rc=$?
+fi
 result=pass
 (( rc == 0 )) || result=fail
 ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$base" \

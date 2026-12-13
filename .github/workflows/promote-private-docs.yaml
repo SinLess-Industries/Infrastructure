@@ -33,7 +33,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          printf 'apps-scope/v3:%s' "$CANDIDATE" > "$RUNNER_TEMP/decision"
+          printf 'apps-scope/v4:%s' "$CANDIDATE" > "$RUNNER_TEMP/decision"
           openssl pkeyutl -verify -pubin -inkey "$RUNNER_TEMP/gate.pub" -rawin \
             -in "$RUNNER_TEMP/decision" -sigfile "$RUNNER_TEMP/signature"
           git checkout --detach "$BASE"
@@ -59,6 +59,18 @@ jobs:
           PYTHON
           cp "$RUNNER_TEMP/homepage-workload.yaml" "$bundle/$hp/workload.yaml"
           git show "$CANDIDATE:$hp/homepage-background.webp" > "$bundle/$hp/homepage-background.webp"
+          path=kubernetes/apps/monitoring/opencost/release.yaml
+          git show "$CANDIDATE:$path" > "$RUNNER_TEMP/opencost-release.yaml"
+          "$RUNNER_TEMP/validator/bin/python" - "$bundle/$path" "$RUNNER_TEMP/opencost-release.yaml" <<'PYTHON'
+          import sys, yaml
+          def environment(path):
+              with open(path) as f:
+                  spec = yaml.safe_load(f)["spec"]
+              cost = spec["values"]["opencost"]
+              return spec.get("dependsOn"), cost["prometheus"], cost["exporter"].get("defaultClusterId")
+          assert environment(sys.argv[1]) == environment(sys.argv[2]), "OpenCost environment changes require a separate gate"
+          PYTHON
+          cp "$RUNNER_TEMP/opencost-release.yaml" "$bundle/$path"
           python3 scripts/check-flux-bundle.py "$bundle"
       - name: Install pinned Flux CLI
         run: |
