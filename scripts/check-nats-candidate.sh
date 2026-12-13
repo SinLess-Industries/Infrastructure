@@ -21,24 +21,39 @@ forward(){
   kubectl -n staging-nats port-forward --address 127.0.0.1 "pod/${1:-nats-0}" :4222 >"$d/ports" 2>&1 & p=$!
   for i in {1..20}; do
     port=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) -> 4222$/\1/p' "$d/ports")
-    if [[ -n $port ]] && python3 -c 'import socket,sys; s=socket.create_connection(("127.0.0.1",int(sys.argv[1])),timeout=2); assert s.recv(5)==b"INFO "; s.close()' "$port" 2>/dev/null; then
-      return 0
-    fi
+    [[ -z $port ]] || return 0
     kill -0 "$p" || { cat "$d/ports" >&2; return 1; }
     sleep 1
   done
   cat "$d/ports" >&2
   return 1
 }
-probe(){ python3 "$root/scripts/staging-nats-probe.py" "$1" "$port" "$stream"; }
+probe(){
+  local rc
+  python3 "$root/scripts/staging-nats-probe.py" "$1" "$port" "$stream" || {
+    rc=$?
+    cat "$d/ports" >&2
+    return "$rc"
+  }
+}
 trap 'if $created && [[ -n $port ]]; then probe cleanup || :; fi; [[ -z $p ]] || kill "$p" 2>/dev/null || :; rm -rf "$d"' EXIT
 verify "$1"
 n get sts nats -o json | jq -e '.spec.replicas==3 and .status.readyReplicas==3' >/dev/null
 claims(){ n get pvc nats-js-nats-{0,1,2} -o json | jq -ce '[.items[]|[.metadata.name,.metadata.uid,.spec.volumeName]]|sort'; }
 claim=$(claims)
 jq -e 'length==3 and all(.[]; .[2]|test("^staging-nats-fixture(-[12])?$"))' <<<"$claim" >/dev/null
+for i in {1..4}; do
+  if forward && probe reject; then break; fi
+  [[ -z $p ]] || kill "$p" 2>/dev/null || :
+  [[ -z $p ]] || wait "$p" 2>/dev/null || :
+  p=; port=
+  [[ $i != 4 ]] || exit 1
+  sleep 1
+done
+# Reopen after the deliberately rejected connection. A port forward can close
+# when the upstream aborts a connection during authentication.
+kill "$p" 2>/dev/null || :; wait "$p" 2>/dev/null || :; p=; port=
 forward
-probe reject
 created=true
 probe write
 leader=
