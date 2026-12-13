@@ -13,5 +13,5 @@ labels:
       metadata.sinlessindustries.com/environment: production
       metadata.sinlessindustries.com/owner: sinless-industries
 commonAnnotations:
-  metadata.sinlessindustries.com/description: Public Astro documentation site
+  metadata.sinlessindustries.com/description: SinLess Industries public documentation
   metadata.sinlessindustries.com/source: https://github.com/Sinless777/Docs
