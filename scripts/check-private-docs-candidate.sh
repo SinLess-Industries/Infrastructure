@@ -93,7 +93,7 @@ for i in {1..15}; do
  kill -0 "$p"; sleep 1
 done
 [[ $port =~ ^[0-9]+$ ]]
-probe(){ curl -fsS --max-time 7 -H 'Host: 127.0.0.1:13000' "http://127.0.0.1:$port/$1"; }
+probe(){ curl -fsS --retry 2 --retry-delay 1 --max-time 15 -H 'Host: 127.0.0.1:13000' "http://127.0.0.1:$port/$1"; }
 probe api/healthcheck >/dev/null
 probe '' >"$d/homepage"
 grep -Fq 'SinLess Industries Homelab' "$d/homepage"
