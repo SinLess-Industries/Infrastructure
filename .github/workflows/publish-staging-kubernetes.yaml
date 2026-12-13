@@ -10,6 +10,10 @@ on:
       - 'kubernetes/staging/gitops/opencost/**'
       - 'kubernetes/staging/gitops/qdrant/**'
       - 'kubernetes/staging/gitops/nats/**'
+      - 'kubernetes/staging/gitops/netbox/**'
+      - 'kubernetes/apps/management/netbox/helmrelease.yaml'
+      - 'kubernetes/apps/management/netbox-dependencies/dependencies.yaml'
+      - 'kubernetes/apps/flux-system/repositories/netbox--netbox/**'
       - 'kubernetes/apps/data/nats/release.yaml'
       - 'kubernetes/apps/flux-system/repositories/nats--nats/**'
       - 'kubernetes/apps/data/qdrant/workload.yaml'
@@ -51,6 +55,8 @@ jobs:
             kubernetes/apps/monitoring/opencost-prometheus/release.yaml \
             kubernetes/apps/flux-system/repositories/opencost--opencost \
             kubernetes/apps/flux-system/repositories/opencost--opencost-prometheus \
+            kubernetes/staging/gitops/netbox kubernetes/apps/management/netbox/helmrelease.yaml \
+            kubernetes/apps/management/netbox-dependencies/dependencies.yaml kubernetes/apps/flux-system/repositories/netbox--netbox \
             kubernetes/staging/gitops/nats kubernetes/apps/data/nats/release.yaml \
             kubernetes/apps/flux-system/repositories/nats--nats \
             kubernetes/staging/gitops/qdrant kubernetes/apps/data/qdrant/workload.yaml | tar -xf - -C "$bundle"

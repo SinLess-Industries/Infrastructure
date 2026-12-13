@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging-netbox
+resources:
+- ../../../apps/management/netbox/helmrelease.yaml
+- ../../../apps/management/netbox-dependencies/dependencies.yaml
+- ../../../apps/flux-system/repositories/netbox--netbox
+patches:
+- target:
+    kind: HelmRelease
+    name: netbox
+  patch: |-
+    - op: replace
+      path: /spec/values/allowedHosts
+      value: [localhost, 127.0.0.1, netbox, netbox.staging-netbox.svc.cluster.local]
+    - op: replace
+      path: /spec/values/externalDatabase/host
+      value: netbox-postgresql.staging-netbox.svc.cluster.local
+    - op: replace
+      path: /spec/values/tasksDatabase/host
+      value: netbox-kv.staging-netbox.svc.cluster.local
+    - op: replace
+      path: /spec/values/cachingDatabase/host
+      value: netbox-kv.staging-netbox.svc.cluster.local
+    - op: replace
+      path: /spec/values/nodeSelector
+      value: {}
+    - op: replace
+      path: /spec/values/worker/nodeSelector
+      value: {}
+    - op: replace
+      path: /spec/values/persistence/enabled
+      value: false
+- target:
+    kind: StatefulSet
+    name: netbox-postgresql
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/nodeSelector
+    - op: replace
+      path: /spec/volumeClaimTemplates/0/spec/storageClassName
+      value: staging-netbox-local
+- target:
+    kind: StatefulSet
+    name: netbox-kv
+  patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value: {}
