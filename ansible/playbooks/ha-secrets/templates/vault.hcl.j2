@@ -1,0 +1,24 @@
+ui = true
+disable_mlock = true
+api_addr = {{ ('https://' ~ peer_dns ~ ':8200') | to_json }}
+cluster_addr = {{ ('https://' ~ peer_ip ~ ':8201') | to_json }}
+
+listener "tcp" {
+  address = {{ (peer_ip ~ ':8200') | to_json }}
+  cluster_address = {{ (peer_ip ~ ':8201') | to_json }}
+  tls_cert_file = "/etc/ha-vault/tls.crt"
+  tls_key_file = "/etc/ha-vault/tls.key"
+  tls_min_version = "tls12"
+}
+
+storage "raft" {
+  path = "/var/lib/ha-vault"
+  node_id = {{ inventory_hostname | to_json }}
+{% for peer in peers if peer != inventory_hostname %}
+  retry_join {
+    leader_api_addr = {{ ('https://' ~ hostvars[peer].peer_dns ~ ':8200') | to_json }}
+    leader_tls_servername = {{ hostvars[peer].peer_dns | to_json }}
+    leader_ca_cert_file = "/etc/ha-vault/ca.pem"
+  }
+{% endfor %}
+}

@@ -1,0 +1,14 @@
+all:
+  children:
+    ha_secrets:
+      hosts:
+        secrets-a: {ansible_host: 192.0.2.11, peer_ip: 192.0.2.11, peer_dns: secrets-a.example.invalid}
+        secrets-b: {ansible_host: 192.0.2.12, peer_ip: 192.0.2.12, peer_dns: secrets-b.example.invalid}
+        secrets-c: {ansible_host: 192.0.2.13, peer_ip: 192.0.2.13, peer_dns: secrets-c.example.invalid}
+      vars:
+        ha_secrets_confirm_fresh: false
+        ha_secrets_start: false
+        ha_secrets_dc: homelab
+        ha_secrets_pki_dir: /replace/with/private/operator/pki
+        ha_secrets_vault_version: "2.2.2"
+        ha_secrets_consul_version: "2.1.1"

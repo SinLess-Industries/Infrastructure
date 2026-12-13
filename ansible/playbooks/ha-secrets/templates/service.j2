@@ -1,0 +1,24 @@
+[Unit]
+Description=Homelab {{ item.name }} server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={{ item.name }}
+Group={{ item.name }}
+{% if item.name == 'vault' %}
+ExecStart=/usr/bin/vault server -config=/etc/ha-vault/vault.hcl
+{% else %}
+ExecStart=/usr/bin/consul agent -config-file=/etc/ha-consul/consul.hcl
+{% endif %}
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ha-{{ item.name }}
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

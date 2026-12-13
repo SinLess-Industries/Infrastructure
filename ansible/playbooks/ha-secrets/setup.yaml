@@ -1,0 +1,149 @@
+---
+- name: Install Vault and Consul on an explicitly approved fresh guest set
+  hosts: ha_secrets
+  become: true
+  any_errors_fatal: true
+  vars:
+    peers: "{{ groups['ha_secrets'] | sort }}"
+    services:
+      - {name: vault, version: "{{ ha_secrets_vault_version }}", config: vault.hcl}
+      - {name: consul, version: "{{ ha_secrets_consul_version }}", config: consul.hcl}
+  pre_tasks:
+    - name: Require a fresh, explicitly enabled Debian inventory
+      ansible.builtin.assert:
+        that:
+          - ha_secrets_confirm_fresh | default(false) | bool
+          - ansible_facts.os_family == 'Debian'
+          - peers | length == 3
+          - peers | map('extract', hostvars, 'peer_ip') | unique | length == 3
+          - peers | map('extract', hostvars, 'peer_dns') | unique | length == 3
+          - ansible_host == peer_ip
+          - peer_ip not in ['192.0.2.11', '192.0.2.12', '192.0.2.13']
+          - peer_dns is match('^[a-zA-Z0-9][a-zA-Z0-9.-]+$')
+          - ha_secrets_gossip_key is defined
+          - ha_secrets_gossip_key is match('^[A-Za-z0-9+/]{43}=$')
+        fail_msg: Verify the isolated guest inventory and fresh-bootstrap opt-in.
+    - name: Check for existing service data
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /var/lib/ha-vault/raft
+        - /var/lib/ha-vault/vault.db
+        - /var/lib/ha-consul/raft
+        - /var/lib/ha-consul/serf
+        - /opt/vault/data
+        - /opt/consul
+      register: existing
+    - name: Refuse adoption or replacement of an existing installation
+      ansible.builtin.assert:
+        that: not item.stat.exists
+        fail_msg: Existing service data or installation found; use the recovery runbook.
+      loop: "{{ existing.results }}"
+      loop_control: {label: "{{ item.item }}"}
+    - name: Reject running legacy vendor services
+      ansible.builtin.service_facts:
+    - name: Refuse an active service deployment
+      ansible.builtin.assert:
+        that:
+          - (ansible_facts.services.get(item.name ~ '.service', {}).get('state', 'stopped')) != 'running'
+          - (ansible_facts.services.get('ha-' ~ item.name ~ '.service', {}).get('state', 'stopped')) != 'running'
+      loop: "{{ services }}"
+      loop_control: {label: "{{ item.name }}"}
+    - name: Verify service certificates on the controller
+      ansible.builtin.command:
+        argv: [openssl, verify, -CAfile, "{{ ha_secrets_pki_dir }}/ca.pem", -verify_hostname, "{{ peer_dns }}", "{{ ha_secrets_pki_dir }}/{{ inventory_hostname }}/{{ item.name }}.crt"]
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      loop: "{{ services }}"
+      loop_control: {label: "{{ item.name }}"}
+  tasks:
+    - name: Install the signed-package prerequisites
+      ansible.builtin.apt:
+        name: [ca-certificates, gnupg]
+        update_cache: true
+    - name: Require operator-trusted HashiCorp archive key
+      ansible.builtin.copy:
+        src: "{{ ha_secrets_pki_dir }}/hashicorp-archive-keyring.gpg"
+        dest: /usr/share/keyrings/ha-secrets-hashicorp.gpg
+        owner: root
+        group: root
+        mode: "0644"
+    - name: Configure the signed HashiCorp APT source
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/ha-secrets-hashicorp.list
+        owner: root
+        group: root
+        mode: "0644"
+        content: "deb [signed-by=/usr/share/keyrings/ha-secrets-hashicorp.gpg] https://apt.releases.hashicorp.com {{ ansible_facts.distribution_release }} main\n"
+    - name: Install the exact package versions without starting vendor units
+      ansible.builtin.apt:
+        name:
+          - "vault={{ ha_secrets_vault_package_version | default(ha_secrets_vault_version + '-1') }}"
+          - "consul={{ ha_secrets_consul_package_version | default(ha_secrets_consul_version + '-1') }}"
+        state: present
+        update_cache: true
+        allow_downgrade: false
+        policy_rc_d: 101
+    - name: Mask the vendor units so only the reviewed units can start
+      ansible.builtin.systemd_service:
+        name: "{{ item.name }}.service"
+        enabled: false
+        masked: true
+      loop: "{{ services }}"
+      loop_control: {label: "{{ item.name }}"}
+    - name: Create private service configuration and data paths
+      ansible.builtin.file:
+        path: "{{ item.1 }}"
+        state: directory
+        owner: "{{ item.0.name }}"
+        group: "{{ item.0.name }}"
+        mode: "0750"
+      loop: "{{ services | product(['/etc/ha-vault', '/etc/ha-consul', '/var/lib/ha-vault', '/var/lib/ha-consul']) | list }}"
+      when: item.1.endswith('-' ~ item.0.name)
+    - name: Copy the CA and per-service certificate and key
+      ansible.builtin.copy:
+        src: "{{ ha_secrets_pki_dir }}/{{ 'ca.pem' if item.1 == 'ca.pem' else inventory_hostname ~ '/' ~ item.0.name ~ item.1 }}"
+        dest: "/etc/ha-{{ item.0.name }}/{{ 'ca.pem' if item.1 == 'ca.pem' else 'tls' ~ item.1 }}"
+        owner: root
+        group: "{{ item.0.name }}"
+        mode: "0640"
+      loop: "{{ services | product(['ca.pem', '.crt', '.key']) | list }}"
+      no_log: true
+      diff: false
+    - name: Render private configuration
+      ansible.builtin.template:
+        src: "{{ item.config }}.j2"
+        dest: "/etc/ha-{{ item.name }}/{{ item.config }}"
+        owner: root
+        group: "{{ item.name }}"
+        mode: "0640"
+      loop: "{{ services }}"
+      no_log: true
+      diff: false
+    - name: Render scoped systemd units
+      ansible.builtin.template:
+        src: service.j2
+        dest: "/etc/systemd/system/ha-{{ item.name }}.service"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ services }}"
+    - name: Validate Consul server configuration
+      ansible.builtin.command: /usr/bin/consul validate /etc/ha-consul/consul.hcl
+      changed_when: false
+      no_log: true
+      when: not ansible_check_mode
+    - name: Validate Vault server configuration
+      ansible.builtin.command: /usr/bin/vault server -config=/etc/ha-vault/vault.hcl -verify-only
+      changed_when: false
+      when: not ansible_check_mode
+    - name: Start only the reviewed fresh-cluster units when explicitly enabled
+      ansible.builtin.systemd_service:
+        name: "ha-{{ item.name }}.service"
+        enabled: true
+        daemon_reload: true
+        state: started
+      loop: "{{ services }}"
+      when: ha_secrets_start | default(false) | bool

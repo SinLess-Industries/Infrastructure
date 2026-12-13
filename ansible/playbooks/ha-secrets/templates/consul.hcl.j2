@@ -1,0 +1,32 @@
+datacenter = {{ ha_secrets_dc | to_json }}
+node_name = {{ inventory_hostname | to_json }}
+server = true
+bootstrap_expect = 3
+data_dir = "/var/lib/ha-consul"
+bind_addr = {{ peer_ip | to_json }}
+advertise_addr = {{ peer_ip | to_json }}
+client_addr = {{ ('127.0.0.1 ' ~ peer_ip) | to_json }}
+retry_join = {{ peers | reject('equalto',inventory_hostname) | map('extract',hostvars,'peer_ip') | list | to_json }}
+encrypt = {{ ha_secrets_gossip_key | to_json }}
+ports {
+  http = -1
+  https = 8501
+  dns = 8600
+}
+tls {
+  defaults {
+    ca_file = "/etc/ha-consul/ca.pem"
+    cert_file = "/etc/ha-consul/tls.crt"
+    key_file = "/etc/ha-consul/tls.key"
+    verify_outgoing = true
+  }
+  internal_rpc {
+    verify_incoming = true
+    verify_server_hostname = true
+  }
+}
+acl {
+  enabled = true
+  default_policy = "deny"
+  enable_token_persistence = true
+}
