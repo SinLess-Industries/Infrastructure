@@ -238,5 +238,89 @@
       }
     ],
     "keep_firing_for": "0s"
+  },
+  {
+    "uid": "homelab-k8s-staging-api",
+    "title": "Staging Kubernetes shared API unreachable",
+    "folder_uid": "sinless-homelab",
+    "rule_group": "Kubernetes API health",
+    "condition": "C",
+    "no_data_state": "NoData",
+    "exec_err_state": "Error",
+    "for": "1m0s",
+    "annotations": {
+      "summary": "Neither off-cluster collector can reach the shared staging Kubernetes API over verified TLS, or both telemetry streams are missing."
+    },
+    "is_paused": false,
+    "notification_settings": {
+      "active_time_intervals": null,
+      "group_by": null,
+      "mute_time_intervals": null,
+      "receiver": "Discord-Homelab"
+    },
+    "data": [
+      {
+        "datasourceUid": "grafanacloud-prom",
+        "model": {
+          "editorMode": "code",
+          "expr": "1 - (max(homelab_k8s_api_ready{endpoint=\"staging-shared\"}) or vector(0))",
+          "instant": true,
+          "intervalMs": 1000,
+          "legendFormat": "__auto",
+          "maxDataPoints": 43200,
+          "range": false,
+          "refId": "A"
+        },
+        "refId": "A",
+        "relativeTimeRange": {
+          "from": 600
+        }
+      },
+      {
+        "datasourceUid": "__expr__",
+        "model": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [
+                  0
+                ],
+                "type": "gt"
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": [
+                  "C"
+                ]
+              },
+              "reducer": {
+                "params": [],
+                "type": "last"
+              },
+              "type": "query"
+            }
+          ],
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "A",
+          "intervalMs": 1000,
+          "maxDataPoints": 43200,
+          "refId": "C",
+          "type": "threshold"
+        },
+        "queryType": "expression",
+        "refId": "C",
+        "relativeTimeRange": {}
+      }
+    ],
+    "keep_firing_for": "0s",
+    "labels": {
+      "severity": "warning",
+      "environment": "staging"
+    }
   }
 ]
