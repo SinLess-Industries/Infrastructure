@@ -18,13 +18,16 @@ d=$(mktemp -d)
 stream="STAGING_$(openssl rand -hex 8 | tr 'a-f' 'A-F')"
 forward(){
   : >"$d/ports"
-  n port-forward --address 127.0.0.1 "pod/${1:-nats-0}" :4222 >"$d/ports" 2>&1 & p=$!
+  kubectl -n staging-nats port-forward --address 127.0.0.1 "pod/${1:-nats-0}" :4222 >"$d/ports" 2>&1 & p=$!
   for i in {1..20}; do
     port=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) -> 4222$/\1/p' "$d/ports")
-    [[ -z $port ]] || return 0
+    if [[ -n $port ]] && python3 -c 'import socket,sys; s=socket.create_connection(("127.0.0.1",int(sys.argv[1])),timeout=2); assert s.recv(5)==b"INFO "; s.close()' "$port" 2>/dev/null; then
+      return 0
+    fi
     kill -0 "$p" || { cat "$d/ports" >&2; return 1; }
     sleep 1
   done
+  cat "$d/ports" >&2
   return 1
 }
 probe(){ python3 "$root/scripts/staging-nats-probe.py" "$1" "$port" "$stream"; }
