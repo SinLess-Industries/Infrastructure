@@ -21,7 +21,7 @@ forward(){
   n port-forward --address 127.0.0.1 pod/nats-0 :4222 >"$d/ports" 2>&1 & p=$!
   for i in {1..20}; do
     port=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) -> 4222$/\1/p' "$d/ports")
-    [[ -z $port ]] || return
+    [[ -z $port ]] || return 0
     kill -0 "$p" || { cat "$d/ports" >&2; return 1; }
     sleep 1
   done
@@ -34,6 +34,7 @@ uid=$(n get pod nats-0 -o jsonpath='{.metadata.uid}')
 claim=$(n get pvc nats-js-nats-0 -o jsonpath='{.metadata.uid}:{.spec.volumeName}')
 [[ $claim == *:staging-nats-fixture ]]
 forward
+probe reject
 created=true
 probe write
 kill "$p"; wait "$p" || :; p=; port=

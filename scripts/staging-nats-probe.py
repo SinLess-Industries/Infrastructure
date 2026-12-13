@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Exercise JetStream with synthetic messages using a localhost-only port forward."""
+from pathlib import Path
 import json
 import re
 import socket
 import sys
 
 phase, port, stream = sys.argv[1:]
-assert phase in {"write", "verify", "cleanup"} and re.fullmatch(r"STAGING_[A-F0-9]+", stream)
+assert phase in {"write", "verify", "cleanup", "reject"} and re.fullmatch(r"STAGING_[A-F0-9]+", stream)
 subject = "staging.probe." + stream
 payload = ("synthetic:" + stream).encode()
 
@@ -17,7 +18,14 @@ with socket.create_connection(("127.0.0.1", int(port)), timeout=8) as conn:
         conn.sendall(line)
 
     assert wire.readline().startswith(b"INFO ")
-    send(b'CONNECT {"verbose":false,"pedantic":true,"lang":"python","version":"staging"}\r\n')
+    opts = {"verbose": False, "pedantic": True, "lang": "python", "version": "staging"}
+    if phase != "reject":
+        opts["auth_token"] = (Path.home() / "Projects/Infrastructure/.local/staging-nats/token").read_text()
+    send(b"CONNECT " + json.dumps(opts).encode() + b"\r\n")
+    if phase == "reject":
+        send(b"PING\r\n")
+        assert b"Authorization Violation" in wire.readline()
+        sys.exit(0)
 
     def request(target, body=b""):
         send(f"SUB _INBOX.{stream} 1\r\nUNSUB 1 1\r\nPUB {target} _INBOX.{stream} {len(body)}\r\n".encode() + body + b"\r\n")
