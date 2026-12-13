@@ -32,3 +32,10 @@ allowlisted files. The legacy publisher must remain disabled.
 
 Do not include another app in the scoped production publisher until its
 matching staging tests and immutable inputs have been verified.
+
+## OpenCost
+The signed v6 scope adds the OpenCost release to the two docs sites, Homepage
+and Qdrant. OpenCost must return a nonzero staging namespace allocation both
+directly and through its dashboard. Only the non-root configuration and
+digest-pinned image overrides can differ from the frozen production release.
+The staging Prometheus configuration and kubelet CA never enter production.
