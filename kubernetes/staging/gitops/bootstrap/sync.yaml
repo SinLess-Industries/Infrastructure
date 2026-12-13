@@ -44,6 +44,8 @@ spec:
   url: oci://ghcr.io/sinless-industries/k8s-staging-manifests
   ref:
     tag: main
+  secretRef:
+    name: staging-ghcr-pull
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

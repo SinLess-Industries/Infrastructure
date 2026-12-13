@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: staging-ghcr-pull
+    namespace: flux-system
+type: kubernetes.io/dockerconfigjson
+data:
+    .dockerconfigjson: ENC[AES256_GCM,data:m06WOlfPu3CwoXia/bU45u87vKhVorGIY0ZdPE01NZxYtbz0WSvQC6Q7h5/JS/tP4ReeL/LOrE85CcmAq5UZJqzdsImqwl911m3AxgwlXm8SZoPEiEgqGppuMoFtb/uvjoFbtN+qwczU6tOKiWG1fkIPO+CIJmmPVkokNiAcY8kqAtp5bCRO2Pa+KsA=,iv:i7xCI7mvCmKfbxWSi85nXZ37x52BmBTIZFExhLfqm4I=,tag:dOL1xzHpcyZfyvBPJqF5pQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBmbCtsWFZycVpoWlNGNFpI
+            MUZ6dnYxMFN6bDFCL2EzcE8wVFdobXdvQVd3CmZSa2ticUhObGxvS3ZBM2FQTmF4
+            c3krWTY2Qml4WjUzZU55MmVxa3lHSk0KLS0tIG9SclZMOElhWmc5ZzY3WHFvUzFP
+            aWkrSVlBd25ydzdTM1lUZVBqMnhMMFkKSrqPGoOatV1FPft5SfAFsRzpab/h/+xH
+            94/SuR7An4nsudWGBfJ70S6mHtdPNmlgoVXkQBMFaMFUSrt0AxC1Gw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1z297fy2mkshg2gskch5d2y7x4hksszcpfr35qyzkwnj9apwkpq3s84ecn7
+    encrypted_regex: ^(data)$
+    lastmodified: "2026-12-13T00:48:31Z"
+    mac: ENC[AES256_GCM,data:ZtZy23aWhu38G+pfWeVpiC5jQ4pjHd02KhIb+ppQP3u+FUvcyrGXdroZrm1MYhHiRbCUZoN/mg6GbE7KVFA/rGR9y3zTbOLxfa5rmqgXJVjgnlj8s5eVjraNIVhSntk0qA7pGs0PYZwRWmZu3eCc4jLgPbvr+cSS54ig66HUE/E=,iv:PdtAGU+lnD2enUyhyy35t4z85yLCAUQNrg/gFUdNe10=,tag:OyzdCS9he+qhSoa5oLW4wA==,type:str]
+    version: 3.13.3
