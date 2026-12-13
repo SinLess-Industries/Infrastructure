@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging-qdrant
+resources:
+- ../../../apps/data/qdrant/workload.yaml
+patches:
+- target:
+    kind: StatefulSet
+    name: qdrant
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/nodeSelector
+    - op: replace
+      path: /spec/volumeClaimTemplates/0/spec/storageClassName
+      value: staging-qdrant-local

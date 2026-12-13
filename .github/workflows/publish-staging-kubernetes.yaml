@@ -8,6 +8,8 @@ on:
       - 'kubernetes/staging/gitops/public-docs/**'
       - 'kubernetes/staging/gitops/homepage/**'
       - 'kubernetes/staging/gitops/opencost/**'
+      - 'kubernetes/staging/gitops/qdrant/**'
+      - 'kubernetes/apps/data/qdrant/workload.yaml'
       - 'kubernetes/apps/monitoring/opencost/release.yaml'
       - 'kubernetes/apps/monitoring/opencost-prometheus/release.yaml'
       - 'kubernetes/apps/flux-system/repositories/opencost--*/**'
@@ -45,7 +47,8 @@ jobs:
             kubernetes/staging/gitops/opencost kubernetes/apps/monitoring/opencost/release.yaml \
             kubernetes/apps/monitoring/opencost-prometheus/release.yaml \
             kubernetes/apps/flux-system/repositories/opencost--opencost \
-            kubernetes/apps/flux-system/repositories/opencost--opencost-prometheus | tar -xf - -C "$bundle"
+            kubernetes/apps/flux-system/repositories/opencost--opencost-prometheus \
+            kubernetes/staging/gitops/qdrant kubernetes/apps/data/qdrant/workload.yaml | tar -xf - -C "$bundle"
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
           test -f "$bundle/kubernetes/staging/gitops/apps/smoke.yaml"
