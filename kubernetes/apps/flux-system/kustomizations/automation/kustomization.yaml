@@ -6,3 +6,4 @@ resources:
 - keda.yaml
 - renovate.yaml
 - semaphore.yaml
+- flagger.yaml

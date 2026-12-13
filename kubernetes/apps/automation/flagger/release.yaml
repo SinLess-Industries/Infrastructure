@@ -1,0 +1,26 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata: {name: flagger, namespace: automation}
+spec:
+  interval: 30m
+  url: https://flagger.app
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata: {name: flagger, namespace: automation}
+spec:
+  interval: 30m
+  timeout: 8m
+  chart:
+    spec:
+      chart: flagger
+      version: 1.45.0
+      sourceRef: {kind: HelmRepository, name: flagger}
+  install:
+    crds: Create
+  values:
+    namespace: automation
+    meshProvider: istio
+    noCrossNamespaceRefs: true
+    prometheus: {install: false}
+    crd: {create: true}
