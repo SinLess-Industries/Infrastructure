@@ -4,8 +4,8 @@ Install the Flux v2.9.5 source, Helm and Kustomize controllers using the
 staging kubeconfig only. Authenticate the source if the staging OCI package
 is private. The staging applier can manage only ConfigMaps in the disposable
 flux-staging-smoke namespace; it cannot manage cluster-wide resources, secrets
-or any production workload. the existing Flagger pilot retains
-their separate owners. To onboard an app, add a separate staging overlay with
+or any production workload. The existing Flagger pilot retains
+its separate owner. To onboard an app, add a separate staging overlay with
 reviewed RBAC and require validation before publishing it.
 
 Before applying bootstrap/sync.yaml, decrypt bootstrap/ghcr-pull.sops.yaml on a

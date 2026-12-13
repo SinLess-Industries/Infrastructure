@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: consul-staging
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    istio-injection: disabled
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: local-clients-only
+  namespace: consul-staging
+spec:
+  podSelector: {matchLabels: {app: consul-staging}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: consul-peers, namespace: consul-staging}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: consul-staging}
+  ports:
+    - {name: gossip, port: 8301}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: consul-dns, namespace: consul-staging}
+spec:
+  selector: {app: consul-staging}
+  ports:
+    - {name: dns, port: 53, targetPort: 8600, protocol: UDP}
+    - {name: dns-tcp, port: 53, targetPort: 8600, protocol: TCP}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: consul, namespace: consul-staging}
+spec:
+  serviceName: consul-peers
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector: {matchLabels: {app: consul-staging}}
+  template:
+    metadata: {labels: {app: consul-staging}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: consul-staging}}
+              topologyKey: kubernetes.io/hostname
+      tolerations:
+        - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      containers:
+        - name: consul
+          image: docker.io/hashicorp/consul:1.22.0@sha256:117f1fdd7cd6d84069fa0f69a0c0804b5b3bf9a30450d2143d5817b78ce757b6
+          command: [consul]
+          args: [agent, -server, -bootstrap-expect=3, -datacenter=staging, -node=$(POD_NAME), -bind=$(POD_IP), -client=0.0.0.0, -retry-join=consul-peers.consul-staging.svc.cluster.local, -data-dir=/consul/data]
+          env:
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: POD_IP
+              valueFrom: {fieldRef: {fieldPath: status.podIP}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          readinessProbe:
+            exec: {command: [consul, members]}
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 2
+          resources:
+            requests: {cpu: 30m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - {name: data, mountPath: /consul/data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: data
+          emptyDir: {sizeLimit: 512Mi}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: dns-client, namespace: consul-staging}
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: client
+      image: docker.io/library/busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+      command: [sh, -c, 'sleep infinity']
+      resources:
+        requests: {cpu: 5m, memory: 8Mi}
+        limits: {cpu: 100m, memory: 32Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
+        readOnlyRootFilesystem: true
