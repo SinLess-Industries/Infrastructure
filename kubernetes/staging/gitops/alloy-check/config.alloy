@@ -2,6 +2,7 @@ prometheus.scrape "fixture" {
   targets = [{"__address__" = "fixture:8080"}]
   job_name = "alloy-fixture"
   scrape_interval = "3s"
+  scrape_timeout = "2s"
   forward_to = [prometheus.remote_write.fixture.receiver]
 }
 prometheus.remote_write "fixture" {
