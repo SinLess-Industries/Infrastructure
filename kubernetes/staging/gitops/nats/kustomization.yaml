@@ -1,0 +1,46 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging-nats
+resources:
+- ../../../apps/data/nats/release.yaml
+- ../../../apps/flux-system/repositories/nats--nats
+- networkpolicy.yaml
+patches:
+- target:
+    kind: HelmRelease
+    name: nats
+  patch: |-
+    - op: replace
+      path: /spec/values/config/cluster/enabled
+      value: false
+    - op: replace
+      path: /spec/values/config/cluster/replicas
+      value: 1
+    - op: replace
+      path: /spec/values/config/jetstream/fileStore/pvc/storageClassName
+      value: staging-nats-local
+    - op: replace
+      path: /spec/values/podTemplate/merge/spec
+      value:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          seccompProfile:
+            type: RuntimeDefault
+    - op: add
+      path: /spec/values/container/merge
+      value:
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+    - op: add
+      path: /spec/values/reloader
+      value:
+        merge:
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

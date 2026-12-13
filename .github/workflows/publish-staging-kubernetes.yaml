@@ -9,6 +9,9 @@ on:
       - 'kubernetes/staging/gitops/homepage/**'
       - 'kubernetes/staging/gitops/opencost/**'
       - 'kubernetes/staging/gitops/qdrant/**'
+      - 'kubernetes/staging/gitops/nats/**'
+      - 'kubernetes/apps/data/nats/release.yaml'
+      - 'kubernetes/apps/flux-system/repositories/nats--nats/**'
       - 'kubernetes/apps/data/qdrant/workload.yaml'
       - 'kubernetes/apps/monitoring/opencost/release.yaml'
       - 'kubernetes/apps/monitoring/opencost-prometheus/release.yaml'
@@ -48,6 +51,8 @@ jobs:
             kubernetes/apps/monitoring/opencost-prometheus/release.yaml \
             kubernetes/apps/flux-system/repositories/opencost--opencost \
             kubernetes/apps/flux-system/repositories/opencost--opencost-prometheus \
+            kubernetes/staging/gitops/nats kubernetes/apps/data/nats/release.yaml \
+            kubernetes/apps/flux-system/repositories/nats--nats \
             kubernetes/staging/gitops/qdrant kubernetes/apps/data/qdrant/workload.yaml | tar -xf - -C "$bundle"
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
