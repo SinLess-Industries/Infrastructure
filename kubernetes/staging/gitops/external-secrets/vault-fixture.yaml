@@ -21,6 +21,7 @@ spec:
       labels: {app: eso-vault-fixture}
     spec:
       automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: talos-staging-worker-01}
       securityContext:
         runAsNonRoot: true
         runAsUser: 100
