@@ -48,7 +48,7 @@ spec:
       defaultDataPath: /var/lib/staging-longhorn-fixture
       defaultReplicaCount: '2'
       replicaSoftAntiAffinity: 'false'
-      replicaZoneSoftAntiAffinity: 'false'
+      replicaZoneSoftAntiAffinity: 'true'
       storageMinimalAvailablePercentage: '25'
       storageOverProvisioningPercentage: '100'
 ---
