@@ -39,3 +39,9 @@ CSR approval; the issued credentials remain readiness-only.
   certificates and update `proxy-expiry` on both collectors.
 
 These paths were tested by renewing all four credentials on December 12.
+
+The same collectors check staging at 10.42.0.4:6443 using its public CA
+certificate, installed as /etc/k8s-api-monitor/staging-ca.crt (root:nogroup,
+0640). A verified TLS connection and the expected HTTP 401 on /readyz count
+as reachable; this is not an authenticated readiness check. Production
+retains its authenticated readiness check and separate critical route.
