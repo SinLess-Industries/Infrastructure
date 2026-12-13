@@ -7,7 +7,7 @@ d=$HOME/Projects/Infrastructure/.local/private-docs-gate
 mode=${1:-regular}
 case "$mode" in
   regular) apps=(public-docs homepage qdrant opencost nats netbox semaphore);;
-  longhorn|kiali|keda|falco) apps=("$mode");;
+  longhorn|kiali|keda|falco|velero) apps=("$mode");;
   *) exit 2;;
 esac
 exec 9>"$d/independent-$mode.lock"
@@ -36,11 +36,12 @@ for app in "${apps[@]}"; do
     kiali) paths=(kubernetes/apps/monitoring/kiali/helmrelease.yaml);;
     keda) paths=(kubernetes/apps/automation/keda/release.yaml);;
     falco) paths=(kubernetes/apps/security/falco/release.yaml);;
+    velero) paths=(kubernetes/apps/data/velero/helmrelease.yaml);;
   esac
   fingerprint(){ for path in "${paths[@]}"; do git rev-parse "$1:$path" || return; done | sha256sum | cut -d' ' -f1; }
   content=$(fingerprint "$rev")
   previous=$(cat "$d/$app-promoted" 2>/dev/null || fingerprint "$base")
-  [[ $content != "$previous" || ( ( $app == longhorn || $app == kiali || $app == keda || $app == falco ) && ! -f "$d/$app-promoted" ) ]] || continue
+  [[ $content != "$previous" || ( ( $app == longhorn || $app == kiali || $app == keda || $app == falco || $app == velero ) && ! -f "$d/$app-promoted" ) ]] || continue
   [[ ! -f "$d/$app-rejected" || $(cat "$d/$app-rejected") != "$rev" ]] || continue
   kubectl --request-timeout=8s -n flux-system get ks "$app-candidate" -o json | jq -e --arg d "$digest" '.status.lastAttemptedRevision==$d and any(.status.conditions[];.type=="Ready" and .status!="Unknown")' >/dev/null || continue
   probe="scripts/check-$app-candidate.sh"
