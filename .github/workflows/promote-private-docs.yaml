@@ -45,7 +45,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets)$ ]]
+          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           printf '%s:%s' "$scope" "$CANDIDATE" > "$RUNNER_TEMP/decision"
@@ -310,6 +310,26 @@ jobs:
           PYTHON
             cp "$RUNNER_TEMP/external-secrets.yaml" "$bundle/$es"
           fi
+          if [[ "$APP" == cert-manager ]]; then
+            es=kubernetes/apps/security/cert-manager/helmrelease.yaml
+            git show "$CANDIDATE:$es" > "$RUNNER_TEMP/cert-manager.yaml"
+            "$RUNNER_TEMP/validator/bin/python" - "$live/$es" "$RUNNER_TEMP/cert-manager.yaml" <<'PYTHON'
+          import re, sys, yaml
+          def load(path):
+              with open(path) as f:
+                  release = yaml.safe_load(f)
+              assert release["kind"] == "HelmRelease"
+              assert release["metadata"]["name"] == "cert-manager" and release["metadata"]["namespace"] == "security"
+              version = release["spec"]["chart"]["spec"].pop("version")
+              m = re.fullmatch(r"v1[.]21[.](0|[1-9][0-9]*)", version)
+              assert m, "Only exact cert-manager 1.21 patch versions are eligible"
+              return release, int(m.group(1))
+          before, old = load(sys.argv[1])
+          after, new = load(sys.argv[2])
+          assert before == after and new >= old, "Only forward chart patch releases; production settings must not change"
+          PYTHON
+            cp "$RUNNER_TEMP/cert-manager.yaml" "$bundle/$es"
+          fi
           if [[ "$APP" != shared ]]; then
             case "$APP" in
               public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets}.yaml);;
@@ -324,7 +344,7 @@ jobs:
               keda) paths=("$kd");;
               falco) paths=("$fa");;
               velero) paths=("$ve");;
-              external-secrets) paths=("$es");;
+              external-secrets|cert-manager) paths=("$es");;
               *) exit 1;;
             esac
             for file in "${paths[@]}"; do cp "$bundle/$file" "$live/$file"; done

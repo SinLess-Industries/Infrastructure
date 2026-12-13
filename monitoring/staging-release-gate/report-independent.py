@@ -7,7 +7,7 @@ import sys
 import tempfile
 import time
 
-APPS = frozenset("private-docs public-docs homepage qdrant opencost nats netbox semaphore longhorn kiali keda falco velero external-secrets".split())
+APPS = frozenset("private-docs public-docs homepage qdrant opencost nats netbox semaphore longhorn kiali keda falco velero external-secrets cert-manager".split())
 
 def report(root, app, revision, result):
     if app not in APPS or not re.fullmatch(r"[0-9a-f]{64}", revision) or result not in {"pass", "fail"}:
