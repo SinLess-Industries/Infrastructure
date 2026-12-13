@@ -1,0 +1,2 @@
+# TYPE alloy_test_value gauge
+alloy_test_value{phase="before"} 41

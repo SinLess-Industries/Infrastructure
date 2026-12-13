@@ -1,0 +1,24 @@
+prometheus.scrape "fixture" {
+  targets = [{"__address__" = "fixture:8080"}]
+  job_name = "alloy-fixture"
+  scrape_interval = "3s"
+  forward_to = [prometheus.remote_write.fixture.receiver]
+}
+prometheus.remote_write "fixture" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
+loki.source.api "fixture" {
+  http {
+    listen_address = "0.0.0.0"
+    listen_port = 3500
+  }
+  forward_to = [loki.write.fixture.receiver]
+}
+loki.write "fixture" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+    batch_wait = "1s"
+  }
+}
