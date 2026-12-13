@@ -11,7 +11,7 @@ spec:
   template:
     metadata:
       annotations:
-        private-docs.sinlessindustries.com/release: astro-50e5254076bc
+        private-docs.sinlessindustries.com/release: astro-f86d29b7ffbd
       labels: *id001
     spec:
       automountServiceAccountToken: false
@@ -29,7 +29,7 @@ spec:
         - -ec
         - |
           cat /archive/part-00 /archive/part-01 /archive/part-02 > /site/site.tar.gz
-          echo '50e5254076bc68a51e995284b35e005fd951f2315b0bc1dd0c4b00249333a046  /site/site.tar.gz' | sha256sum -c -
+          echo 'f86d29b7ffbdec8ab16d02e242fd66495ff9de3ca49d7beed474b0a969acf6ab  /site/site.tar.gz' | sha256sum -c -
           tar xzf /site/site.tar.gz -C /site
           find /site -mindepth 1 -exec chmod a+rX {} +
           rm /site/site.tar.gz
@@ -77,9 +77,9 @@ spec:
       - name: archive
         projected:
           sources:
-          - configMap: {name: private-docs-astro-50e5254076bc-00}
-          - configMap: {name: private-docs-astro-50e5254076bc-01}
-          - configMap: {name: private-docs-astro-50e5254076bc-02}
+          - configMap: {name: private-docs-astro-f86d29b7ffbd-00}
+          - configMap: {name: private-docs-astro-f86d29b7ffbd-01}
+          - configMap: {name: private-docs-astro-f86d29b7ffbd-02}
 ---
 apiVersion: v1
 kind: Service
