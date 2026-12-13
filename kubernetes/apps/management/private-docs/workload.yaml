@@ -11,7 +11,7 @@ spec:
   template:
     metadata:
       annotations:
-        private-docs.sinlessindustries.com/release: astro-be87955783cd
+        private-docs.sinlessindustries.com/release: astro-8904a2ff9935
       labels: *id001
     spec:
       automountServiceAccountToken: false
@@ -28,8 +28,8 @@ spec:
         - sh
         - -ec
         - |
-          cat /archive/part-00 /archive/part-01 /archive/part-02 > /site/site.tar.gz
-          echo 'be87955783cd71e500e06ccb239c50d23086e26c029ba1b09416b2e5a967ddcc  /site/site.tar.gz' | sha256sum -c -
+          cat /archive/part-00 /archive/part-01 /archive/part-02 /archive/part-03 /archive/part-04 /archive/part-05 /archive/part-06 /archive/part-07 > /site/site.tar.gz
+          echo '8904a2ff9935aedfabeb914441866b276244938d38e6b148f6f276e672bd5605  /site/site.tar.gz' | sha256sum -c -
           tar xzf /site/site.tar.gz -C /site
           find /site -mindepth 1 -exec chmod a+rX {} +
           rm /site/site.tar.gz
@@ -77,9 +77,14 @@ spec:
       - name: archive
         projected:
           sources:
-          - configMap: {name: private-docs-astro-be87955783cd-00}
-          - configMap: {name: private-docs-astro-be87955783cd-01}
-          - configMap: {name: private-docs-astro-be87955783cd-02}
+          - configMap: {name: private-docs-astro-8904a2ff9935-00}
+          - configMap: {name: private-docs-astro-8904a2ff9935-01}
+          - configMap: {name: private-docs-astro-8904a2ff9935-02}
+          - configMap: {name: private-docs-astro-8904a2ff9935-03}
+          - configMap: {name: private-docs-astro-8904a2ff9935-04}
+          - configMap: {name: private-docs-astro-8904a2ff9935-05}
+          - configMap: {name: private-docs-astro-8904a2ff9935-06}
+          - configMap: {name: private-docs-astro-8904a2ff9935-07}
 ---
 apiVersion: v1
 kind: Service
