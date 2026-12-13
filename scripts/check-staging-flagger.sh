@@ -11,9 +11,26 @@ cleanup(){ [[ -z $probe ]] || kill "$probe" 2>/dev/null || true; if ((created));
 trap cleanup EXIT
 k create ns "$ns"; created=1
 k label ns "$ns" istio-injection=enabled pod-security.kubernetes.io/enforce=privileged pod-security.kubernetes.io/audit=restricted pod-security.kubernetes.io/warn=restricted
-jq --arg url "http://flagger-loadtester.$ns.svc.cluster.local/" '
-   (.items[]|select(.kind=="Canary")|.spec.analysis.webhooks[].url)=$url
+cat <<EOF | n create cm drill-prometheus --from-file=prometheus.yml=/dev/stdin
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: istio-drill
+    metrics_path: /stats/prometheus
+    dns_sd_configs:
+      - names: [canary-envoy.$ns.svc.cluster.local]
+        type: A
+        port: 15090
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'istio_requests_total|istio_request_duration_milliseconds_.*'
+        action: keep
+EOF
+jq --arg url "http://flagger-loadtester.$ns.svc.cluster.local/" --arg prom "http://drill-prometheus.$ns.svc.cluster.local:9090" '
+   (.items[]|select(.kind=="Canary")|.spec.analysis.webhooks[].url)=$url |
+   (.items[]|select(.kind=="Canary")|.spec.metricsServer)=$prom
 ' kubernetes/staging/gitops/flagger-check/fixture.json | n apply -f -
+kubectl -n "$ns" rollout status deployment/drill-prometheus --timeout=180s
 if ! kubectl -n "$ns" rollout status deployment/flagger-loadtester --timeout=240s; then
   n get pods -o wide
   n get events --sort-by=.lastTimestamp | tail -20
