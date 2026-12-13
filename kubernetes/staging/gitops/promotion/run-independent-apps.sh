@@ -66,6 +66,7 @@ for app in "${apps[@]}"; do
   fi
   content=$(fingerprint "$rev")
   previous=$(cat "$d/$app-promoted" 2>/dev/null || fingerprint "$base")
+  if [[ $app == netbox && ! -f "$d/$app-promoted" ]]; then previous=; fi
   [[ $content != "$previous" || ( ( $app == longhorn || $app == kiali || $app == keda || $app == falco || $app == velero || $app == external-secrets || $app == cert-manager ) && ! -f "$d/$app-promoted" ) ]] || continue
   [[ ! -f "$d/$app-rejected" || $(cat "$d/$app-rejected") != "$rev" ]] || continue
   kubectl --request-timeout=8s -n flux-system get ks "$app-candidate" -o json | jq -e --arg d "$digest" '.status.lastAttemptedRevision==$d and any(.status.conditions[];.type=="Ready" and .status!="Unknown")' >/dev/null || continue
