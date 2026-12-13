@@ -1,0 +1,8 @@
+[Unit]
+Description=Check staging for a new Private Docs candidate
+[Timer]
+OnStartupSec=25s
+OnUnitInactiveSec=90s
+Unit=private-docs-gate.service
+[Install]
+WantedBy=timers.target

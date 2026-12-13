@@ -1,0 +1,63 @@
+name: Promote tested Private Docs
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        required: true
+        type: string
+      signature:
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: k8s-prod-private-docs-promotion
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify staging approval and prepare a scoped production bundle
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          SIGNATURE: ${{ inputs.signature }}
+          BASE: f107889a580d065f1b14687353bd215e1a1abe7a71d8eeaa9f7421c2c48bc042
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$CANDIDATE" =~ ^[a-f0-9]{64}$ && "$SIGNATURE" =~ ^[A-Za-z0-9+/]{86}==$ ]]
+          git init --object-format=sha256 .
+          git fetch --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main
+          git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
+          git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
+          printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
+          printf 'private-docs/v1:%s' "$CANDIDATE" > "$RUNNER_TEMP/decision"
+          openssl pkeyutl -verify -pubin -inkey "$RUNNER_TEMP/gate.pub" -rawin \
+            -in "$RUNNER_TEMP/decision" -sigfile "$RUNNER_TEMP/signature"
+          git checkout --detach "$BASE"
+          bundle="$RUNNER_TEMP/bundle"
+          mkdir -p "$bundle"
+          git archive "$BASE" kubernetes/apps kubernetes/clusters kubernetes/bootstrap | tar -xf - -C "$bundle"
+          path=kubernetes/apps/management/private-docs/workload.yaml
+          git show "$CANDIDATE:$path" > "$bundle/$path"
+          python3 scripts/check-flux-bundle.py "$bundle"
+      - name: Install pinned Flux CLI
+        run: |
+          archive="$RUNNER_TEMP/flux.tar.gz"
+          curl -fsSL --retry 3 https://github.com/fluxcd/flux2/releases/download/v2.9.5/flux_2.9.5_linux_amd64.tar.gz -o "$archive"
+          printf '%s  %s\n' b853df82adfd7736f580692f9f734473d571606307139f8fd20c2a80dd1ff473 "$archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" flux
+      - name: Push OCI artifact
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          "$RUNNER_TEMP/flux" push artifact oci://ghcr.io/sinless-industries/k8s-prod-manifests:main \
+            --path="$RUNNER_TEMP/bundle" \
+            --source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --revision="private-docs@sha256:$CANDIDATE"
