@@ -52,6 +52,7 @@ resource "talos_machine_configuration_apply" "worker" {
       machine = {
         install    = { disk = "/dev/sda", image = "ghcr.io/siderolabs/installer:${local.talos_version}" }
         nodeLabels = { "sinlessindustries.com/environment" = "staging" }
+        kubelet    = { extraConfig = { serverTLSBootstrap = true } }
       }
       cluster = {
         network = {

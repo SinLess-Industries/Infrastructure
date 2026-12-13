@@ -65,6 +65,7 @@ resource "talos_machine_configuration_apply" "staging" {
       machine = {
         install    = { disk = "/dev/sda", image = "ghcr.io/siderolabs/installer:${local.talos_version}" }
         nodeLabels = { "sinlessindustries.com/environment" = "staging" }
+        kubelet    = { extraConfig = { serverTLSBootstrap = true } }
         network    = local.staging_vip_network["01"]
         certSANs   = local.staging_api_sans
       }

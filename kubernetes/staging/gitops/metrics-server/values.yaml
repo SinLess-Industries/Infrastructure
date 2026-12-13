@@ -1,0 +1,17 @@
+replicas: 1
+nodeSelector:
+  kubernetes.io/hostname: talos-staging-worker-01
+hostNetwork:
+  enabled: true
+containerPort: 4443
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 0
+    maxUnavailable: 1
+args:
+  - --kubelet-certificate-authority=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+apiService:
+  insecureSkipTLSVerify: false
+tls:
+  type: helm
