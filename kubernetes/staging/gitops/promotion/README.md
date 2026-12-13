@@ -39,3 +39,13 @@ and Qdrant. OpenCost must return a nonzero staging namespace allocation both
 directly and through its dashboard. Only the non-root configuration and
 digest-pinned image overrides can differ from the frozen production release.
 The staging Prometheus configuration and kubelet CA never enter production.
+
+## NATS
+
+Scope v7 requires an authenticated, three-replica staging JetStream stream.
+The gate removes its leader, reads the synthetic message through a survivor,
+then verifies all replicas recover on their original staging volumes. A
+single staging node cannot validate host or Longhorn failure. The production
+publisher permits only digest-pinned server image changes, not chart,
+clustering, storage, authentication or networking changes. Allow 480 seconds
+for the desktop gate service to run the full suite.
