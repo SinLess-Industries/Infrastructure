@@ -45,7 +45,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared|istio)$ ]]
+          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared|istio|kubescape)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           printf '%s:%s' "$scope" "$CANDIDATE" > "$RUNNER_TEMP/decision"
@@ -64,6 +64,38 @@ jobs:
           live="$RUNNER_TEMP/live"
           mkdir -p "$live"
           "$RUNNER_TEMP/flux" pull artifact "$package" --output "$live"
+          if [[ "$APP" == kubescape ]]; then
+            path=kubernetes/apps/security/kubescape/release.yaml
+            git show "$CANDIDATE:$path" > "$RUNNER_TEMP/kubescape.yaml"
+            python3 -m venv "$RUNNER_TEMP/kubescape-validator"
+            "$RUNNER_TEMP/kubescape-validator/bin/pip" -q install PyYAML==6.0.3
+            "$RUNNER_TEMP/kubescape-validator/bin/python" - "$live/$path" "$RUNNER_TEMP/kubescape.yaml" <<'PYTHON'
+          import sys, yaml
+          def load(path):
+              with open(path) as f:
+                  obj = yaml.safe_load(f)
+              assert obj["kind"] == "HelmRelease"
+              assert (obj["metadata"]["namespace"],obj["metadata"]["name"]) == ("security","kubescape")
+              assert obj["spec"]["chart"]["spec"]["version"] == "1.42.0"
+              for meta in (obj["metadata"], obj["spec"].get("commonMetadata", {})):
+                  annotations = meta.get("annotations", {})
+                  for key in ("metadata.sinlessindustries.com/description", "metadata.sinlessindustries.com/source"):
+                      if key in annotations:
+                          val = annotations.pop(key)
+                          assert isinstance(val, str) and len(val) <= 1024
+                  if not annotations:
+                      meta.pop("annotations", None)
+              if not obj["spec"].get("commonMetadata"):
+                  obj["spec"].pop("commonMetadata", None)
+              return obj
+          assert load(sys.argv[1]) == load(sys.argv[2]), "Kubescape runtime changes require exact staging coverage"
+          PYTHON
+            cp "$RUNNER_TEMP/kubescape.yaml" "$live/$path"
+            rm -rf "$bundle"
+            mv "$live" "$bundle"
+            python3 scripts/check-flux-bundle.py "$bundle"
+            exit 0
+          fi
           if [[ "$APP" == istio ]]; then
             path=kubernetes/apps/networking
             staged="$RUNNER_TEMP/istio-candidate"
