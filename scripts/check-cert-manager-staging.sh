@@ -65,8 +65,10 @@ spec:
           class Handler(http.server.BaseHTTPRequestHandler):
               def do_GET(self):
                   self.send_response(200)
+                  body = b"staging cert-manager acceptance"
+                  self.send_header("Content-Length", str(len(body)))
                   self.end_headers()
-                  self.wfile.write(b"staging cert-manager acceptance")
+                  self.wfile.write(body)
           class Server(http.server.ThreadingHTTPServer):
               def get_request(self):
                   conn, addr = super().get_request()
@@ -105,7 +107,8 @@ tls(){ curl -fsS --noproxy '*' --cacert "$d/ca" --resolve "cert-check.test:$port
 server(){ timeout 7 openssl s_client -connect "127.0.0.1:$port" -servername cert-check.test -verify_hostname cert-check.test -verify_return_error -CAfile "$d/ca" </dev/null 2>/dev/null | openssl x509 -noout -serial; }
 secret(){ k -n "$ns" get secret https -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -serial; }
 key_hash(){ k -n "$ns" get secret https -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -pubkey -noout | sha256sum; }
-test "$(tls)" = "staging cert-manager acceptance"
+response=$(tls)
+test "$response" = "staging cert-manager acceptance"
 old=$(server); test "$old" = "$(secret)"; old_key=$(key_hash)
 echo "Initial trusted HTTPS and served certificate verified: $old"
 # Changing a certificate duration requests immediate reissuance without deleting its Secret.
@@ -114,7 +117,8 @@ for i in {1..60}; do
   new=$(secret 2>/dev/null || true)
   if [[ -n $new && $old != "$new" && $(server 2>/dev/null || true) == "$new" ]]; then
     test "$(key_hash)" != "$old_key"
-    test "$(tls)" = "staging cert-manager acceptance"
+    response=$(tls)
+    test "$response" = "staging cert-manager acceptance"
     echo "Renewal, key rotation and live trusted HTTPS verified: $new"
     exit 0
   fi
