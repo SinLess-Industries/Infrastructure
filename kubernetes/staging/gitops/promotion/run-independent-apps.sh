@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH=/run/current-system/sw/bin:$PATH
+umask 077
+cd "$(dirname "$0")/../../../.."
+d=$HOME/Projects/Infrastructure/.local/private-docs-gate
+exec 9>"$d/independent.lock"
+flock -n 9 || exit 0
+export KUBECONFIG=$HOME/.kube/k8s-staging
+[[ $(kubectl config current-context) == admin@k8s-staging ]]
+src=$(kubectl --request-timeout=8s -n flux-system get ocirepository private-docs-candidate -o json)
+ref=$(jq -er '.status.artifact.metadata["org.opencontainers.image.revision"]' <<<"$src")
+[[ $ref =~ ^main@sha256:([a-f0-9]{64})$ ]]
+rev=${BASH_REMATCH[1]}
+digest=$(jq -er '.status.artifact.revision' <<<"$src")
+# Baseline is the verified last shared production release.
+base=f39b7bc063f43734f2609a8f49626715c38dd07913c14143f2d3e2f5d9002220
+repo=SinLess-Industries/Infrastructure
+decision=$(mktemp); trap 'rm -f "$decision"' EXIT
+for app in public-docs homepage qdrant opencost nats netbox semaphore; do
+  case "$app" in
+    public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets}.yaml);;
+    homepage) paths=(kubernetes/apps/management/homepage/{workload.yaml,homepage-background.webp});;
+    qdrant) paths=(kubernetes/apps/data/qdrant/workload.yaml);;
+    opencost) paths=(kubernetes/apps/monitoring/opencost/release.yaml);;
+    nats) paths=(kubernetes/apps/data/nats/release.yaml);;
+    netbox) paths=(kubernetes/apps/management/netbox/helmrelease.yaml);;
+    semaphore) paths=(kubernetes/apps/automation/semaphore/workload.yaml);;
+  esac
+  fingerprint(){ for path in "${paths[@]}"; do git rev-parse "$1:$path" || return; done | sha256sum | cut -d' ' -f1; }
+  content=$(fingerprint "$rev")
+  previous=$(cat "$d/$app-promoted" 2>/dev/null || fingerprint "$base")
+  [[ $content != "$previous" ]] || continue
+  [[ ! -f "$d/$app-rejected" || $(cat "$d/$app-rejected") != "$rev" ]] || continue
+  kubectl --request-timeout=8s -n flux-system get ks "$app-candidate" -o json | jq -e --arg d "$digest" '.status.lastAttemptedRevision==$d and any(.status.conditions[];.type=="Ready" and .status!="Unknown")' >/dev/null || continue
+  probe="scripts/check-$app-candidate.sh"
+  if [[ $app == public-docs || $app == homepage ]]; then probe=scripts/check-private-docs-candidate.sh; fi
+  if ! DOCS_PROBE_APP="$app" "$probe" "$rev"; then
+    printf '%s\n' "$rev" >"$d/$app-rejected"
+    echo "$app failed staging for $rev; continuing with other apps."
+    continue
+  fi
+  printf 'app-scope/v1/%s:%s' "$app" "$rev" >"$decision"
+  sig=$(openssl pkeyutl -sign -rawin -inkey "$d/signing.key" -in "$decision" | base64 -w0)
+  if url=$(gh workflow run promote-private-docs.yaml --repo "$repo" --ref main -f "app=$app" -f "candidate=$rev" -f "signature=$sig") &&
+     [[ $url =~ /actions/runs/([0-9]+)$ ]] && gh run watch "${BASH_REMATCH[1]}" -R "$repo" --exit-status --interval 5; then
+    printf '%s\n' "$content" >"$d/$app-promoted"
+  else
+    echo "$app was not published; continuing with other apps."
+  fi
+done

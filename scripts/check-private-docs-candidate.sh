@@ -19,11 +19,12 @@ assert_public_revision(){
   sync=$(k -n flux-system get kustomization public-docs-candidate -o json)
   jq -e --arg rev "$digest" 'any(.status.conditions[]; .type=="Ready" and .status=="True") and .status.lastAppliedRevision==$rev and .status.observedGeneration==.metadata.generation' <<<"$sync" >/dev/null
 }
-if [[ ${PRIVATE_DOCS_ONLY:-0} != 1 ]]; then assert_public_revision; fi
-assert_revision
+mode=${DOCS_PROBE_APP:-${PRIVATE_DOCS_ONLY:+private-docs}}
 d=$(mktemp -d); chmod 700 "$d"
 p=
 trap '[[ -z $p ]] || kill "$p" 2>/dev/null || :; rm -rf -- "$d"' EXIT
+if [[ "$mode" != public-docs && "$mode" != homepage ]]; then
+assert_revision
 k -n staging-private-docs rollout status deploy/private-docs --timeout=65s
 k -n staging-private-docs port-forward --address 127.0.0.1 service/private-docs :8080 >"$d/forward" 2>&1 & p=$!
 port=
@@ -57,13 +58,16 @@ if k -n staging-private-docs get deploy private-docs -o json | jq -e '.spec.temp
   test -s "$d/bundle.js"
   echo 'Private Docs PDF, local Mermaid bundle, and draw.io assets passed.'
 fi
-if [[ ${PRIVATE_DOCS_ONLY:-0} == 1 ]]; then
+if [[ "$mode" == private-docs ]]; then
   assert_revision
   echo "Private Docs passed staging at $candidate"
   exit 0
 fi
 kill "$p" 2>/dev/null || :
 p=
+fi
+if [[ "$mode" != homepage ]]; then
+assert_public_revision
 k -n staging-public-docs rollout status deploy/public-docs --timeout=65s
 k -n staging-public-docs port-forward --address 127.0.0.1 service/public-docs :8080 >"$d/forward-public" 2>&1 & p=$!
 port=
@@ -80,6 +84,11 @@ asset=$(grep -Eo '/_astro/[a-zA-Z0-9._-]+[.]css' "$d/public" | sort -u | sed -n 
 [[ -n $asset ]]
 curl -fsS --max-time 5 "http://127.0.0.1:$port$asset" -o "$d/public.css"
 test -s "$d/public.css"
+if [[ "$mode" == public-docs ]]; then
+  assert_public_revision
+  exit 0
+fi
+fi
 assert_homepage_revision(){
   local digest sync
   digest=$(k -n flux-system get ocirepository private-docs-candidate -o jsonpath='{.status.artifact.revision}')
@@ -107,6 +116,8 @@ grep -Fq 'PVE-01' "$d/services" || grep -Fiq 'pve-01.local.sinlessindustries.com
 probe images/homepage-background.webp >"$d/background"
 test -s "$d/background"
 assert_homepage_revision
-assert_public_revision
-assert_revision
+if [[ "$mode" != homepage ]]; then
+  assert_public_revision
+  assert_revision
+fi
 printf 'Docs and Homepage passed staging at %s\n' "$candidate"
