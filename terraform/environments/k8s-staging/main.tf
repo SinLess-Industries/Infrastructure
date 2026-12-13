@@ -20,7 +20,7 @@ module "node" {
   source = "../../modules/proxmox-vm"
   vm = {
     name          = local.hostname
-    node_name     = "pve-04"
+    node_name     = "pve-02"
     vm_id         = 258
     description   = "Single-node Talos staging; independent from k8s-prod"
     tags          = ["talos", "k8s-staging"]
@@ -31,10 +31,9 @@ module "node" {
     cpu_type      = "host"
     memory_mib    = 4096
     machine       = "q35"
-    efi_datastore = "local-lvm"
+    efi_datastore = "pve02-disk06"
     boot_order    = ["scsi0", "ide2"]
-    disks         = [{ datastore_id = "local-lvm", size_gib = 32 }]
-    iso           = { file_id = "local:iso/talos-v1.12.6-amd64.iso" }
+    disks         = [{ datastore_id = "pve02-disk06", size_gib = 32 }]
     networks      = [{ bridge = "vmbr0", mac_address = "02:51:58:00:01:02" }]
   }
 }

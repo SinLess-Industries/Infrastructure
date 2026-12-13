@@ -1,7 +1,7 @@
 # k8s-staging
 
-Independent Talos staging cluster on PVE-04: VM 258 is the original
-control plane (2 vCPU, 4 GiB RAM, 32 GiB disk); VM 259 is the worker
+Independent Talos staging cluster: VM 258 is the original control plane
+(2 vCPU, 4 GiB RAM, 32 GiB NVMe-backed disk on PVE-02); VM 259 on PVE-04 is the worker
 (4 vCPU, 8 GiB RAM, 48 GiB disk). This is not control-plane or host HA. No production Flux bundle, Kubernetes
 credentials, storage, or ingress are shared. The VM is on the management LAN;
 this is configuration isolation, not a private VLAN.
