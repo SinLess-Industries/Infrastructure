@@ -4,7 +4,6 @@
 | --- | --- |
 | networking | Istio, Gateway API, MetalLB, LAN gateway, and Cloudflare Tunnel |
 | monitoring | Alloy, kube-state-metrics, Kiali, and OpenCost |
-| automation | Renovate, Semaphore, KEDA, Karmada, and KubeEdge |
 | security | cert-manager, the public issuer, External Secrets, Falco, Kubescape, and the Vault Kubernetes integration |
 | data | Longhorn, Velero, KubeBlocks, PostgreSQL, Qdrant, and NATS |
 | flux-system | Flux controllers, settings, repository definitions, app reconciliation, and SOPS secrets |
