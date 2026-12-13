@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'kubernetes/staging/gitops/apps/**'
+      - 'kubernetes/staging/gitops/private-docs/**'
+      - 'kubernetes/apps/management/private-docs/workload.yaml'
       - '.github/workflows/publish-staging-kubernetes.yaml'
   workflow_dispatch:
 permissions:
@@ -27,10 +29,11 @@ jobs:
         run: |
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
-          git archive HEAD:kubernetes/staging/gitops apps | tar -xf - -C "$bundle"
-          test "$(find "$bundle" -type f | wc -l)" -eq 2
-          test -f "$bundle/apps/kustomization.yaml"
-          test -f "$bundle/apps/smoke.yaml"
+          git archive HEAD kubernetes/staging/gitops/apps kubernetes/staging/gitops/private-docs \
+            kubernetes/apps/management/private-docs/workload.yaml | tar -xf - -C "$bundle"
+          test "$(find "$bundle" -type f | wc -l)" -eq 4
+          test -f "$bundle/kubernetes/staging/gitops/apps/smoke.yaml"
+          test -f "$bundle/kubernetes/apps/management/private-docs/workload.yaml"
           test -z "$(find "$bundle" -type l -print)"
           ! grep -ERq '^([[:space:]]*kind:[[:space:]]*Secret([[:space:]]|$))' "$bundle"
       - name: Install pinned Flux CLI
@@ -46,7 +49,7 @@ jobs:
           export DOCKER_CONFIG="$RUNNER_TEMP/docker"
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          "$RUNNER_TEMP/flux" push artifact oci://ghcr.io/sinless-industries/k8s-staging-manifests:main \
+          "$RUNNER_TEMP/flux" push artifact oci://ghcr.io/sinless-industries/k8s-staging-manifests:candidate \
             --path="$RUNNER_TEMP/bundle" \
             --source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --revision="main@sha256:$GITHUB_SHA"
