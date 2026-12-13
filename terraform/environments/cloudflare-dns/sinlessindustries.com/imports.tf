@@ -78,3 +78,8 @@ import {
   to = cloudflare_dns_record.txt_apex_a5b9cbed
   id = "${local.zone_id}/a5b9cbedfec453f2c6a05f19025d14bb"
 }
+
+import {
+  to = cloudflare_dns_record.unifi_public
+  id = "69b326b579d8433b687a3f809cd7037c/bb18de142af5969edd628a1fed4c3be9"
+}

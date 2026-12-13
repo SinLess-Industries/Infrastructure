@@ -139,3 +139,13 @@ resource "cloudflare_dns_record" "txt_apex_a5b9cbed" {
   content = "\"v=spf1 include:_spf.mx.cloudflare.net include:amazonses.com ~all\""
   ttl     = 1
 }
+
+resource "cloudflare_dns_record" "unifi_public" {
+  zone_id = local.zone_id
+  name    = "unifi.sinlessindustries.com"
+  type    = "CNAME"
+  content = "efd1d4fa-03f0-4b91-af15-ab27266507aa.cfargotunnel.com"
+  ttl     = 1
+  proxied = true
+  comment = "Public UniFi sign-in over authenticated Cloudflare Tunnel origin"
+}
