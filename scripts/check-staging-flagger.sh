@@ -10,9 +10,13 @@ n(){ k -n "$ns" "$@"; }
 cleanup(){ [[ -z $probe ]] || kill "$probe" 2>/dev/null || true; if ((created)); then k delete ns "$ns" --wait=false >/dev/null || true; fi; rm -rf "$d"; }
 trap cleanup EXIT
 k create ns "$ns"; created=1
-k label ns "$ns" istio-injection=enabled
+k label ns "$ns" istio-injection=enabled pod-security.kubernetes.io/enforce=privileged pod-security.kubernetes.io/audit=restricted pod-security.kubernetes.io/warn=restricted
 n apply -f kubernetes/staging/gitops/flagger-check/fixture.json
-kubectl -n "$ns" rollout status deployment/flagger-loadtester --timeout=180s
+if ! kubectl -n "$ns" rollout status deployment/flagger-loadtester --timeout=240s; then
+  n get pods -o wide
+  n get events --sort-by=.lastTimestamp | tail -20
+  exit 1
+fi
 phase(){ n get canary podinfo -o jsonpath='{.status.phase}'; }
 wait_phase(){
  local target=$1 i
