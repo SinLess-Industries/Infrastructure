@@ -11,6 +11,9 @@ metadata:
   name: opencost-applier
   namespace: staging-opencost
 rules:
+- apiGroups: [""]
+  resources: [configmaps]
+  verbs: [get, list, watch, create, update, patch, delete]
 - apiGroups: [helm.toolkit.fluxcd.io]
   resources: [helmreleases]
   verbs: [get, list, watch, create, update, patch, delete]

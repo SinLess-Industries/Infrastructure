@@ -6,6 +6,11 @@ resources:
 - ../../../apps/monitoring/opencost-prometheus/release.yaml
 - ../../../apps/flux-system/repositories/opencost--opencost
 - ../../../apps/flux-system/repositories/opencost--opencost-prometheus
+configMapGenerator:
+- name: opencost-staging-kubelet-ca
+  files: [kubelet-ca.crt]
+generatorOptions:
+  disableNameSuffixHash: true
 patches:
 - target:
     kind: HelmRelease
@@ -30,6 +35,13 @@ patches:
     - op: replace
       path: /spec/values/server/global/evaluation_interval
       value: 20s
+    - op: add
+      path: /spec/values/server/extraConfigmapMounts
+      value:
+      - name: staging-kubelet-ca
+        mountPath: /etc/staging-kubelet
+        configMap: opencost-staging-kubelet-ca
+        readOnly: true
     - op: replace
       path: /spec/values/extraScrapeConfigs
       value: |
@@ -42,20 +54,16 @@ patches:
           - targets: [cost-monitoring-opencost.staging-opencost.svc.cluster.local:9003]
         - job_name: opencost-kubelet-cadvisor
           scheme: https
+          metrics_path: /metrics/cadvisor
           tls_config:
-            ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+            ca_file: /etc/staging-kubelet/kubelet-ca.crt
+            server_name: talos-staging-01
           bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
           kubernetes_sd_configs:
           - role: node
           relabel_configs:
           - source_labels: [__meta_kubernetes_node_name]
             target_label: node
-          - source_labels: [__meta_kubernetes_node_name]
-            target_label: __metrics_path__
-            regex: (.+)
-            replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
-          - target_label: __address__
-            replacement: kubernetes.default.svc:443
           metric_relabel_configs:
           - source_labels: [__name__]
             regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_network_.*|container_fs_.*
