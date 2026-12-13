@@ -3,7 +3,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'kubernetes/**'
+      - 'kubernetes/apps/**'
+      - 'kubernetes/clusters/k8s-prod/**'
+      - 'kubernetes/bootstrap/**'
       - 'scripts/check-flux-bundle.py'
       - '.github/workflows/publish-kubernetes.yaml'
   workflow_dispatch:
