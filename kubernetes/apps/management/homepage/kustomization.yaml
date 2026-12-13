@@ -18,7 +18,7 @@ labels:
       app.kubernetes.io/name: homepage
 commonAnnotations:
   metadata.sinlessindustries.com/source: https://github.com/SinLess-Industries/Infrastructure/tree/main/kubernetes/apps/management/homepage
-  metadata.sinlessindustries.com/description: Private homelab dashboard
+  metadata.sinlessindustries.com/description: SinLess Industries homelab dashboard
 configMapGenerator:
   - name: homepage-artwork
     namespace: management
