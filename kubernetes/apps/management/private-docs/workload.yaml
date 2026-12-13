@@ -10,14 +10,41 @@ spec:
       app.kubernetes.io/name: private-docs
   template:
     metadata:
+      annotations:
+        private-docs.sinlessindustries.com/release: astro-47d259481300
       labels: *id001
     spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
+        fsGroup: 101
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+      - name: unpack-site
+        image: docker.io/library/busybox:1.37.0@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4
+        command:
+        - sh
+        - -ec
+        - |
+          cat /archive/part-00 /archive/part-01 /archive/part-02 > /site/site.tar.gz
+          echo '47d259481300379206f2ef0d13721a936b8302a4539f99c2539fa4e402afb1df  /site/site.tar.gz' | sha256sum -c -
+          tar xzf /site/site.tar.gz -C /site
+          find /site -mindepth 1 -exec chmod a+rX {} +
+          rm /site/site.tar.gz
+          test -s /site/index.html
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests: {cpu: 20m, memory: 16Mi}
+          limits: {memory: 64Mi}
+        volumeMounts:
+        - {name: archive, mountPath: /archive, readOnly: true}
+        - {name: site, mountPath: /site}
       containers:
       - name: web
         image: docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
@@ -45,8 +72,14 @@ spec:
           readOnly: true
       volumes:
       - name: site
-        configMap:
-          name: private-docs-site
+        emptyDir:
+          sizeLimit: 32Mi
+      - name: archive
+        projected:
+          sources:
+          - configMap: {name: private-docs-astro-47d259481300-00}
+          - configMap: {name: private-docs-astro-47d259481300-01}
+          - configMap: {name: private-docs-astro-47d259481300-02}
 ---
 apiVersion: v1
 kind: Service

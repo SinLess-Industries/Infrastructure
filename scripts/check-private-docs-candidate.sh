@@ -39,6 +39,24 @@ for page in index.html site.css operations.html; do
   test -s "$d/$page"
 done
 grep -Fiq 'SinLess Industries Private Docs' "$d/index.html"
+if k -n staging-private-docs get deploy private-docs -o json | jq -e '.spec.template.metadata.annotations["private-docs.sinlessindustries.com/release"]|startswith("astro-")' >/dev/null; then
+  fetch(){ curl -fsS --max-time 10 "http://127.0.0.1:$port/$1" -o "$d/$2"; }
+  fetch diagrams.html diagrams
+  fetch pdf-reader.html reader
+  fetch pdfs/reader-test.pdf sample.pdf
+  fetch diagrams/private-docs-example.drawio example.drawio
+  fetch diagrams/private-docs-example.drawio.svg example.svg
+  grep -Fq 'language-mermaid' "$d/diagrams"
+  grep -Fq '/pdfs/reader-test.pdf' "$d/reader"
+  grep -aq '^%PDF-' "$d/sample.pdf"
+  grep -Fq '<mxfile' "$d/example.drawio"
+  grep -Fq '<svg' "$d/example.svg"
+  bundle=$(grep -Eo '/_astro/[A-Za-z0-9._-]+[.]js' "$d/diagrams" | sort -u | sed -n '1p')
+  [[ -n $bundle ]]
+  fetch "${bundle#/}" bundle.js
+  test -s "$d/bundle.js"
+  echo 'Private Docs PDF, local Mermaid bundle, and draw.io assets passed.'
+fi
 kill "$p" 2>/dev/null || :
 p=
 k -n staging-public-docs rollout status deploy/public-docs --timeout=65s
