@@ -48,7 +48,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 2m
-  timeout: 12m
+  timeout: 28m
   prune: true
   wait: true
   serviceAccountName: staging-applier

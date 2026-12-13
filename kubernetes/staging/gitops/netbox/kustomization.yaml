@@ -11,6 +11,19 @@ patches:
     name: netbox
   patch: |-
     - op: replace
+      path: /spec/timeout
+      value: 25m
+    - op: add
+      path: /spec/install
+      value:
+        strategy:
+          name: RetryOnFailure
+          retryInterval: 30s
+    - op: add
+      path: /spec/values/startupProbe
+      value:
+        failureThreshold: 140
+    - op: replace
       path: /spec/values/allowedHosts
       value: [localhost, 127.0.0.1, netbox, netbox.staging-netbox.svc.cluster.local]
     - op: replace
