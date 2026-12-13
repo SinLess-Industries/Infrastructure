@@ -49,3 +49,11 @@ single staging node cannot validate host or Longhorn failure. The production
 publisher permits only digest-pinned server image changes, not chart,
 clustering, storage, authentication or networking changes. Allow 480 seconds
 for the desktop gate service to run the full suite.
+
+## NetBox
+
+Scope v8 requires exact-revision staging apply, healthy NetBox dependencies,
+and a staging-only login, synthetic device insert and persistence check
+after web pod replacement. Automatic promotion allows only a digest-pinned
+NetBox 4.7 patch image in the HelmRelease. No storage, chart, database,
+cache, route or credentials changes are included.

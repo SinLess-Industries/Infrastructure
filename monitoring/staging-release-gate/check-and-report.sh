@@ -14,6 +14,9 @@ fi
 if (( rc == 0 )) && [[ ${REQUIRE_NATS:-false} == true ]]; then
   "$root/scripts/check-nats-candidate.sh" "$1" || rc=$?
 fi
+if (( rc == 0 )) && [[ ${REQUIRE_NETBOX:-false} == true ]]; then
+  "$root/scripts/check-netbox-candidate.sh" "$1" || rc=$?
+fi
 result=pass
 (( rc == 0 )) || result=fail
 ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$base" \

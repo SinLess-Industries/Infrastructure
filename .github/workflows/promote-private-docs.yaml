@@ -33,7 +33,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          printf 'apps-scope/v7-nats:%s' "$CANDIDATE" > "$RUNNER_TEMP/decision"
+          printf 'apps-scope/v8-netbox:%s' "$CANDIDATE" > "$RUNNER_TEMP/decision"
           openssl pkeyutl -verify -pubin -inkey "$RUNNER_TEMP/gate.pub" -rawin \
             -in "$RUNNER_TEMP/decision" -sigfile "$RUNNER_TEMP/signature"
           git checkout --detach "$BASE"
@@ -115,6 +115,22 @@ jobs:
           assert parse(sys.argv[1], False) == parse(sys.argv[2], True), "NATS promotion permits a digest-pinned server image only"
           PYTHON
           cp "$RUNNER_TEMP/nats.yaml" "$bundle/$nats"
+          nb=kubernetes/apps/management/netbox/helmrelease.yaml
+          git show "$CANDIDATE:$nb" > "$RUNNER_TEMP/netbox.yaml"
+          "$RUNNER_TEMP/validator/bin/python" - "$bundle/$nb" "$RUNNER_TEMP/netbox.yaml" <<'PYTHON'
+          import re, sys, yaml
+          def parse(path, candidate):
+              with open(path) as f:
+                  doc = yaml.safe_load(f)
+              values = doc["spec"]["values"]
+              if candidate and "image" in values:
+                  image = values.pop("image")
+                  assert set(image) == {"tag"}
+                  assert re.fullmatch(r"v4\.7\.[0-9]+@sha256:[a-f0-9]{64}", image["tag"])
+              return doc
+          assert parse(sys.argv[1], False) == parse(sys.argv[2], True), "NetBox promotion permits only digest-pinned 4.7 patch images"
+          PYTHON
+          cp "$RUNNER_TEMP/netbox.yaml" "$bundle/$nb"
           python3 scripts/check-flux-bundle.py "$bundle"
       - name: Install pinned Flux CLI
         run: |
