@@ -57,3 +57,10 @@ and a staging-only login, synthetic device insert and persistence check
 after web pod replacement. Automatic promotion allows only a digest-pinned
 NetBox 4.7 patch image in the HelmRelease. No storage, chart, database,
 cache, route or credentials changes are included.
+
+## Semaphore
+
+Scope v9 requires staged authentication, a localhost Ansible job, and
+matching persisted job output after replacement on the same volume. Only
+digest-pinned Semaphore 2.20 patch images are eligible. The test never uses
+production hosts, inventories, data, credentials, or network routes.
