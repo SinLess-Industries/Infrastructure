@@ -5,6 +5,8 @@ on:
     paths:
       - 'kubernetes/staging/gitops/apps/**'
       - 'kubernetes/staging/gitops/private-docs/**'
+      - 'kubernetes/staging/gitops/public-docs/**'
+      - 'kubernetes/apps/management/public-docs/**'
       - 'kubernetes/apps/management/private-docs/workload.yaml'
       - '.github/workflows/publish-staging-kubernetes.yaml'
   workflow_dispatch:
@@ -30,8 +32,10 @@ jobs:
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
           git archive HEAD kubernetes/staging/gitops/apps kubernetes/staging/gitops/private-docs \
-            kubernetes/apps/management/private-docs/workload.yaml | tar -xf - -C "$bundle"
-          test "$(find "$bundle" -type f | wc -l)" -eq 4
+            kubernetes/apps/management/private-docs/workload.yaml kubernetes/staging/gitops/public-docs \
+            kubernetes/apps/management/public-docs | tar -xf - -C "$bundle"
+          test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
+          test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
           test -f "$bundle/kubernetes/staging/gitops/apps/smoke.yaml"
           test -f "$bundle/kubernetes/apps/management/private-docs/workload.yaml"
           test -z "$(find "$bundle" -type l -print)"
