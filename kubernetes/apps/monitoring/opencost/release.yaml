@@ -29,11 +29,18 @@ spec:
   values:
     podSecurityContext:
       runAsNonRoot: true
+      fsGroup: 65534
       seccompProfile:
         type: RuntimeDefault
+    extraVolumes:
+    - name: pricing-config
+      emptyDir: {}
     opencost:
       exporter:
         defaultClusterId: k8s-prod
+        extraVolumeMounts:
+        - name: pricing-config
+          mountPath: /var/configs
         securityContext:
           runAsUser: 65534
           runAsGroup: 65534
@@ -53,8 +60,8 @@ spec:
       ui:
         enabled: true
         securityContext:
-          runAsUser: 65534
-          runAsGroup: 65534
+          runAsUser: 1001
+          runAsGroup: 1000
           allowPrivilegeEscalation: false
           capabilities:
             drop: [ALL]
