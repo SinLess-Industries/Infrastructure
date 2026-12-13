@@ -45,7 +45,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali)$ ]]
+          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           printf '%s:%s' "$scope" "$CANDIDATE" > "$RUNNER_TEMP/decision"
@@ -230,6 +230,26 @@ jobs:
           PYTHON
             cp "$RUNNER_TEMP/kiali.yaml" "$bundle/$ki"
           fi
+          if [[ "$APP" == keda ]]; then
+            kd=kubernetes/apps/automation/keda/release.yaml
+            git show "$CANDIDATE:$kd" > "$RUNNER_TEMP/keda.yaml"
+            "$RUNNER_TEMP/validator/bin/python" - "$live/$kd" "$RUNNER_TEMP/keda.yaml" <<'PYTHON'
+          import re, sys, yaml
+          def load(path):
+              with open(path) as f:
+                  release = yaml.safe_load(f)
+              assert release["kind"] == "HelmRelease"
+              assert release["metadata"]["name"] == "keda" and release["metadata"]["namespace"] == "automation"
+              version = release["spec"]["chart"]["spec"].pop("version")
+              m = re.fullmatch(r"2[.]21[.](0|[1-9][0-9]*)", version)
+              assert m, "Only exact KEDA 2.21 patch versions are eligible"
+              return release, int(m.group(1))
+          before, old = load(sys.argv[1])
+          after, new = load(sys.argv[2])
+          assert before == after and new >= old, "Only forward chart patch releases; production settings must not change"
+          PYTHON
+            cp "$RUNNER_TEMP/keda.yaml" "$bundle/$kd"
+          fi
           if [[ "$APP" != shared ]]; then
             case "$APP" in
               public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets}.yaml);;
@@ -241,6 +261,7 @@ jobs:
               semaphore) paths=("$sem");;
               longhorn) paths=("$lh");;
               kiali) paths=("$ki");;
+              keda) paths=("$kd");;
               *) exit 1;;
             esac
             for file in "${paths[@]}"; do cp "$bundle/$file" "$live/$file"; done
