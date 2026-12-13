@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared-public-docs
+  namespace: networking
+spec:
+  template:
+    spec:
+      volumes:
+        - name: unifi-origin-ca
+          configMap:
+            name: unifi-ca
+      containers:
+        - name: cloudflared
+          volumeMounts:
+            - name: unifi-origin-ca
+              mountPath: /etc/cloudflared/unifi-origin
+              readOnly: true

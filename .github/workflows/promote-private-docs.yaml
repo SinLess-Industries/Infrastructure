@@ -45,7 +45,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager)$ ]]
+          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           printf '%s:%s' "$scope" "$CANDIDATE" > "$RUNNER_TEMP/decision"
@@ -64,6 +64,21 @@ jobs:
           live="$RUNNER_TEMP/live"
           mkdir -p "$live"
           "$RUNNER_TEMP/flux" pull artifact "$package" --output "$live"
+          if [[ "$APP" == cloudflared ]]; then
+            path=kubernetes/apps/networking/cloudflared
+            staged="$RUNNER_TEMP/tunnel-candidate"
+            mkdir -p "$staged"
+            git archive "$CANDIDATE" "$path" | tar -xf - -C "$staged"
+            git show FETCH_HEAD:scripts/validate-cloudflared-promotion.py > "$RUNNER_TEMP/validate-cloudflared-promotion.py"
+            python3 -m venv "$RUNNER_TEMP/tunnel-validator"
+            "$RUNNER_TEMP/tunnel-validator/bin/pip" -q install PyYAML==6.0.3
+            "$RUNNER_TEMP/tunnel-validator/bin/python" "$RUNNER_TEMP/validate-cloudflared-promotion.py" "$live/$path" "$staged/$path"
+            rm -rf "$live/$path" "$bundle"
+            mv "$staged/$path" "$live/$path"
+            mv "$live" "$bundle"
+            python3 scripts/check-flux-bundle.py "$bundle"
+            exit 0
+          fi
           python3 -m venv "$RUNNER_TEMP/validator"
           "$RUNNER_TEMP/validator/bin/pip" -q install PyYAML==6.0.3
           git show FETCH_HEAD:scripts/promotion-kustomize-annotations.py > "$RUNNER_TEMP/promotion-kustomize-annotations.py"
