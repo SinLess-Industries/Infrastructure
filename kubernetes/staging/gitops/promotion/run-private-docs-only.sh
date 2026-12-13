@@ -13,8 +13,10 @@ ref=$(jq -er '.status.artifact.metadata["org.opencontainers.image.revision"]' <<
 [[ $ref =~ ^main@sha256:([a-f0-9]{64})$ ]]
 rev=${BASH_REMATCH[1]}
 file=kubernetes/apps/management/private-docs/workload.yaml
+kustomization=${file%/*}/kustomization.yaml
 git cat-file -e "$rev:$file"
-if ! scripts/check-promotion-manifest-scope.sh private-docs "$rev" "$file"; then
+git cat-file -e "$rev:$kustomization"
+if ! scripts/check-promotion-manifest-scope.sh private-docs "$rev" "$file" "$kustomization"; then
   if [[ ! -f "$d/private-docs-scope-blocked" || $(cat "$d/private-docs-scope-blocked") != "$rev" ]]; then
     monitoring/staging-release-gate/report-independent.sh private-docs "$rev" fail || true
     printf '%s\n' "$rev" >"$d/private-docs-scope-blocked"
@@ -26,7 +28,11 @@ if [[ -f "$d/private-docs-scope-blocked" && ! -f "$d/private-docs-only-rejected"
     rm -f "$d/private-docs-scope-blocked"
   fi
 fi
-content=$(git rev-parse "$rev:$file")
+if git diff --quiet bd20f2b0d2ec5e1a4a0c1f934cece0157a517ac33de68d95cc5f0e1aa113e68c "$rev" -- "$kustomization"; then
+  content=$(git rev-parse "$rev:$file")
+else
+  content=$(git rev-parse "$rev:$file" "$rev:$kustomization" | sha256sum | cut -d' ' -f1)
+fi
 [[ ! -f "$d/private-docs-only-submitted" || $(cat "$d/private-docs-only-submitted") != "$content" ]] || exit 0
 [[ ! -f "$d/private-docs-only-rejected" || $(cat "$d/private-docs-only-rejected") != "$rev" ]] || exit 0
 digest=$(jq -er '.status.artifact.revision' <<<"$src")

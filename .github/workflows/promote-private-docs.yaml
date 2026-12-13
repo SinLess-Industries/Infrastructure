@@ -64,6 +64,10 @@ jobs:
           live="$RUNNER_TEMP/live"
           mkdir -p "$live"
           "$RUNNER_TEMP/flux" pull artifact "$package" --output "$live"
+          python3 -m venv "$RUNNER_TEMP/validator"
+          "$RUNNER_TEMP/validator/bin/pip" -q install PyYAML==6.0.3
+          git show FETCH_HEAD:scripts/promotion-kustomize-annotations.py > "$RUNNER_TEMP/promotion-kustomize-annotations.py"
+          "$RUNNER_TEMP/validator/bin/python" "$RUNNER_TEMP/promotion-kustomize-annotations.py" promote "$APP" "$CANDIDATE" "$live"
           if [[ "$APP" == private-docs ]]; then
             rm -rf "$bundle"
             mv "$live" "$bundle"
@@ -78,8 +82,6 @@ jobs:
             git show "$CANDIDATE:$path" > "$bundle/$path"
           done
           fi
-          python3 -m venv "$RUNNER_TEMP/validator"
-          "$RUNNER_TEMP/validator/bin/pip" -q install PyYAML==6.0.3
           if [[ "$APP" == public-docs || "$APP" == shared ]]; then
             "$RUNNER_TEMP/validator/bin/python" - "$bundle/kubernetes/apps/management/public-docs/kustomization.yaml" <<'PYTHON'
           import sys, yaml

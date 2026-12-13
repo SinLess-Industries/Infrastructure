@@ -42,6 +42,7 @@ on:
       - 'kubernetes/apps/management/public-docs/**'
       - 'kubernetes/apps/management/private-docs/workload.yaml'
       - '.github/workflows/publish-staging-kubernetes.yaml'
+      - 'scripts/promotion-kustomize-annotations.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -120,6 +121,9 @@ jobs:
           if [[ "$version" =~ ^v1[.]21[.](0|[1-9][0-9]*)$ ]]; then
             sed -i "s/^      version: .*/      version: $version/" "$cm"
           fi
+          python3 -m venv "$RUNNER_TEMP/staging-validator"
+          "$RUNNER_TEMP/staging-validator/bin/pip" -q install PyYAML==6.0.3
+          "$RUNNER_TEMP/staging-validator/bin/python" scripts/promotion-kustomize-annotations.py stage "$bundle"
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
           test -f "$bundle/kubernetes/staging/gitops/apps/smoke.yaml"

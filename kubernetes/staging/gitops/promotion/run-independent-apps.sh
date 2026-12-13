@@ -40,7 +40,17 @@ for app in "${apps[@]}"; do
     cert-manager) paths=(kubernetes/apps/security/cert-manager/helmrelease.yaml);;
     external-secrets) paths=(kubernetes/apps/security/external-secrets/release.yaml);;
   esac
-  fingerprint(){ for path in "${paths[@]}"; do git rev-parse "$1:$path" || return; done | sha256sum | cut -d' ' -f1; }
+  if [[ $app != public-docs ]]; then paths+=("${paths[0]%/*}/kustomization.yaml"); fi
+  fingerprint(){
+    local path
+    for path in "${paths[@]}"; do
+      if [[ $app != public-docs && $path == */kustomization.yaml ]] &&
+         git diff --quiet bd20f2b0d2ec5e1a4a0c1f934cece0157a517ac33de68d95cc5f0e1aa113e68c "$1" -- "$path"; then
+        continue
+      fi
+      git rev-parse "$1:$path" || return
+    done | sha256sum | cut -d' ' -f1
+  }
   if ! scripts/check-promotion-manifest-scope.sh "$app" "$rev" "${paths[@]}"; then
     if [[ ! -f "$d/$app-scope-blocked" || $(cat "$d/$app-scope-blocked") != "$rev" ]]; then
       monitoring/staging-release-gate/report-independent.sh "$app" "$rev" fail || true
