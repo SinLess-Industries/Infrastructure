@@ -77,7 +77,7 @@
     "cluster": "k8s-staging"
   },
   "isPaused": false,
-  "notificationSettings": {
+  "notification_settings": {
     "receiver": "Discord-Homelab"
   }
 }
