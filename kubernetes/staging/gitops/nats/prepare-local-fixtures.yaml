@@ -1,0 +1,44 @@
+# Apply only to the staging context. Do not add to the production app bundle.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prepare-staging-nats-fixtures
+  namespace: staging-canary
+  labels:
+    sidecar.istio.io/inject: "false"
+spec:
+  automountServiceAccountToken: false
+  nodeSelector: {kubernetes.io/hostname: talos-staging-01}
+  restartPolicy: Never
+  securityContext:
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+  - name: prepare
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -ec
+    - |
+      for path in /fixture-0 /fixture-1 /fixture-2; do
+        chown 1000:1000 "$path"
+        chmod 0750 "$path"
+        test "$(stat -c '%u:%g %a' "$path")" = '1000:1000 750'
+      done
+      echo 'Verified owner and mode on all three staging NATS directories.'
+    securityContext:
+      runAsUser: 0
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+        add: [CHOWN, FOWNER, DAC_OVERRIDE]
+    volumeMounts:
+    - {name: nats-0, mountPath: /fixture-0}
+    - {name: nats-1, mountPath: /fixture-1}
+    - {name: nats-2, mountPath: /fixture-2}
+  volumes:
+  - name: nats-0
+    hostPath: {path: /var/lib/staging-nats-fixture, type: DirectoryOrCreate}
+  - name: nats-1
+    hostPath: {path: /var/lib/staging-nats-fixture-1, type: DirectoryOrCreate}
+  - name: nats-2
+    hostPath: {path: /var/lib/staging-nats-fixture-2, type: DirectoryOrCreate}
