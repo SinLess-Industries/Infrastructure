@@ -49,9 +49,11 @@ for app in "${apps[@]}"; do
   if [[ $app == public-docs || $app == homepage ]]; then probe=scripts/check-private-docs-candidate.sh; fi
   if ! DOCS_PROBE_APP="$app" "$probe" "$rev"; then
     printf '%s\n' "$rev" >"$d/$app-rejected"
+    monitoring/staging-release-gate/report-independent.sh "$app" "$rev" fail || echo "Could not report $app staging result" >&2
     echo "$app failed staging for $rev; continuing with other apps."
     continue
   fi
+    monitoring/staging-release-gate/report-independent.sh "$app" "$rev" pass || echo "Could not report $app staging result" >&2
   printf 'app-scope/v1/%s:%s' "$app" "$rev" >"$decision"
   sig=$(openssl pkeyutl -sign -rawin -inkey "$d/signing.key" -in "$decision" | base64 -w0)
   if url=$(gh workflow run promote-private-docs.yaml --repo "$repo" --ref main -f "app=$app" -f "candidate=$rev" -f "signature=$sig") &&

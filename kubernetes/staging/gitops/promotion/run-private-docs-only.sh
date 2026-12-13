@@ -21,9 +21,11 @@ digest=$(jq -er '.status.artifact.revision' <<<"$src")
 kubectl --request-timeout=8s -n flux-system get ks private-docs-candidate -o json | jq -e --arg d "$digest" '.status.lastAttemptedRevision==$d and any(.status.conditions[];.type=="Ready" and .status!="Unknown")' >/dev/null || exit 0
 if ! PRIVATE_DOCS_ONLY=1 scripts/check-private-docs-candidate.sh "$rev"; then
   printf '%s\n' "$rev" >"$d/private-docs-only-rejected"
+  monitoring/staging-release-gate/report-independent.sh "private-docs" "$rev" fail || echo "Could not report private-docs staging result" >&2
   echo "Private Docs candidate $rev failed; it was not promoted."
   exit 1
 fi
+  monitoring/staging-release-gate/report-independent.sh "private-docs" "$rev" pass || echo "Could not report private-docs staging result" >&2
 decision=$(mktemp)
 trap 'rm -f "$decision"' EXIT
 printf 'app-scope/v1/private-docs:%s' "$rev" >"$decision"

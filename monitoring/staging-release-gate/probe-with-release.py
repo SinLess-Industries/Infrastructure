@@ -78,12 +78,11 @@ class HTTP(BaseHTTPRequestHandler):
                                    ("success", valid if time.time()-updated < 90 else 0), ("duration_seconds", latency)):
                 lines.append(f"homelab_k8s_app_probe_{metric}{{{labels}}} {number}")
             lines.append(f'homelab_k8s_app_probe_result{{{labels},result="{reason}"}} 1')
-        try:
-            signal = pathlib.Path("/var/lib/staging-release-gate/private-docs-release.prom").read_text().strip()
-            if signal:
-                lines.append(signal)
-        except FileNotFoundError:
-            pass
+        for metric_file in sorted(pathlib.Path("/var/lib/staging-release-gate").glob("independent-*.prom")):
+            try:
+                lines.extend(metric_file.read_text().splitlines())
+            except FileNotFoundError:
+                pass
         body = ("\n".join(lines)+"\n").encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; version=0.0.4")

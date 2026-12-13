@@ -1,6 +1,6 @@
 {
   "uid": "homelab-staging-private-docs-rejected",
-  "title": "Staging rejected a Private Docs candidate",
+  "title": "Staging rejected an application candidate",
   "folderUID": "sinless-homelab",
   "ruleGroup": "Staging release gate",
   "condition": "C",
@@ -15,7 +15,7 @@
       "datasourceUid": "grafanacloud-prom",
       "model": {
         "refId": "A",
-        "expr": "max by(app,revision) (homelab_staging_release_failed)",
+        "expr": "max by(app) (homelab_staging_app_release_failed)",
         "instant": true,
         "range": false,
         "datasource": {
@@ -70,7 +70,7 @@
   "execErrState": "Error",
   "for": "0s",
   "annotations": {
-    "summary": "Private Docs candidate {{ $labels.revision }} failed staging validation. Production promotion is blocked."
+    "summary": "Staging rejected the latest candidate for {{ $labels.app }}. A passing retry clears this app's alert."
   },
   "labels": {
     "severity": "warning",
