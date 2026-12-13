@@ -12,6 +12,7 @@ on:
       - 'kubernetes/staging/gitops/nats/**'
       - 'kubernetes/staging/gitops/longhorn/**'
       - 'kubernetes/staging/gitops/kiali/**'
+      - 'kubernetes/staging/gitops/keda/**'
       - 'kubernetes/apps/monitoring/kiali/helmrelease.yaml'
       - 'kubernetes/apps/data/longhorn/helmrelease.yaml'
       - 'kubernetes/staging/gitops/netbox/**'
@@ -80,6 +81,11 @@ jobs:
           if [[ "$version" =~ ^2[.]34[.](0|[1-9][0-9]*)$ ]]; then
             sed -i "s/^      version: .*/      version: \"$version\"/" "$ki"
           fi
+          kd="$bundle/kubernetes/staging/gitops/keda"
+          mkdir -p "$kd"
+          for file in kustomization.yaml namespace.yaml release.yaml; do
+            git show "HEAD:kubernetes/staging/gitops/keda/$file" > "$kd/$file"
+          done
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
           test -f "$bundle/kubernetes/staging/gitops/apps/smoke.yaml"

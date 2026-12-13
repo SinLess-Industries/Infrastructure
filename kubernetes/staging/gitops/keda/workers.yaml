@@ -1,0 +1,194 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "keda-probe-worker",
+    "namespace": "staging-keda"
+  },
+  "spec": {
+    "replicas": 0,
+    "selector": {
+      "matchLabels": {
+        "app": "keda-probe-worker"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "keda-probe-worker"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "volumes": [
+          {
+            "name": "code",
+            "configMap": {
+              "name": "keda-probe-code"
+            }
+          }
+        ],
+        "containers": [
+          {
+            "name": "worker",
+            "image": "docker.io/library/python@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d",
+            "command": [
+              "python",
+              "-u",
+              "/fixture/queue.py",
+              "worker",
+              "keda-probe-nats",
+              "4222"
+            ],
+            "env": [
+              {
+                "name": "NATS_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "keda-probe-auth",
+                    "key": "token"
+                  }
+                }
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "20m",
+                "memory": "32Mi"
+              },
+              "limits": {
+                "memory": "128Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "code",
+                "mountPath": "/fixture",
+                "readOnly": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "keda-probe-driver",
+    "namespace": "staging-keda"
+  },
+  "spec": {
+    "automountServiceAccountToken": false,
+    "securityContext": {
+      "runAsNonRoot": true,
+      "runAsUser": 1000,
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "volumes": [
+      {
+        "name": "code",
+        "configMap": {
+          "name": "keda-probe-code"
+        }
+      }
+    ],
+    "containers": [
+      {
+        "name": "driver",
+        "image": "docker.io/library/python@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d",
+        "command": [
+          "python",
+          "-c",
+          "import time; time.sleep(900)"
+        ],
+        "env": [
+          {
+            "name": "NATS_TOKEN",
+            "valueFrom": {
+              "secretKeyRef": {
+                "name": "keda-probe-auth",
+                "key": "token"
+              }
+            }
+          }
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "20m",
+            "memory": "32Mi"
+          },
+          "limits": {
+            "memory": "128Mi"
+          }
+        },
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "code",
+            "mountPath": "/fixture",
+            "readOnly": true
+          }
+        ]
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "keda.sh/v1alpha1",
+  "kind": "ScaledObject",
+  "metadata": {
+    "name": "keda-probe-worker",
+    "namespace": "staging-keda"
+  },
+  "spec": {
+    "scaleTargetRef": {
+      "name": "keda-probe-worker"
+    },
+    "pollingInterval": 3,
+    "cooldownPeriod": 15,
+    "minReplicaCount": 0,
+    "maxReplicaCount": 3,
+    "triggers": [
+      {
+        "type": "nats-jetstream",
+        "metadata": {
+          "natsServerMonitoringEndpoint": "keda-probe-nats.staging-keda.svc.cluster.local:8222",
+          "account": "$G",
+          "stream": "KEDA_STAGING",
+          "consumer": "KEDA_WORKER",
+          "lagThreshold": "10",
+          "activationLagThreshold": "0"
+        }
+      }
+    ]
+  }
+}
