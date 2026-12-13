@@ -1,0 +1,85 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: fixture
+  annotations:
+    networking.istio.io/service-type: ClusterIP
+spec:
+  gatewayClassName: istio
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: gateway-cert
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: backend-a}
+data:
+  index.html: backend-a
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backend-a}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: backend-a}}
+  template:
+    metadata: {labels: {app: backend-a}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 101, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: nginx
+          image: docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+          ports: [{containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /, port: 8080}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: content, mountPath: /usr/share/nginx/html, readOnly: true}]
+      volumes: [{name: content, configMap: {name: backend-a}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: backend-a}
+spec:
+  selector: {app: backend-a}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: backend-b}
+data:
+  index.html: backend-b
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backend-b}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: backend-b}}
+  template:
+    metadata: {labels: {app: backend-b}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 101, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: nginx
+          image: docker.io/nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+          ports: [{containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /, port: 8080}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: content, mountPath: /usr/share/nginx/html, readOnly: true}]
+      volumes: [{name: content, configMap: {name: backend-b}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: backend-b}
+spec:
+  selector: {app: backend-b}
+  ports: [{port: 8080, targetPort: 8080}]

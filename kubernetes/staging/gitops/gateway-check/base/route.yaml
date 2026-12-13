@@ -1,0 +1,8 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: fixture}
+spec:
+  parentRefs: [{name: fixture, sectionName: https}]
+  hostnames: [route.example.invalid]
+  rules:
+    - backendRefs: [{name: backend-a, port: 8080}]
