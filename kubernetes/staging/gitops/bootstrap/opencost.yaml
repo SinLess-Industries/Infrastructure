@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging-opencost
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: opencost-applier
+  namespace: staging-opencost
+rules:
+- apiGroups: [helm.toolkit.fluxcd.io]
+  resources: [helmreleases]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [source.toolkit.fluxcd.io]
+  resources: [helmrepositories]
+  verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: opencost-applier
+  namespace: staging-opencost
+subjects:
+- kind: ServiceAccount
+  name: staging-applier
+  namespace: flux-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: opencost-applier
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: opencost-candidate
+  namespace: flux-system
+spec:
+  interval: 2m
+  timeout: 8m
+  prune: true
+  wait: true
+  serviceAccountName: staging-applier
+  sourceRef:
+    kind: OCIRepository
+    name: private-docs-candidate
+  targetNamespace: staging-opencost
+  path: ./kubernetes/staging/gitops/opencost

@@ -1,0 +1,62 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging-opencost
+resources:
+- ../../../apps/monitoring/opencost/release.yaml
+- ../../../apps/monitoring/opencost-prometheus/release.yaml
+- ../../../apps/flux-system/repositories/opencost--opencost
+- ../../../apps/flux-system/repositories/opencost--opencost-prometheus
+patches:
+- target:
+    kind: HelmRelease
+    name: opencost
+  patch: |-
+    - op: replace
+      path: /spec/values/opencost/exporter/defaultClusterId
+      value: k8s-staging
+    - op: replace
+      path: /spec/values/opencost/prometheus/internal/namespaceName
+      value: staging-opencost
+- target:
+    kind: HelmRelease
+    name: opencost-prometheus
+  patch: |-
+    - op: replace
+      path: /spec/values/kube-state-metrics/enabled
+      value: true
+    - op: replace
+      path: /spec/values/server/global/scrape_interval
+      value: 20s
+    - op: replace
+      path: /spec/values/server/global/evaluation_interval
+      value: 20s
+    - op: replace
+      path: /spec/values/extraScrapeConfigs
+      value: |
+        - job_name: opencost-kube-state-metrics
+          static_configs:
+          - targets: [cost-prometheus-kube-state-metrics.staging-opencost.svc.cluster.local:8080]
+        - job_name: opencost
+          honor_labels: true
+          static_configs:
+          - targets: [cost-monitoring-opencost.staging-opencost.svc.cluster.local:9003]
+        - job_name: opencost-kubelet-cadvisor
+          scheme: https
+          tls_config:
+            ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+          kubernetes_sd_configs:
+          - role: node
+          relabel_configs:
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: node
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: __metrics_path__
+            regex: (.+)
+            replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_network_.*|container_fs_.*
+            action: keep
