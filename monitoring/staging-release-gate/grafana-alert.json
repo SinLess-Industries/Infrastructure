@@ -1,0 +1,83 @@
+{
+  "uid": "homelab-staging-private-docs-rejected",
+  "title": "Staging rejected a Private Docs candidate",
+  "folderUID": "sinless-homelab",
+  "ruleGroup": "Staging release gate",
+  "condition": "C",
+  "data": [
+    {
+      "refId": "A",
+      "queryType": "",
+      "relativeTimeRange": {
+        "from": 600,
+        "to": 0
+      },
+      "datasourceUid": "grafanacloud-prom",
+      "model": {
+        "refId": "A",
+        "expr": "max by(app,revision) (homelab_staging_release_failed)",
+        "instant": true,
+        "range": false,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "grafanacloud-prom"
+        }
+      }
+    },
+    {
+      "refId": "C",
+      "queryType": "expression",
+      "relativeTimeRange": {
+        "from": 0,
+        "to": 0
+      },
+      "datasourceUid": "__expr__",
+      "model": {
+        "refId": "C",
+        "type": "threshold",
+        "expression": "A",
+        "datasource": {
+          "type": "__expr__",
+          "uid": "__expr__"
+        },
+        "conditions": [
+          {
+            "evaluator": {
+              "type": "gt",
+              "params": [
+                0
+              ]
+            },
+            "operator": {
+              "type": "and"
+            },
+            "query": {
+              "params": [
+                "C"
+              ]
+            },
+            "reducer": {
+              "type": "last",
+              "params": []
+            },
+            "type": "query"
+          }
+        ]
+      }
+    }
+  ],
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "for": "0s",
+  "annotations": {
+    "summary": "Private Docs candidate {{ $labels.revision }} failed staging validation. Production promotion is blocked."
+  },
+  "labels": {
+    "severity": "warning",
+    "cluster": "k8s-staging"
+  },
+  "isPaused": false,
+  "notificationSettings": {
+    "receiver": "Discord-Homelab"
+  }
+}

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 1 && $1 =~ ^[a-f0-9]{64}$ ]]
+base="$HOME/Projects/Infrastructure/.local/prometheus/known_hosts"
+root=$(cd "$(dirname "$0")/../.." && pwd)
+rc=0
+"$root/scripts/check-private-docs-candidate.sh" "$1" || rc=$?
+result=pass
+(( rc == 0 )) || result=fail
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$base" \
+  debian@10.42.0.251 "sudo -n /usr/bin/python3 /usr/local/lib/k8s-app-health/report-release.py '$1' '$result'" </dev/null
+exit "$rc"
