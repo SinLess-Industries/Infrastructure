@@ -1,0 +1,280 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "podinfo"
+      },
+      "spec": {
+        "minReadySeconds": 5,
+        "progressDeadlineSeconds": 600,
+        "replicas": 1,
+        "revisionHistoryLimit": 10,
+        "selector": {
+          "matchLabels": {
+            "app": "podinfo"
+          }
+        },
+        "strategy": {
+          "rollingUpdate": {
+            "maxSurge": 1,
+            "maxUnavailable": 0
+          },
+          "type": "RollingUpdate"
+        },
+        "template": {
+          "metadata": {
+            "annotations": {
+              "proxy.istio.io/config": "{\"holdApplicationUntilProxyStarts\":true,\"terminationDrainDuration\":\"25s\"}",
+              "sidecar.istio.io/proxyCPU": "50m",
+              "sidecar.istio.io/proxyMemory": "96Mi"
+            },
+            "labels": {
+              "app": "podinfo"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [],
+                "image": "ghcr.io/stefanprodan/podinfo:6.9.0",
+                "imagePullPolicy": "IfNotPresent",
+                "lifecycle": {
+                  "preStop": {
+                    "sleep": {
+                      "seconds": 10
+                    }
+                  }
+                },
+                "name": "podinfo",
+                "ports": [
+                  {
+                    "containerPort": 9898,
+                    "name": "http",
+                    "protocol": "TCP"
+                  }
+                ],
+                "readinessProbe": {
+                  "failureThreshold": 3,
+                  "httpGet": {
+                    "path": "/readyz",
+                    "port": "http",
+                    "scheme": "HTTP"
+                  },
+                  "periodSeconds": 2,
+                  "successThreshold": 1,
+                  "timeoutSeconds": 1
+                },
+                "resources": {
+                  "limits": {
+                    "memory": "128Mi"
+                  },
+                  "requests": {
+                    "cpu": "30m",
+                    "memory": "48Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsNonRoot": true,
+                  "runAsUser": 10001,
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File"
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "restartPolicy": "Always",
+            "schedulerName": "default-scheduler",
+            "securityContext": {},
+            "terminationGracePeriodSeconds": 60
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "flagger-loadtester"
+      },
+      "spec": {
+        "progressDeadlineSeconds": 600,
+        "replicas": 1,
+        "revisionHistoryLimit": 10,
+        "selector": {
+          "matchLabels": {
+            "app": "loadtester"
+          }
+        },
+        "strategy": {
+          "rollingUpdate": {
+            "maxSurge": "25%",
+            "maxUnavailable": "25%"
+          },
+          "type": "RollingUpdate"
+        },
+        "template": {
+          "metadata": {
+            "annotations": {
+              "appmesh.k8s.aws/ports": "444",
+              "openservicemesh.io/inbound-port-exclusion-list": "80, 8080",
+              "prometheus.io/port": "8080",
+              "prometheus.io/scrape": "true"
+            },
+            "labels": {
+              "app": "loadtester",
+              "app.kubernetes.io/name": "loadtester"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "command": [
+                  "./loadtester",
+                  "-port=8080",
+                  "-log-level=info",
+                  "-timeout=1h",
+                  "-namespace-regexp="
+                ],
+                "image": "ghcr.io/fluxcd/flagger-loadtester:0.39.0",
+                "imagePullPolicy": "IfNotPresent",
+                "livenessProbe": {
+                  "exec": {
+                    "command": [
+                      "wget",
+                      "--quiet",
+                      "--tries=1",
+                      "--timeout=4",
+                      "--spider",
+                      "http://localhost:8080/healthz"
+                    ]
+                  },
+                  "failureThreshold": 3,
+                  "periodSeconds": 10,
+                  "successThreshold": 1,
+                  "timeoutSeconds": 5
+                },
+                "name": "loadtester",
+                "ports": [
+                  {
+                    "containerPort": 8080,
+                    "name": "http",
+                    "protocol": "TCP"
+                  }
+                ],
+                "readinessProbe": {
+                  "exec": {
+                    "command": [
+                      "wget",
+                      "--quiet",
+                      "--tries=1",
+                      "--timeout=4",
+                      "--spider",
+                      "http://localhost:8080/healthz"
+                    ]
+                  },
+                  "failureThreshold": 3,
+                  "periodSeconds": 10,
+                  "successThreshold": 1,
+                  "timeoutSeconds": 5
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "10m",
+                    "memory": "64Mi"
+                  }
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File"
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "restartPolicy": "Always",
+            "schedulerName": "default-scheduler",
+            "securityContext": {},
+            "terminationGracePeriodSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "flagger.app/v1beta1",
+      "kind": "Canary",
+      "metadata": {
+        "name": "podinfo"
+      },
+      "spec": {
+        "analysis": {
+          "interval": "15s",
+          "maxWeight": 40,
+          "metrics": [
+            {
+              "interval": "30s",
+              "name": "request-success-rate",
+              "thresholdRange": {
+                "min": 99
+              }
+            },
+            {
+              "interval": "30s",
+              "name": "request-duration",
+              "thresholdRange": {
+                "max": 1000
+              }
+            }
+          ],
+          "stepWeight": 20,
+          "threshold": 3,
+          "webhooks": [
+            {
+              "metadata": {
+                "cmd": "curl -fsS --max-time 3 http://podinfo-canary:9898/readyz",
+                "type": "bash"
+              },
+              "name": "smoke",
+              "timeout": "10s",
+              "type": "pre-rollout",
+              "url": "http://flagger-loadtester/"
+            },
+            {
+              "metadata": {
+                "cmd": "hey -z 6s -q 8 -c 2 http://podinfo:9898/"
+              },
+              "name": "traffic",
+              "timeout": "8s",
+              "url": "http://flagger-loadtester/"
+            }
+          ]
+        },
+        "progressDeadlineSeconds": 90,
+        "provider": "istio",
+        "service": {
+          "port": 9898,
+          "portDiscovery": true,
+          "retries": {
+            "attempts": 2,
+            "perTryTimeout": "2s",
+            "retryOn": "gateway-error,connect-failure,refused-stream"
+          }
+        },
+        "targetRef": {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "name": "podinfo"
+        }
+      }
+    }
+  ]
+}
