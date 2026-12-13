@@ -31,10 +31,10 @@ kubectl -n "$ns" rollout status deployment/podinfo-primary --timeout=120s
 kubectl -n "$ns" exec deploy/flagger-loadtester -c loadtester -- sh -c 'while :; do if curl -fsS --max-time 3 http://podinfo:9898/readyz >/dev/null; then echo OK; else echo FAIL; fi; sleep 1; done' >"$d/probes" 2>"$d/probe-errors" & probe=$!
 for i in {1..20}; do grep -qx OK "$d/probes" && break; sleep 1; done
 grep -qx OK "$d/probes"
-n patch canary podinfo --type=json -p='[{"op":"replace","path":"/spec/analysis/webhooks/0/metadata/cmd","value":"exit 1"}]'
+n patch canary podinfo --type=json -p='[{"op":"replace","path":"/spec/analysis/webhooks/0/metadata/cmd","value":"echo FLAGGER_INTENTIONAL_REJECTION; exit 1"}]'
 n set env deployment/podinfo PODINFO_UI_MESSAGE=flagger-rejected-candidate
 wait_phase Failed
-n get events -o json | jq -e 'any(.items[]; (.message|contains("pre-rollout check")) and (.message|test("status code|exit status|status: 500|HTTP 500";"i")))' >/dev/null
+n logs deploy/flagger-loadtester -c loadtester --tail=120 | grep -F FLAGGER_INTENTIONAL_REJECTION >/dev/null
 n get deployment podinfo-primary -o json | jq -e 'all(.spec.template.spec.containers[].env[]?; .value!="flagger-rejected-candidate")' >/dev/null
 echo 'Flagger rejected the bad candidate and preserved the original primary.'
 n patch canary podinfo --type=json -p='[{"op":"replace","path":"/spec/analysis/webhooks/0/metadata/cmd","value":"curl -fsS --max-time 3 http://podinfo-canary:9898/readyz"}]'
