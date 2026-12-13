@@ -1,0 +1,187 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: netbox-queue-check
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    istio-injection: disabled
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: isolate, namespace: netbox-queue-check}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: queue, namespace: netbox-queue-check}
+spec:
+  selector: {app: queue-check}
+  ports:
+    - {name: redis, port: 6379}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: queue, namespace: netbox-queue-check}
+spec:
+  serviceName: queue
+  replicas: 1
+  selector: {matchLabels: {app: queue-check}}
+  template:
+    metadata: {labels: {app: queue-check}}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: talos-staging-worker-01}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: queue
+          image: docker.io/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+          command: [sh, -ec]
+          args:
+            - exec valkey-server --bind 0.0.0.0 --protected-mode yes --requirepass "$REDISCLI_AUTH" --save "" --appendonly yes --appendfsync always --dir /data
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom: {secretKeyRef: {name: queue-auth, key: password}}
+          readinessProbe:
+            exec: {command: [sh, -ec, 'valkey-cli ping | grep -qx PONG']}
+            periodSeconds: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 300m, memory: 128Mi}
+          volumeMounts: [{name: data, mountPath: /data}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        storageClassName: staging-longhorn-test
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 512Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: queue-client, namespace: netbox-queue-check}
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: queue-client
+      image: docker.io/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+      command: [sh, -c, 'sleep infinity']
+      env:
+        - name: REDISCLI_AUTH
+          valueFrom: {secretKeyRef: {name: queue-auth, key: password}}
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {cpu: 200m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres, namespace: netbox-queue-check}
+spec:
+  selector: {app: queue-postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: postgres, namespace: netbox-queue-check}
+spec:
+  selector: {matchLabels: {app: queue-postgres}}
+  template:
+    metadata: {labels: {app: queue-postgres}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+          env:
+            - {name: POSTGRES_USER, value: netbox}
+            - {name: POSTGRES_DB, value: netbox}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: queue-auth, key: db}}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, netbox, -d, netbox, -h, 127.0.0.1]}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 75m, memory: 96Mi}
+            limits: {cpu: 800m, memory: 320Mi}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      volumes: [{name: data, emptyDir: {sizeLimit: 1Gi}}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: netbox-fixture, namespace: netbox-queue-check}
+data:
+  configuration.py: |
+    import os
+    ALLOWED_HOSTS = ["localhost"]
+    SECRET_KEY = os.environ["NETBOX_FIXTURE_KEY"]
+    DATABASE = {"NAME": "netbox", "USER": "netbox", "PASSWORD": os.environ["POSTGRES_PASSWORD"], "HOST": "postgres", "PORT": 5432}
+    REDIS = {
+        name: {"HOST": "queue", "PORT": 6379, "PASSWORD": os.environ["REDISCLI_AUTH"], "DATABASE": db}
+        for name, db in (("tasks", 0), ("caching", 1))
+    }
+    ISOLATED_DEPLOYMENT = True
+    CENSUS_REPORTING_ENABLED = False
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: netbox-runner, namespace: netbox-queue-check}
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: netbox
+      image: ghcr.io/netbox-community/netbox:v4.7.7
+      command: [sh, -c, 'sleep infinity']
+      env:
+        - name: NETBOX_FIXTURE_KEY
+          valueFrom: {secretKeyRef: {name: queue-auth, key: django}}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: queue-auth, key: db}}
+        - name: REDISCLI_AUTH
+          valueFrom: {secretKeyRef: {name: queue-auth, key: password}}
+        - {name: PYTHONPYCACHEPREFIX, value: /tmp/pycache}
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
+        readOnlyRootFilesystem: true
+      resources:
+        requests: {cpu: 150m, memory: 512Mi}
+        limits: {cpu: "1", memory: 2Gi}
+      volumeMounts:
+        - {name: config, mountPath: /etc/netbox/config/configuration.py, subPath: configuration.py, readOnly: true}
+        - {name: tmp, mountPath: /tmp}
+  volumes:
+    - {name: config, configMap: {name: netbox-fixture}}
+    - {name: tmp, emptyDir: {}}
