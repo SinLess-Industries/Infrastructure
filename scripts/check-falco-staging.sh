@@ -40,7 +40,8 @@ done
 kubectl -n "$testns" wait --for=condition=Ready pod/"$positive" pod/"$control" --timeout=90s
 falco=$(kubectl -n "$falcons" get pod -l app.kubernetes.io/name=falco --field-selector spec.nodeName=talos-staging-worker-01 -o json | jq -er '.items[]|select(.status.phase=="Running" and .metadata.deletionTimestamp==null)|.metadata.name' | head -1)
 kubectl -n "$testns" exec "$control" -- /bin/echo normal-workload
-printf 'echo staging-shell-test; exit\n' | script -q -e -c "kubectl -n $testns exec -it $positive -- /bin/sh" /dev/null | grep -q staging-shell-test
+printf 'echo staging-shell-test; exit\n' | script -q -e -c "kubectl -n $testns exec -it $positive -- /bin/sh" /dev/null >"$tmp/terminal"
+grep -q staging-shell-test "$tmp/terminal"
 for i in {1..25}; do
   kubectl -n "$falcons" logs "$falco" -c falco --since-time="$start" >"$tmp/log"
   jq -Rc 'fromjson? | select(.rule=="Terminal shell in container")' "$tmp/log" >"$tmp/events"
