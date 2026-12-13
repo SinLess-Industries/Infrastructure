@@ -10,3 +10,25 @@ Install the timer as the desktop user with access to the staging kubeconfig
 and the GitHub Actions workflow. The worktree and private signing key must
 stay available on the desktop; no promotion happens while it is offline.
 Keep the signing key out of Git. Disable the timer to pause promotion.
+
+The current signed scope (docs-scope/v2) contains the Private Docs workload
+and Public Docs workload, service and assets. Both must be Ready on the exact
+same staging artifact and pass content checks before signing. The production
+bundle is reconstructed from the frozen known-good baseline plus those four
+allowlisted files. The legacy publisher must remain disabled.
+
+## Next application groups
+
+- Homepage: synthetic widget credentials, isolated service discovery and
+  read-only RBAC; verify cards, page rendering and widgets without contacting
+  the production Proxmox API.
+- OpenCost and observability: staging-only metric source; verify collection,
+  queries and UI without writing production telemetry.
+- NetBox, Semaphore, PostgreSQL, NATS and Qdrant: disposable seeded data,
+  persistence and protocol checks; rehearse backup/restore and migrations.
+- Storage, DNS, gateway, Flux, issuers and secret controllers: separate
+  infrastructure suites and disposable dependencies; never use the live
+  cluster as a test fixture. Paused pilots remain paused.
+
+Do not include another app in the scoped production publisher until its
+matching staging tests and immutable inputs have been verified.
