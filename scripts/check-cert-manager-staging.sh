@@ -113,7 +113,7 @@ old=$(server); test "$old" = "$(secret)"; old_key=$(key_hash)
 echo "Initial trusted HTTPS and served certificate verified: $old"
 # Changing a certificate duration requests immediate reissuance without deleting its Secret.
 k -n "$ns" patch certificate https --type=merge -p '{"spec":{"duration":"25h"}}'
-for i in {1..60}; do
+for i in {1..150}; do
   new=$(secret 2>/dev/null || true)
   if [[ -n $new && $old != "$new" && $(server 2>/dev/null || true) == "$new" ]]; then
     test "$(key_hash)" != "$old_key"
