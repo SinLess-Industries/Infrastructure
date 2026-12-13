@@ -11,6 +11,7 @@ on:
       - 'kubernetes/staging/gitops/qdrant/**'
       - 'kubernetes/staging/gitops/nats/**'
       - 'kubernetes/staging/gitops/longhorn/**'
+      - 'kubernetes/staging/gitops/kiali/**'
       - 'kubernetes/apps/data/longhorn/helmrelease.yaml'
       - 'kubernetes/staging/gitops/netbox/**'
       - 'kubernetes/staging/gitops/semaphore/**'
@@ -51,7 +52,7 @@ jobs:
         run: |
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
-          git archive HEAD kubernetes/staging/gitops/apps kubernetes/staging/gitops/private-docs \
+          git archive HEAD kubernetes/staging/gitops/apps kubernetes/staging/gitops/private-docs kubernetes/staging/gitops/kiali \
             kubernetes/apps/management/private-docs/workload.yaml kubernetes/staging/gitops/public-docs \
             kubernetes/apps/management/public-docs kubernetes/staging/gitops/homepage \
             kubernetes/apps/management/homepage/workload.yaml kubernetes/apps/management/homepage/homepage-background.webp \

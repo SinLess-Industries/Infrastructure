@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-client
+  namespace: staging-kiali-mesh
+  labels: {app: mesh-client, version: v1}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: mesh-client}
+  template:
+    metadata:
+      labels: {app: mesh-client, version: v1}
+      annotations:
+        sidecar.istio.io/proxyCPU: 25m
+        sidecar.istio.io/proxyMemory: 64Mi
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: app
+        image: docker.io/library/busybox:1.37.0
+        command: ['sh', '-c', 'sleep infinity']
+        resources:
+          requests: {cpu: 15m, memory: 32Mi}
+          limits: {memory: 96Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-client-metrics
+  namespace: staging-kiali-mesh
+spec:
+  selector: {app: mesh-client}
+  ports: [{name: http-envoy-prom, port: 15090, targetPort: 15090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-echo
+  namespace: staging-kiali-mesh
+  labels: {app: mesh-echo, version: v1}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: mesh-echo}
+  template:
+    metadata:
+      labels: {app: mesh-echo, version: v1}
+      annotations:
+        sidecar.istio.io/proxyCPU: 25m
+        sidecar.istio.io/proxyMemory: 64Mi
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: app
+        image: ghcr.io/stefanprodan/podinfo:6.9.0
+        ports: [{name: http, containerPort: 9898}]
+        readinessProbe:
+          httpGet: {path: /readyz, port: 9898}
+        resources:
+          requests: {cpu: 15m, memory: 32Mi}
+          limits: {memory: 96Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-echo-metrics
+  namespace: staging-kiali-mesh
+spec:
+  selector: {app: mesh-echo}
+  ports: [{name: http-envoy-prom, port: 15090, targetPort: 15090}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-echo
+  namespace: staging-kiali-mesh
+spec:
+  selector: {app: mesh-echo}
+  ports: [{name: http, port: 9898, targetPort: 9898}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-client
+  namespace: staging-kiali-mesh
+spec:
+  selector: {app: mesh-client}
+  ports: [{name: http, port: 8080, targetPort: 8080}]

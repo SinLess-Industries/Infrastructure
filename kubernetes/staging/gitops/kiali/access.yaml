@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: staging-kiali-viewer
+  namespace: staging-kiali
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: staging-kiali-server-namespace-get
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [staging-kiali-mesh, staging-kiali]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: staging-kiali-server-namespace-get
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: staging-kiali-server-namespace-get
+subjects:
+  - kind: ServiceAccount
+    name: kiali
+    namespace: staging-kiali
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: staging-kiali-viewer-namespace-get
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [staging-kiali-mesh]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: staging-kiali-viewer-namespace-get
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: staging-kiali-viewer-namespace-get
+subjects:
+  - kind: ServiceAccount
+    name: staging-kiali-viewer
+    namespace: staging-kiali
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: staging-kiali-viewer
+  namespace: staging-kiali-mesh
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, endpoints, replicationcontrollers]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [daemonsets, deployments, replicasets, statefulsets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [cronjobs, jobs]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.istio.io, security.istio.io, extensions.istio.io, telemetry.istio.io, gateway.networking.k8s.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: staging-kiali-viewer
+  namespace: staging-kiali-mesh
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: staging-kiali-viewer
+subjects:
+  - kind: ServiceAccount
+    name: staging-kiali-viewer
+    namespace: staging-kiali
