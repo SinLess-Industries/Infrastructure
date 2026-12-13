@@ -83,3 +83,51 @@ spec:
         - key: kubernetes.io/hostname
           operator: In
           values: [talos-staging-01]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: staging-nats-fixture-1
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: staging-nats-local
+  claimRef:
+    namespace: staging-nats
+    name: nats-js-nats-1
+  local:
+    path: /var/lib/staging-nats-fixture-1
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values: [talos-staging-01]
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: staging-nats-fixture-2
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: staging-nats-local
+  claimRef:
+    namespace: staging-nats
+    name: nats-js-nats-2
+  local:
+    path: /var/lib/staging-nats-fixture-2
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values: [talos-staging-01]

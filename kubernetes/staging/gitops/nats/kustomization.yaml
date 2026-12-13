@@ -11,12 +11,6 @@ patches:
     name: nats
   patch: |-
     - op: replace
-      path: /spec/values/config/cluster/enabled
-      value: false
-    - op: replace
-      path: /spec/values/config/cluster/replicas
-      value: 1
-    - op: replace
       path: /spec/values/config/jetstream/fileStore/pvc/storageClassName
       value: staging-nats-local
     - op: replace
