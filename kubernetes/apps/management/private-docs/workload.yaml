@@ -11,7 +11,7 @@ spec:
   template:
     metadata:
       annotations:
-        private-docs.sinlessindustries.com/release: astro-acdb453b435a
+        private-docs.sinlessindustries.com/release: astro-ab4e9a553088
       labels: *id001
     spec:
       automountServiceAccountToken: false
@@ -29,7 +29,7 @@ spec:
         - -ec
         - |
           cat /archive/part-00 /archive/part-01 /archive/part-02 /archive/part-03 /archive/part-04 /archive/part-05 /archive/part-06 /archive/part-07 /archive/part-08 /archive/part-09 /archive/part-10 /archive/part-11 /archive/part-12 > /site/site.tar.gz
-          echo 'acdb453b435a5371086a0641ff8bcd2f9e8627c9a0b2dd2156f168dd3607d767  /site/site.tar.gz' | sha256sum -c -
+          echo 'ab4e9a553088ec8cbd700858fba7683f8c1bbbe15dfb00ab176d11bf5190b926  /site/site.tar.gz' | sha256sum -c -
           tar xzf /site/site.tar.gz -C /site
           find /site -mindepth 1 -exec chmod a+rX {} +
           rm /site/site.tar.gz
@@ -77,19 +77,19 @@ spec:
       - name: archive
         projected:
           sources:
-          - configMap: {name: private-docs-astro-acdb453b435a-00}
-          - configMap: {name: private-docs-astro-acdb453b435a-01}
-          - configMap: {name: private-docs-astro-acdb453b435a-02}
-          - configMap: {name: private-docs-astro-acdb453b435a-03}
-          - configMap: {name: private-docs-astro-acdb453b435a-04}
-          - configMap: {name: private-docs-astro-acdb453b435a-05}
-          - configMap: {name: private-docs-astro-acdb453b435a-06}
-          - configMap: {name: private-docs-astro-acdb453b435a-07}
-          - configMap: {name: private-docs-astro-acdb453b435a-08}
-          - configMap: {name: private-docs-astro-acdb453b435a-09}
-          - configMap: {name: private-docs-astro-acdb453b435a-10}
-          - configMap: {name: private-docs-astro-acdb453b435a-11}
-          - configMap: {name: private-docs-astro-acdb453b435a-12}
+          - configMap: {name: private-docs-astro-ab4e9a553088-00}
+          - configMap: {name: private-docs-astro-ab4e9a553088-01}
+          - configMap: {name: private-docs-astro-ab4e9a553088-02}
+          - configMap: {name: private-docs-astro-ab4e9a553088-03}
+          - configMap: {name: private-docs-astro-ab4e9a553088-04}
+          - configMap: {name: private-docs-astro-ab4e9a553088-05}
+          - configMap: {name: private-docs-astro-ab4e9a553088-06}
+          - configMap: {name: private-docs-astro-ab4e9a553088-07}
+          - configMap: {name: private-docs-astro-ab4e9a553088-08}
+          - configMap: {name: private-docs-astro-ab4e9a553088-09}
+          - configMap: {name: private-docs-astro-ab4e9a553088-10}
+          - configMap: {name: private-docs-astro-ab4e9a553088-11}
+          - configMap: {name: private-docs-astro-ab4e9a553088-12}
 ---
 apiVersion: v1
 kind: Service
