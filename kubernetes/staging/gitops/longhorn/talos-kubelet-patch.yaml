@@ -1,0 +1,7 @@
+machine:
+  kubelet:
+    extraMounts:
+    - destination: /var/lib/staging-longhorn-fixture
+      source: /var/lib/staging-longhorn-fixture
+      type: bind
+      options: [bind, rshared, rw]
