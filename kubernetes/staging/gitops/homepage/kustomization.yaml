@@ -19,7 +19,7 @@ patches:
     $patch: delete
 - target:
     kind: ClusterRoleBinding
-    name: homepage
+    name: lan-gateway-homepage
   patch: |-
     apiVersion: rbac.authorization.k8s.io/v1
     kind: ClusterRoleBinding

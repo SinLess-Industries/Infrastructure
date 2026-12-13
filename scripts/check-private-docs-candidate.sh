@@ -57,6 +57,33 @@ asset=$(grep -Eo '/_astro/[a-zA-Z0-9._-]+[.]css' "$d/public" | sort -u | sed -n 
 [[ -n $asset ]]
 curl -fsS --max-time 5 "http://127.0.0.1:$port$asset" -o "$d/public.css"
 test -s "$d/public.css"
+assert_homepage_revision(){
+  local digest sync
+  digest=$(k -n flux-system get ocirepository private-docs-candidate -o jsonpath='{.status.artifact.revision}')
+  sync=$(k -n flux-system get kustomization homepage-candidate -o json)
+  jq -e --arg rev "$digest" 'any(.status.conditions[]; .type=="Ready" and .status=="True") and .status.lastAppliedRevision==$rev and .status.observedGeneration==.metadata.generation' <<<"$sync" >/dev/null
+}
+assert_homepage_revision
+kill "$p" 2>/dev/null || :
+p=
+k -n staging-homepage rollout status deploy/homepage --timeout=65s
+k -n staging-homepage port-forward --address 127.0.0.1 service/homepage :3000 >"$d/forward-homepage" 2>&1 & p=$!
+port=
+for i in {1..15}; do
+ port=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) -> 3000$/\1/p' "$d/forward-homepage" | head -1)
+ [[ -z $port ]] || break
+ kill -0 "$p"; sleep 1
+done
+[[ $port =~ ^[0-9]+$ ]]
+probe(){ curl -fsS --max-time 7 -H 'Host: 127.0.0.1:13000' "http://127.0.0.1:$port/$1"; }
+probe api/healthcheck >/dev/null
+probe '' >"$d/homepage"
+grep -Fq 'SinLess Industries Homelab' "$d/homepage"
+probe api/services >"$d/services"
+grep -Fq 'PVE-01' "$d/services" || grep -Fiq 'pve-01.local.sinlessindustries.com' "$d/services"
+probe images/homepage-background.webp >"$d/background"
+test -s "$d/background"
+assert_homepage_revision
 assert_public_revision
 assert_revision
-printf 'Private and Public Docs passed staging at %s\n' "$candidate"
+printf 'Docs and Homepage passed staging at %s\n' "$candidate"
