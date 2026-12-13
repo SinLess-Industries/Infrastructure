@@ -23,3 +23,17 @@ The worker uses the same staging Talos cluster secrets and API, without
 bootstrapping a second control plane. Its verified DHCP address is 10.42.0.67
 for MAC 02:51:59:00:01:02. Keep the dedicated staging deploy token scoped to
 VMs 258 and 259. No credentials or state belong in Git.
+
+## Optional second control-plane VM
+
+The optional SSD-backed peer is VM 260 on PVE-01. Enabling
+`enable_control_plane_02` with no peer IP only provisions the VM; it does not
+change etcd membership. Use a dedicated deployment credential scoped to the
+new VM and the minimum storage/ISO audit access. Review a saved plan that
+contains no changes to the existing guests, bootstrap, or production.
+
+Do not join the peer while the original control plane is timing out. Verify
+etcd health and a fresh recoverable snapshot first. Two etcd voters require
+both nodes and do not tolerate a single failure. For availability, plan three
+control-plane members across separate hosts and a staging API endpoint that
+does not depend on the original node. The current endpoint is unchanged.
