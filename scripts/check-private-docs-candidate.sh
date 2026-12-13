@@ -13,6 +13,13 @@ assert_revision(){
   jq -e --arg rev "$candidate" 'any(.status.conditions[]; .type=="Ready" and .status=="True") and .status.artifact.metadata["org.opencontainers.image.revision"]==$rev' <<<"$source" >/dev/null
   jq -e --arg rev "$live" 'any(.status.conditions[]; .type=="Ready" and .status=="True") and .status.lastAppliedRevision==$rev and .status.observedGeneration==.metadata.generation' <<<"$sync" >/dev/null
 }
+assert_public_revision(){
+  local digest sync
+  digest=$(k -n flux-system get ocirepository private-docs-candidate -o jsonpath='{.status.artifact.revision}')
+  sync=$(k -n flux-system get kustomization public-docs-candidate -o json)
+  jq -e --arg rev "$digest" 'any(.status.conditions[]; .type=="Ready" and .status=="True") and .status.lastAppliedRevision==$rev and .status.observedGeneration==.metadata.generation' <<<"$sync" >/dev/null
+}
+assert_public_revision
 assert_revision
 d=$(mktemp -d); chmod 700 "$d"
 p=
@@ -32,5 +39,24 @@ for page in index.html site.css operations.html; do
   test -s "$d/$page"
 done
 grep -Fiq 'SinLess Industries Private Docs' "$d/index.html"
+kill "$p" 2>/dev/null || :
+p=
+k -n staging-public-docs rollout status deploy/public-docs --timeout=65s
+k -n staging-public-docs port-forward --address 127.0.0.1 service/public-docs :8080 >"$d/forward-public" 2>&1 & p=$!
+port=
+for i in {1..15}; do
+ port=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) -> 8080$/\1/p' "$d/forward-public" | head -1)
+ [[ -z $port ]] || break
+ kill -0 "$p"
+ sleep 1
+done
+[[ $port =~ ^[0-9]+$ ]]
+curl -fsS --max-time 5 "http://127.0.0.1:$port/" -o "$d/public"
+grep -Fq 'Home | SinLess Industries' "$d/public"
+asset=$(grep -Eo '/_astro/[a-zA-Z0-9._-]+[.]css' "$d/public" | sort -u | sed -n '1p')
+[[ -n $asset ]]
+curl -fsS --max-time 5 "http://127.0.0.1:$port$asset" -o "$d/public.css"
+test -s "$d/public.css"
+assert_public_revision
 assert_revision
-printf 'Staging checked %s\n' "$candidate"
+printf 'Private and Public Docs passed staging at %s\n' "$candidate"

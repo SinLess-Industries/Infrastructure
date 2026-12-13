@@ -19,13 +19,17 @@ digest=$(jq -er '.status.artifact.revision' <<<"$src")
 if ! jq -e --arg digest "$digest" '.status.lastAttemptedRevision==$digest and (.status.conditions[]?|select(.type=="Ready")|.status!="Unknown")' <<<"$sync" >/dev/null; then
     exit 0
 fi
+pub=$(kubectl --request-timeout=8s -n flux-system get kustomization public-docs-candidate -o json)
+if ! jq -e --arg digest "$digest" '.status.lastAttemptedRevision==$digest and (.status.conditions[]?|select(.type=="Ready")|.status!="Unknown")' <<<"$pub" >/dev/null; then
+    exit 0
+fi
 if ! monitoring/staging-release-gate/check-and-report.sh "$rev"; then
     printf '%s\n' "$rev" >"$d/last-decision"
     echo "Rejected $rev in staging."
     exit 0
 fi
 # Sign only after the probe has verified this exact revision twice.
-printf 'private-docs/v1:%s' "$rev" >"$d/decision"
+printf 'docs-scope/v2:%s' "$rev" >"$d/decision"
 sig=$(openssl pkeyutl -sign -rawin -inkey "$d/signing.key" -in "$d/decision" | base64 -w0)
 gh workflow run promote-private-docs.yaml --repo SinLess-Industries/Infrastructure --ref main -f "candidate=$rev" -f "signature=$sig"
 printf '%s\n' "$rev" >"$d/last-decision"
