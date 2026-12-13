@@ -16,6 +16,7 @@ on:
       - 'kubernetes/staging/gitops/falco/**'
       - 'kubernetes/staging/gitops/velero/**'
       - 'kubernetes/staging/gitops/external-secrets/**'
+      - 'kubernetes/apps/security/external-secrets/release.yaml'
       - 'kubernetes/apps/data/velero/helmrelease.yaml'
       - 'kubernetes/apps/security/falco/release.yaml'
       - 'kubernetes/apps/automation/keda/release.yaml'
@@ -105,6 +106,11 @@ jobs:
           version=$(sed -n 's/^      version: //p' kubernetes/apps/data/velero/helmrelease.yaml | tr -d '"')
           if [[ "$version" =~ ^12[.]2[.](0|[1-9][0-9]*)$ ]]; then
             sed -i "s/^      version: .*/      version: $version/" "$ve"
+          fi
+          es="$bundle/kubernetes/staging/gitops/external-secrets/release.yaml"
+          version=$(sed -n 's/^      version: //p' kubernetes/apps/security/external-secrets/release.yaml | tr -d '"')
+          if [[ "$version" =~ ^2[.]15[.](0|[1-9][0-9]*)$ ]]; then
+            sed -i "s/^      version: .*/      version: \"$version\"/" "$es"
           fi
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
