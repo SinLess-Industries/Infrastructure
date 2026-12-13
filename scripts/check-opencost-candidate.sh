@@ -28,9 +28,12 @@ curl -fsS --max-time 8 "http://127.0.0.1:$ui/" > "$d/ui"
 grep -Fq opencost-theme "$d/ui"
 # Require actual usage-derived cost for a namespace, not a 200 with empty allocations.
 curl -fsS --max-time 35 "http://127.0.0.1:$api/allocation/compute?window=10m&aggregate=namespace&resolution=20s" > "$d/alloc"
-jq -e '.code==200 and any(.data[]|to_entries[]; .key!="__idle__" and .key!="__unallocated__" and ((.value.totalCost // ((.value.cpuCost // 0)+(.value.ramCost // 0))) > 0))' "$d/alloc" >/dev/null
+has_allocation(){
+  jq -e '.code==200 and any(.data[]|to_entries[]; .key=="staging-opencost" and ((.value.totalCost // ((.value.cpuCost // 0)+(.value.ramCost // 0))) > 0))' "$1" >/dev/null
+}
+has_allocation "$d/alloc"
 # OpenCost UI must proxy its allocation API as well.
 curl -fsS --max-time 35 "http://127.0.0.1:$ui/model/allocation/compute?window=10m&aggregate=namespace&resolution=20s" > "$d/ui-alloc"
-jq -e '.code==200 and (.data|length>0)' "$d/ui-alloc" >/dev/null
+has_allocation "$d/ui-alloc"
 verify "$1"
 echo 'OpenCost UI, health endpoint and nonzero namespace allocations verified.'
