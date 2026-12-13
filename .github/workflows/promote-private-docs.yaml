@@ -48,6 +48,7 @@ jobs:
           [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared|istio|kubescape|postgres|kubeblocks|metallb|coredns)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
+          [[ "$APP" != metallb ]] || scope=app-scope/v2/metallb
           printf '%s:%s' "$scope" "$CANDIDATE" > "$RUNNER_TEMP/decision"
           openssl pkeyutl -verify -pubin -inkey "$RUNNER_TEMP/gate.pub" -rawin \
             -in "$RUNNER_TEMP/decision" -sigfile "$RUNNER_TEMP/signature"
