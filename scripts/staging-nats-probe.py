@@ -7,7 +7,7 @@ import socket
 import sys
 
 phase, port, stream = sys.argv[1:]
-assert phase in {"write", "verify", "cleanup", "reject"} and re.fullmatch(r"STAGING_[A-F0-9]+", stream)
+assert phase in {"write", "verify", "cleanup", "reject", "leader", "failover"} and re.fullmatch(r"STAGING_[A-F0-9]+", stream)
 subject = "staging.probe." + stream
 payload = ("synthetic:" + stream).encode()
 
@@ -48,9 +48,16 @@ with socket.create_connection(("127.0.0.1", int(port)), timeout=8) as conn:
 
     if phase == "write":
         api("STREAM.CREATE." + stream, {"name": stream, "subjects": [subject], "storage": "file",
-                                       "num_replicas": 1, "max_msgs": 1, "max_age": 600_000_000_000})
+                                       "num_replicas": 3, "max_msgs": 1, "max_age": 600_000_000_000})
         ack = json.loads(request(subject, payload))
         assert ack.get("stream") == stream and ack.get("seq") == 1, ack
+    elif phase in {"leader", "failover"}:
+        info = api("STREAM.INFO." + stream)
+        peers = info["cluster"].get("replicas", [])
+        assert info["config"]["num_replicas"] == 3 and len(peers) == 2
+        if phase == "leader":
+            assert all(peer["current"] for peer in peers), peers
+        print(info["cluster"]["leader"])
     elif phase == "verify":
         info = api("STREAM.INFO." + stream)
         assert info["config"]["storage"] == "file" and info["state"]["messages"] == 1
