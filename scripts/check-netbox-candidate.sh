@@ -10,6 +10,12 @@ verify(){
     jq -er --arg revision "main@sha256:$1" 'select(.status.artifact.metadata["org.opencontainers.image.revision"]==$revision)|.status.artifact.revision')
   kubectl -n flux-system get ks netbox-candidate -o json |
     jq -e --arg digest "$digest" '.status.lastAppliedRevision==$digest and .status.observedGeneration==.metadata.generation and any(.status.conditions[];.type=="Ready" and .status=="True")' >/dev/null
+  for obj in hr/netbox sts/netbox-postgresql sts/netbox-kv deploy/netbox deploy/netbox-worker; do
+    n get "$obj" -o json | jq -e '
+      .metadata.generation == .status.observedGeneration and
+      (if .kind == "HelmRelease" then any(.status.conditions[]; .type=="Ready" and .status=="True")
+       else .spec.replicas==1 and .status.readyReplicas==1 end)' >/dev/null
+  done
 }
 db(){ n exec deploy/netbox -c netbox -- /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py shell -c "$1"; }
 pod(){ n get pods -l app.kubernetes.io/instance=netbox,app.kubernetes.io/component=netbox -o json | jq -er '[.items[]|select(.metadata.deletionTimestamp==null)]|.[0].metadata.uid'; }
