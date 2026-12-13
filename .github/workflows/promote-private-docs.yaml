@@ -45,7 +45,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared|istio|kubescape|postgres|kubeblocks|metallb|coredns|alloy|flagger|retire-edge|kube-state-metrics)$ ]]
+          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared|istio|kubescape|postgres|kubeblocks|metallb|coredns|alloy|flagger|retire-edge|kube-state-metrics|metrics-server)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           [[ "$APP" != metallb ]] || scope=app-scope/v2/metallb
@@ -166,6 +166,37 @@ jobs:
           assert load(sys.argv[1]) == load(sys.argv[2]), "Alloy runtime changes require exact staging coverage"
           PYTHON
             cp "$RUNNER_TEMP/alloy.yaml" "$live/$path/helmrelease.yaml"
+            rm -rf "$bundle"
+            mv "$live" "$bundle"
+            python3 scripts/check-flux-bundle.py "$bundle"
+            exit 0
+          fi
+          if [[ "$APP" == metrics-server ]]; then
+            app=kubernetes/apps/kube-system/metrics-server
+            path="$app/helmrelease.yaml"
+            git show "$CANDIDATE:$path" > "$RUNNER_TEMP/metrics-server.yaml"
+            for file in "$app/kustomization.yaml" kubernetes/apps/flux-system/kustomizations/kube-system/metrics-server.yaml kubernetes/apps/flux-system/repositories/kube-system--metrics-server/repository.yaml; do
+              git show "$CANDIDATE:$file" | cmp - "$live/$file"
+            done
+            python3 -m venv "$RUNNER_TEMP/metrics-server-validator"
+            "$RUNNER_TEMP/metrics-server-validator/bin/pip" -q install PyYAML==6.0.3
+            "$RUNNER_TEMP/metrics-server-validator/bin/python" - "$live/$path" "$RUNNER_TEMP/metrics-server.yaml" <<'PYTHON'
+          import sys, yaml
+          def normalized(path):
+              with open(path) as f:
+                  d=yaml.safe_load(f)
+              assert d["kind"]=="HelmRelease"
+              assert d["metadata"]["name"]=="metrics-server" and d["metadata"]["namespace"]=="kube-system"
+              assert d["spec"]["chart"]["spec"]["version"]=="3.14.0"
+              ann=d["spec"].get("commonMetadata", {}).get("annotations", {})
+              for key in ("metadata.sinlessindustries.com/description", "metadata.sinlessindustries.com/source"):
+                  if key in ann:
+                      value=ann.pop(key)
+                      assert isinstance(value,str) and len(value)<=1024
+              return d
+          assert normalized(sys.argv[1])==normalized(sys.argv[2]), "Only descriptive release annotations are covered"
+          PYTHON
+            cp "$RUNNER_TEMP/metrics-server.yaml" "$live/$path"
             rm -rf "$bundle"
             mv "$live" "$bundle"
             python3 scripts/check-flux-bundle.py "$bundle"
