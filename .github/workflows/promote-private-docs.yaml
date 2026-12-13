@@ -49,6 +49,7 @@ jobs:
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           [[ "$APP" != metallb ]] || scope=app-scope/v2/metallb
+          [[ "$APP" != netbox ]] || scope=app-scope/v2/netbox
           printf '%s:%s' "$scope" "$CANDIDATE" > "$RUNNER_TEMP/decision"
           openssl pkeyutl -verify -pubin -inkey "$RUNNER_TEMP/gate.pub" -rawin \
             -in "$RUNNER_TEMP/decision" -sigfile "$RUNNER_TEMP/signature"

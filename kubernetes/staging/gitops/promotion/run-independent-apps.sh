@@ -6,8 +6,8 @@ cd "$(dirname "$0")/../../../.."
 d=$HOME/Projects/Infrastructure/.local/private-docs-gate
 mode=${1:-regular}
 case "$mode" in
-  regular) apps=(public-docs homepage qdrant opencost nats netbox semaphore);;
-  longhorn|kiali|keda|falco|velero|external-secrets|cert-manager) apps=("$mode");;
+  regular) apps=(public-docs homepage qdrant opencost nats semaphore);;
+  netbox|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager) apps=("$mode");;
   *) exit 2;;
 esac
 exec 9>"$d/independent-$mode.lock"
@@ -43,6 +43,7 @@ for app in "${apps[@]}"; do
   if [[ $app != public-docs ]]; then paths+=("${paths[0]%/*}/kustomization.yaml"); fi
   fingerprint(){
     local path
+    if [[ $app == netbox ]]; then printf "%s\n" "app-scope/v2/netbox"; fi
     for path in "${paths[@]}"; do
       if [[ $app != public-docs && $path == */kustomization.yaml ]] &&
          git diff --quiet bd20f2b0d2ec5e1a4a0c1f934cece0157a517ac33de68d95cc5f0e1aa113e68c "$1" -- "$path"; then
@@ -70,6 +71,7 @@ for app in "${apps[@]}"; do
   kubectl --request-timeout=8s -n flux-system get ks "$app-candidate" -o json | jq -e --arg d "$digest" '.status.lastAttemptedRevision==$d and any(.status.conditions[];.type=="Ready" and .status!="Unknown")' >/dev/null || continue
   probe="scripts/check-$app-candidate.sh"
   if [[ $app == public-docs || $app == homepage ]]; then probe=scripts/check-private-docs-candidate.sh; fi
+  if [[ $app == netbox ]]; then probe=scripts/check-netbox-full-candidate.sh; fi
   if ! DOCS_PROBE_APP="$app" "$probe" "$rev"; then
     printf '%s\n' "$rev" >"$d/$app-rejected"
     monitoring/staging-release-gate/report-independent.sh "$app" "$rev" fail || echo "Could not report $app staging result" >&2
@@ -77,7 +79,14 @@ for app in "${apps[@]}"; do
     continue
   fi
     if monitoring/staging-release-gate/report-independent.sh "$app" "$rev" pass; then rm -f "$d/$app-rejected" "$d/$app-scope-blocked"; else echo "Could not report $app staging result" >&2; fi
-  printf 'app-scope/v1/%s:%s' "$app" "$rev" >"$decision"
+  if [[ $app == netbox ]]; then
+    fresh=$(kubectl --request-timeout=8s -n flux-system get ocirepository private-docs-candidate -o json) || continue
+    [[ $(jq -er '.status.artifact.revision' <<<"$fresh") == "$digest" &&
+       $(jq -er '.status.artifact.metadata["org.opencontainers.image.revision"]' <<<"$fresh") == "$ref" ]] || continue
+    printf 'app-scope/v2/netbox:%s' "$rev" >"$decision"
+  else
+    printf 'app-scope/v1/%s:%s' "$app" "$rev" >"$decision"
+  fi
   sig=$(openssl pkeyutl -sign -rawin -inkey "$d/signing.key" -in "$decision" | base64 -w0)
   if url=$(gh workflow run promote-private-docs.yaml --repo "$repo" --ref main -f "app=$app" -f "candidate=$rev" -f "signature=$sig") &&
      [[ $url =~ /actions/runs/([0-9]+)$ ]] && gh run watch "${BASH_REMATCH[1]}" -R "$repo" --exit-status --interval 5; then
