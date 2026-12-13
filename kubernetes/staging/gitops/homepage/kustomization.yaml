@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging-homepage
+resources:
+- ../../../apps/management/homepage/workload.yaml
+configMapGenerator:
+- name: homepage-artwork
+  files:
+  - ../../../apps/management/homepage/homepage-background.webp
+patches:
+- target:
+    kind: ClusterRole
+    name: homepage
+  patch: |-
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRole
+    metadata:
+      name: homepage
+    $patch: delete
+- target:
+    kind: ClusterRoleBinding
+    name: homepage
+  patch: |-
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRoleBinding
+    metadata:
+      name: homepage
+    $patch: delete
+- target:
+    kind: Deployment
+    name: homepage
+  patch: |-
+    - op: add
+      path: /spec/template/spec/automountServiceAccountToken
+      value: false

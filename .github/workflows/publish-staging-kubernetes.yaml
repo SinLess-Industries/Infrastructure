@@ -6,6 +6,9 @@ on:
       - 'kubernetes/staging/gitops/apps/**'
       - 'kubernetes/staging/gitops/private-docs/**'
       - 'kubernetes/staging/gitops/public-docs/**'
+      - 'kubernetes/staging/gitops/homepage/**'
+      - 'kubernetes/apps/management/homepage/workload.yaml'
+      - 'kubernetes/apps/management/homepage/homepage-background.webp'
       - 'kubernetes/apps/management/public-docs/**'
       - 'kubernetes/apps/management/private-docs/workload.yaml'
       - '.github/workflows/publish-staging-kubernetes.yaml'
@@ -33,7 +36,8 @@ jobs:
           mkdir -p "$bundle"
           git archive HEAD kubernetes/staging/gitops/apps kubernetes/staging/gitops/private-docs \
             kubernetes/apps/management/private-docs/workload.yaml kubernetes/staging/gitops/public-docs \
-            kubernetes/apps/management/public-docs | tar -xf - -C "$bundle"
+            kubernetes/apps/management/public-docs kubernetes/staging/gitops/homepage \
+            kubernetes/apps/management/homepage/workload.yaml kubernetes/apps/management/homepage/homepage-background.webp | tar -xf - -C "$bundle"
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
           test -f "$bundle/kubernetes/staging/gitops/apps/smoke.yaml"
