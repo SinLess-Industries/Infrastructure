@@ -11,7 +11,9 @@ cleanup(){ [[ -z $probe ]] || kill "$probe" 2>/dev/null || true; if ((created));
 trap cleanup EXIT
 k create ns "$ns"; created=1
 k label ns "$ns" istio-injection=enabled pod-security.kubernetes.io/enforce=privileged pod-security.kubernetes.io/audit=restricted pod-security.kubernetes.io/warn=restricted
-n apply -f kubernetes/staging/gitops/flagger-check/fixture.json
+jq --arg url "http://flagger-loadtester.$ns.svc.cluster.local/" '
+   (.items[]|select(.kind=="Canary")|.spec.analysis.webhooks[].url)=$url
+' kubernetes/staging/gitops/flagger-check/fixture.json | n apply -f -
 if ! kubectl -n "$ns" rollout status deployment/flagger-loadtester --timeout=240s; then
   n get pods -o wide
   n get events --sort-by=.lastTimestamp | tail -20
@@ -32,6 +34,7 @@ grep -qx OK "$d/probes"
 n patch canary podinfo --type=json -p='[{"op":"replace","path":"/spec/analysis/webhooks/0/metadata/cmd","value":"exit 1"}]'
 n set env deployment/podinfo PODINFO_UI_MESSAGE=flagger-rejected-candidate
 wait_phase Failed
+n get events -o json | jq -e 'any(.items[]; (.message|contains("pre-rollout check")) and (.message|test("status code|exit status|status: 500|HTTP 500";"i")))' >/dev/null
 n get deployment podinfo-primary -o json | jq -e 'all(.spec.template.spec.containers[].env[]?; .value!="flagger-rejected-candidate")' >/dev/null
 echo 'Flagger rejected the bad candidate and preserved the original primary.'
 n patch canary podinfo --type=json -p='[{"op":"replace","path":"/spec/analysis/webhooks/0/metadata/cmd","value":"curl -fsS --max-time 3 http://podinfo-canary:9898/readyz"}]'
