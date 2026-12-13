@@ -14,6 +14,7 @@ on:
       - 'kubernetes/staging/gitops/kiali/**'
       - 'kubernetes/staging/gitops/keda/**'
       - 'kubernetes/staging/gitops/falco/**'
+      - 'kubernetes/staging/gitops/velero/**'
       - 'kubernetes/apps/security/falco/release.yaml'
       - 'kubernetes/apps/automation/keda/release.yaml'
       - 'kubernetes/apps/monitoring/kiali/helmrelease.yaml'
@@ -57,7 +58,7 @@ jobs:
         run: |
           bundle="$RUNNER_TEMP/bundle"
           mkdir -p "$bundle"
-          git archive HEAD kubernetes/staging/gitops/apps kubernetes/staging/gitops/private-docs kubernetes/staging/gitops/kiali kubernetes/staging/gitops/falco \
+          git archive HEAD kubernetes/staging/gitops/apps kubernetes/staging/gitops/private-docs kubernetes/staging/gitops/kiali kubernetes/staging/gitops/falco kubernetes/staging/gitops/velero \
             kubernetes/apps/management/private-docs/workload.yaml kubernetes/staging/gitops/public-docs \
             kubernetes/apps/management/public-docs kubernetes/staging/gitops/homepage \
             kubernetes/apps/management/homepage/workload.yaml kubernetes/apps/management/homepage/homepage-background.webp \

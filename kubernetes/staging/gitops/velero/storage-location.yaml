@@ -1,0 +1,20 @@
+apiVersion: velero.io/v1
+kind: BackupStorageLocation
+metadata:
+  name: staging-store
+  namespace: staging-velero
+spec:
+  provider: aws
+  objectStorage:
+    bucket: velero-staging
+    prefix: staging-acceptance
+  config:
+    region: us-east-1
+    s3ForcePathStyle: 'true'
+    s3Url: http://staging-velero-store.staging-velero.svc.cluster.local:9000
+    checksumAlgorithm: ''
+  credential:
+    name: staging-velero-credentials
+    key: cloud
+  validationFrequency: 15s
+  default: true
