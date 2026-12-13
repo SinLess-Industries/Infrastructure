@@ -59,3 +59,16 @@ The existing worker on PVE-04 and production are not part of this change.
    Validate the VIP with the staging CA; avoid making any unrelated current
    machine-config changes. Test loss of one staging control plane after all
    three members are healthy and back up again.
+
+
+Live staging HA addresses: 10.42.0.66 (PVE-02), 10.42.0.70 (PVE-01),
+10.42.0.71 (PVE-03), and shared API https://10.42.0.4:6443. The peer
+addresses changed once between ISO boot and installation; their Talos
+configuration pins the post-install addresses. Keep these addresses out of
+other allocations, including DHCP assignment. Confirm current DHCP
+reservations/exclusions in UniFi before reusing or expanding the DHCP pool.
+
+The VM and initial join resources are in staging Terraform state. The live
+endpoint and address migration were applied by narrow Talos patches to
+preserve node-local settings. Do not apply a full Terraform plan that wants
+to undo live Talos extensions, storage mounts, or other unrelated drift.
