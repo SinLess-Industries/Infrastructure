@@ -41,8 +41,13 @@ does not depend on the original node. The current endpoint is unchanged.
 ## Three-member staging control plane
 
 The primary (258) is on PVE-02 NVMe. The optional peers are VM 260 on
-PVE-01 and VM 261 on PVE-03. Check host memory and latency before placement.
-The existing worker on PVE-04 and production are not part of this change.
+PVE-01 and VM 261 on PVE-04's dedicated Kingston SSD datastore
+(`pve04-staging-ssd`, node-local LVM). The existing staging worker and
+production guests are not moved. VM 261 previously ran on PVE-03's
+rotating storage; the three voting peers remain on separate hosts.
+The datastore must already exist before provisioning. For a fresh VM 261
+installation only, set `control_plane_03_attach_installer = true` until
+Talos is installed; leave it false for the running VM.
 
 1. Verify a new staging etcd snapshot and copy it off all three target hosts.
 2. Confirm two fixed peer leases and a vacant same-subnet API VIP outside
@@ -62,7 +67,7 @@ The existing worker on PVE-04 and production are not part of this change.
 
 
 Live staging HA addresses: 10.42.0.66 (PVE-02), 10.42.0.70 (PVE-01),
-10.42.0.71 (PVE-03), and shared API https://10.42.0.4:6443. The peer
+10.42.0.71 (PVE-04), and shared API https://10.42.0.4:6443. The peer
 addresses changed once between ISO boot and installation; their Talos
 configuration pins the post-install addresses. Keep these addresses out of
 other allocations, including DHCP assignment. Confirm current DHCP

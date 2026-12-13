@@ -14,12 +14,18 @@ variable "control_plane_03_ip" {
   }
 }
 
+variable "control_plane_03_attach_installer" {
+  description = "Attach the Talos installer only for a new or explicitly recovering staging VM 261."
+  type        = bool
+  default     = false
+}
+
 module "control_plane_03" {
   count  = var.enable_control_plane_03 ? 1 : 0
   source = "../../modules/proxmox-vm"
   vm = {
     name          = "talos-staging-cp-03"
-    node_name     = "pve-03"
+    node_name     = "pve-04"
     vm_id         = 261
     description   = "Additional control-plane peer for k8s-staging only"
     tags          = ["talos", "k8s-staging"]
@@ -30,10 +36,10 @@ module "control_plane_03" {
     cpu_type      = "host"
     memory_mib    = 3072
     machine       = "q35"
-    efi_datastore = "local-lvm"
-    boot_order    = ["scsi0", "ide2"]
-    disks         = [{ datastore_id = "local-lvm", size_gib = 32 }]
-    iso           = { file_id = "local:iso/talos-v1.12.6-amd64.iso" }
+    efi_datastore = "pve04-staging-ssd"
+    boot_order    = var.control_plane_03_attach_installer ? ["scsi0", "ide2"] : ["scsi0"]
+    iso           = var.control_plane_03_attach_installer ? { file_id = "local:iso/talos-v1.12.6-amd64.iso" } : null
+    disks         = [{ datastore_id = "pve04-staging-ssd", size_gib = 32 }]
     networks      = [{ bridge = "vmbr0", mac_address = "02:51:61:00:01:02" }]
   }
 }
