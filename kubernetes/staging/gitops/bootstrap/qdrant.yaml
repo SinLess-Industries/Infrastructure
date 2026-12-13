@@ -72,7 +72,7 @@ spec:
     namespace: staging-qdrant
     name: storage-qdrant-0
   local:
-    path: /var/mnt/staging-qdrant-fixture
+    path: /var/lib/staging-qdrant-fixture
   nodeAffinity:
     required:
       nodeSelectorTerms:
