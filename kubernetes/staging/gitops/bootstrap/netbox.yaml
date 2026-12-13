@@ -50,7 +50,20 @@ spec:
   interval: 2m
   timeout: 28m
   prune: true
-  wait: true
+  wait: false
+  healthChecks:
+  - apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    name: netbox
+    namespace: staging-netbox
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    name: netbox-postgresql
+    namespace: staging-netbox
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    name: netbox-kv
+    namespace: staging-netbox
   serviceAccountName: staging-applier
   sourceRef:
     kind: OCIRepository
