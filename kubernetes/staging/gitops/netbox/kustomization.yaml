@@ -20,6 +20,12 @@ patches:
           name: RetryOnFailure
           retryInterval: 30s
     - op: add
+      path: /spec/upgrade
+      value:
+        strategy:
+          name: RetryOnFailure
+          retryInterval: 30s
+    - op: add
       path: /spec/values/startupProbe
       value:
         failureThreshold: 140
