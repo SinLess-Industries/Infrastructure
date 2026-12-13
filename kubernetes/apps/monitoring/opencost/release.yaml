@@ -27,9 +27,19 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
     opencost:
       exporter:
         defaultClusterId: k8s-prod
+        securityContext:
+          runAsUser: 65534
+          runAsGroup: 65534
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
         resources:
           requests:
             cpu: 50m
@@ -42,5 +52,11 @@ spec:
           namespaceName: monitoring
       ui:
         enabled: true
+        securityContext:
+          runAsUser: 65534
+          runAsGroup: 65534
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
   dependsOn:
   - name: opencost-prometheus
