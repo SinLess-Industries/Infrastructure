@@ -4,6 +4,7 @@ resources:
 - routes.yaml
 - longhorn-auth.yaml
 - restored-dashboards.yaml
+- opencost.yaml
 generatorOptions:
   disableNameSuffixHash: true
 configMapGenerator:

@@ -190,3 +190,15 @@ spec:
     allowedRoutes:
       namespaces:
         from: Same
+  - name: opencost-lan
+    hostname: opencost.local.sinlessindustries.com
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: opencost-acme-tls
+    allowedRoutes:
+      namespaces:
+        from: Same

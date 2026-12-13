@@ -7,7 +7,7 @@ spec:
   from:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
-    namespace: lan-gateway
+    namespace: networking
   to:
   - group: ''
     kind: Service
