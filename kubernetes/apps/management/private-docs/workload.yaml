@@ -11,7 +11,7 @@ spec:
   template:
     metadata:
       annotations:
-        private-docs.sinlessindustries.com/release: astro-8904a2ff9935
+        private-docs.sinlessindustries.com/release: astro-8005fa7f8b27
       labels: *id001
     spec:
       automountServiceAccountToken: false
@@ -28,8 +28,8 @@ spec:
         - sh
         - -ec
         - |
-          cat /archive/part-00 /archive/part-01 /archive/part-02 /archive/part-03 /archive/part-04 /archive/part-05 /archive/part-06 /archive/part-07 > /site/site.tar.gz
-          echo '8904a2ff9935aedfabeb914441866b276244938d38e6b148f6f276e672bd5605  /site/site.tar.gz' | sha256sum -c -
+          cat /archive/part-00 /archive/part-01 /archive/part-02 /archive/part-03 /archive/part-04 /archive/part-05 /archive/part-06 /archive/part-07 /archive/part-08 /archive/part-09 /archive/part-10 > /site/site.tar.gz
+          echo '8005fa7f8b274ca2d5fdd3ae39c6c372ec352df34fa0ee571a5317eeced93237  /site/site.tar.gz' | sha256sum -c -
           tar xzf /site/site.tar.gz -C /site
           find /site -mindepth 1 -exec chmod a+rX {} +
           rm /site/site.tar.gz
@@ -77,14 +77,17 @@ spec:
       - name: archive
         projected:
           sources:
-          - configMap: {name: private-docs-astro-8904a2ff9935-00}
-          - configMap: {name: private-docs-astro-8904a2ff9935-01}
-          - configMap: {name: private-docs-astro-8904a2ff9935-02}
-          - configMap: {name: private-docs-astro-8904a2ff9935-03}
-          - configMap: {name: private-docs-astro-8904a2ff9935-04}
-          - configMap: {name: private-docs-astro-8904a2ff9935-05}
-          - configMap: {name: private-docs-astro-8904a2ff9935-06}
-          - configMap: {name: private-docs-astro-8904a2ff9935-07}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-00}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-01}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-02}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-03}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-04}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-05}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-06}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-07}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-08}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-09}
+          - configMap: {name: private-docs-astro-8005fa7f8b27-10}
 ---
 apiVersion: v1
 kind: Service
