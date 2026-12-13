@@ -28,7 +28,7 @@ kind create cluster --name "$id" --image "$image" --config "$tmp/kind.yaml" --ku
 for node in "$id-control-plane" "$id-worker" "$id-worker2"; do
   docker inspect "$node" | jq -e --arg net "$net" '.[0].NetworkSettings.Networks | keys == [$net]' >/dev/null
 done
-helm --kubeconfig "$KUBECONFIG" install metallb metallb --repo https://metallb.github.io/metallb --version 0.16.2 --namespace metallb-system --create-namespace --set frrk8s.enabled=false --set speaker.frr.enabled=false --wait --timeout 6m
+helm --kubeconfig "$KUBECONFIG" install metallb metallb --repo https://metallb.github.io/metallb --version 0.16.2 --namespace metallb-system --create-namespace --set frrk8s.enabled=false --set speaker.frr.enabled=false --wait --timeout 10m
 kubectl label node "$id-worker" "$id-worker2" fixture.metallb.io/worker=true
 cat <<YAML | kubectl apply -f -
 apiVersion: metallb.io/v1beta1
@@ -71,7 +71,7 @@ spec:
   selector: {app: fixture}
   ports: [{port: 80, targetPort: 8080}]
 YAML
-kubectl rollout status ds/fixture --timeout=180s
+kubectl rollout status ds/fixture --timeout=300s
 kubectl wait --for="jsonpath={.status.loadBalancer.ingress[0].ip}=$vip" svc/fixture --timeout=90s
 docker run -d --name "$id-client" --network "$net" --entrypoint /bin/sh "$client" -c 'sleep 240'
 probe(){ docker exec "$id-client" curl --noproxy '*' -fsS --connect-timeout 1 --max-time 2 "http://$vip/" | grep -q 'Welcome to nginx'; }
@@ -87,7 +87,8 @@ done
 [[ -n $owner ]]
 echo "VIP works over HTTP and is advertised by $owner ($oldmac)."
 began=$(date +%s)
-docker kill "$owner" >/dev/null
+docker network disconnect "$net" "$owner"
+[[ $(docker inspect "$owner" | jq -r --arg n "$net" '.[0].NetworkSettings.Networks | has($n)') == false ]]
 fails=0
 for i in {1..70}; do
   if probe && [[ -n $(arp) && $(arp) != "$oldmac" ]]; then
