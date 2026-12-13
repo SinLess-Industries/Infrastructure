@@ -19,7 +19,7 @@ assert_public_revision(){
   sync=$(k -n flux-system get kustomization public-docs-candidate -o json)
   jq -e --arg rev "$digest" 'any(.status.conditions[]; .type=="Ready" and .status=="True") and .status.lastAppliedRevision==$rev and .status.observedGeneration==.metadata.generation' <<<"$sync" >/dev/null
 }
-assert_public_revision
+if [[ ${PRIVATE_DOCS_ONLY:-0} != 1 ]]; then assert_public_revision; fi
 assert_revision
 d=$(mktemp -d); chmod 700 "$d"
 p=
@@ -56,6 +56,11 @@ if k -n staging-private-docs get deploy private-docs -o json | jq -e '.spec.temp
   fetch "${bundle#/}" bundle.js
   test -s "$d/bundle.js"
   echo 'Private Docs PDF, local Mermaid bundle, and draw.io assets passed.'
+fi
+if [[ ${PRIVATE_DOCS_ONLY:-0} == 1 ]]; then
+  assert_revision
+  echo "Private Docs passed staging at $candidate"
+  exit 0
 fi
 kill "$p" 2>/dev/null || :
 p=
