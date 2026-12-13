@@ -45,7 +45,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared|istio|kubescape|postgres|kubeblocks|metallb|coredns|alloy)$ ]]
+          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn|kiali|keda|falco|velero|external-secrets|cert-manager|cloudflared|istio|kubescape|postgres|kubeblocks|metallb|coredns|alloy|flagger)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           [[ "$APP" != metallb ]] || scope=app-scope/v2/metallb
@@ -65,6 +65,47 @@ jobs:
           live="$RUNNER_TEMP/live"
           mkdir -p "$live"
           "$RUNNER_TEMP/flux" pull artifact "$package" --output "$live"
+          if [[ "$APP" == flagger ]]; then
+            app=kubernetes/apps/automation/flagger
+            dir=kubernetes/apps/flux-system/kustomizations/automation
+            staged="$RUNNER_TEMP/flagger-candidate"
+            mkdir -p "$staged"
+            git archive "$CANDIDATE" "$app" "$dir/flagger.yaml" | tar -xf - -C "$staged"
+            python3 -m venv "$RUNNER_TEMP/flagger-validator"
+            "$RUNNER_TEMP/flagger-validator/bin/pip" -q install PyYAML==6.0.3
+            "$RUNNER_TEMP/flagger-validator/bin/python" - "$staged/$app" "$staged/$dir/flagger.yaml" "$live/$dir/kustomization.yaml" <<'PYTHON'
+          import pathlib, subprocess, sys, yaml
+          app, child, parent = map(pathlib.Path, sys.argv[1:])
+          docs = list(yaml.safe_load_all(subprocess.check_output(["kubectl","kustomize",str(app)])))
+          assert len(docs) == 2
+          by_kind = {d["kind"]: d for d in docs}
+          assert set(by_kind) == {"HelmRepository", "HelmRelease"}
+          for d in docs:
+              assert d["metadata"] == {"name": "flagger", "namespace": "automation"}
+          assert by_kind["HelmRepository"]["spec"] == {"interval":"30m","url":"https://flagger.app"}
+          assert by_kind["HelmRelease"]["spec"] == {
+              "interval":"30m","timeout":"8m",
+              "chart":{"spec":{"chart":"flagger","version":"1.45.0","sourceRef":{"kind":"HelmRepository","name":"flagger"}}},
+              "install":{"crds":"Create"},
+              "values":{"namespace":"automation","meshProvider":"istio","noCrossNamespaceRefs":True,"prometheus":{"install":False},"crd":{"create":True}},
+          }
+          doc=yaml.safe_load(child.read_text())
+          assert doc == {"apiVersion":"kustomize.toolkit.fluxcd.io/v1","kind":"Kustomization","metadata":{"name":"flagger","namespace":"flux-system"},"spec":{
+              "interval":"10m","retryInterval":"30s","timeout":"10m","path":"./kubernetes/apps/automation/flagger","prune":True,"wait":True,
+              "sourceRef":{"kind":"OCIRepository","name":"flux-system"},"dependsOn":[{"name":"istiod"}]}}
+          index=yaml.safe_load(parent.read_text())
+          if "flagger.yaml" not in index["resources"]:
+              index["resources"].append("flagger.yaml")
+              parent.write_text(yaml.safe_dump(index,sort_keys=False))
+          PYTHON
+            mkdir -p "$live/$app"
+            cp "$staged/$app/kustomization.yaml" "$staged/$app/release.yaml" "$live/$app/"
+            cp "$staged/$dir/flagger.yaml" "$live/$dir/flagger.yaml"
+            rm -rf "$bundle"
+            mv "$live" "$bundle"
+            python3 scripts/check-flux-bundle.py "$bundle"
+            exit 0
+          fi
           if [[ "$APP" == alloy ]]; then
             path=kubernetes/apps/monitoring/alloy
             for f in config.alloy kustomization.yaml kustomizeconfig.yaml; do
