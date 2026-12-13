@@ -4,7 +4,13 @@ export PATH=/run/current-system/sw/bin:$PATH
 umask 077
 cd "$(dirname "$0")/../../../.."
 d=$HOME/Projects/Infrastructure/.local/private-docs-gate
-exec 9>"$d/independent.lock"
+mode=${1:-regular}
+case "$mode" in
+  regular) apps=(public-docs homepage qdrant opencost nats netbox semaphore);;
+  longhorn) apps=(longhorn);;
+  *) exit 2;;
+esac
+exec 9>"$d/independent-$mode.lock"
 flock -n 9 || exit 0
 export KUBECONFIG=$HOME/.kube/k8s-staging
 [[ $(kubectl config current-context) == admin@k8s-staging ]]
@@ -17,7 +23,7 @@ digest=$(jq -er '.status.artifact.revision' <<<"$src")
 base=f39b7bc063f43734f2609a8f49626715c38dd07913c14143f2d3e2f5d9002220
 repo=SinLess-Industries/Infrastructure
 decision=$(mktemp); trap 'rm -f "$decision"' EXIT
-for app in public-docs homepage qdrant opencost nats netbox semaphore; do
+for app in "${apps[@]}"; do
   case "$app" in
     public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets}.yaml);;
     homepage) paths=(kubernetes/apps/management/homepage/{workload.yaml,homepage-background.webp});;
@@ -26,11 +32,12 @@ for app in public-docs homepage qdrant opencost nats netbox semaphore; do
     nats) paths=(kubernetes/apps/data/nats/release.yaml);;
     netbox) paths=(kubernetes/apps/management/netbox/helmrelease.yaml);;
     semaphore) paths=(kubernetes/apps/automation/semaphore/workload.yaml);;
+    longhorn) paths=(kubernetes/apps/data/longhorn/helmrelease.yaml);;
   esac
   fingerprint(){ for path in "${paths[@]}"; do git rev-parse "$1:$path" || return; done | sha256sum | cut -d' ' -f1; }
   content=$(fingerprint "$rev")
   previous=$(cat "$d/$app-promoted" 2>/dev/null || fingerprint "$base")
-  [[ $content != "$previous" ]] || continue
+  [[ $content != "$previous" || ( $app == longhorn && ! -f "$d/$app-promoted" ) ]] || continue
   [[ ! -f "$d/$app-rejected" || $(cat "$d/$app-rejected") != "$rev" ]] || continue
   kubectl --request-timeout=8s -n flux-system get ks "$app-candidate" -o json | jq -e --arg d "$digest" '.status.lastAttemptedRevision==$d and any(.status.conditions[];.type=="Ready" and .status!="Unknown")' >/dev/null || continue
   probe="scripts/check-$app-candidate.sh"

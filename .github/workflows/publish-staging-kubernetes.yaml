@@ -10,6 +10,8 @@ on:
       - 'kubernetes/staging/gitops/opencost/**'
       - 'kubernetes/staging/gitops/qdrant/**'
       - 'kubernetes/staging/gitops/nats/**'
+      - 'kubernetes/staging/gitops/longhorn/**'
+      - 'kubernetes/apps/data/longhorn/helmrelease.yaml'
       - 'kubernetes/staging/gitops/netbox/**'
       - 'kubernetes/staging/gitops/semaphore/**'
       - 'kubernetes/apps/automation/semaphore/workload.yaml'
@@ -63,6 +65,14 @@ jobs:
             kubernetes/staging/gitops/nats kubernetes/apps/data/nats/release.yaml \
             kubernetes/apps/flux-system/repositories/nats--nats \
             kubernetes/staging/gitops/qdrant kubernetes/apps/data/qdrant/workload.yaml | tar -xf - -C "$bundle"
+          lh="$bundle/kubernetes/staging/gitops/longhorn"
+          mkdir -p "$lh"
+          git show HEAD:kubernetes/staging/gitops/longhorn/kustomization.yaml > "$lh/kustomization.yaml"
+          git show HEAD:kubernetes/staging/gitops/longhorn/bootstrap.yaml > "$lh/bootstrap.yaml"
+          version=$(sed -n 's/^      version: //p' kubernetes/apps/data/longhorn/helmrelease.yaml)
+          if [[ "$version" =~ ^1[.]13[.](0|[1-9][0-9]*)$ ]]; then
+            sed -i "s/^      version: .*/      version: $version/" "$lh/bootstrap.yaml"
+          fi
           test -f "$bundle/kubernetes/staging/gitops/public-docs/kustomization.yaml"
           test -f "$bundle/kubernetes/apps/management/public-docs/assets.yaml"
           test -f "$bundle/kubernetes/staging/gitops/apps/smoke.yaml"

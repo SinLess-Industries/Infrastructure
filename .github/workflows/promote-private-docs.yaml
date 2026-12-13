@@ -45,7 +45,7 @@ jobs:
           git merge-base --is-ancestor "$CANDIDATE" FETCH_HEAD
           git show "FETCH_HEAD:kubernetes/staging/gitops/promotion/gate.pub" > "$RUNNER_TEMP/gate.pub"
           printf '%s' "$SIGNATURE" | base64 -d > "$RUNNER_TEMP/signature"
-          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore)$ ]]
+          [[ "$APP" =~ ^(private-docs|public-docs|homepage|qdrant|opencost|nats|netbox|semaphore|longhorn)$ ]]
           scope=apps-scope/v9-semaphore
           [[ "$APP" == shared ]] || scope=app-scope/v1/$APP
           printf '%s:%s' "$scope" "$CANDIDATE" > "$RUNNER_TEMP/decision"
@@ -190,6 +190,26 @@ jobs:
           PYTHON
           cp "$RUNNER_TEMP/semaphore.yaml" "$bundle/$sem"
           fi
+          if [[ "$APP" == longhorn ]]; then
+            lh=kubernetes/apps/data/longhorn/helmrelease.yaml
+            git show "$CANDIDATE:$lh" > "$RUNNER_TEMP/longhorn.yaml"
+            "$RUNNER_TEMP/validator/bin/python" - "$live/$lh" "$RUNNER_TEMP/longhorn.yaml" <<'PYTHON'
+          import re, sys, yaml
+          def load(path):
+              with open(path) as f:
+                  release = yaml.safe_load(f)
+              assert release["kind"] == "HelmRelease"
+              assert release["metadata"] == {"name":"longhorn","namespace":"data"}
+              version = release["spec"]["chart"]["spec"].pop("version")
+              m = re.fullmatch(r"1[.]13[.](0|[1-9][0-9]*)", version)
+              assert m, "Only exact Longhorn 1.13 patch versions are eligible"
+              return release, int(m.group(1))
+          before, old = load(sys.argv[1])
+          after, new = load(sys.argv[2])
+          assert before == after and new >= old, "Only forward chart patch releases; production settings must not change"
+          PYTHON
+            cp "$RUNNER_TEMP/longhorn.yaml" "$bundle/$lh"
+          fi
           if [[ "$APP" != shared ]]; then
             case "$APP" in
               public-docs) paths=(kubernetes/apps/management/public-docs/{workload,service,assets}.yaml);;
@@ -199,6 +219,7 @@ jobs:
               nats) paths=("$nats");;
               netbox) paths=("$nb");;
               semaphore) paths=("$sem");;
+              longhorn) paths=("$lh");;
               *) exit 1;;
             esac
             for file in "${paths[@]}"; do cp "$bundle/$file" "$live/$file"; done

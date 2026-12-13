@@ -1,0 +1,14 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: longhorn-candidate
+  namespace: flux-system
+spec:
+  interval: 2m
+  timeout: 12m
+  prune: false
+  wait: false
+  sourceRef:
+    kind: OCIRepository
+    name: private-docs-candidate
+  path: ./kubernetes/staging/gitops/longhorn
