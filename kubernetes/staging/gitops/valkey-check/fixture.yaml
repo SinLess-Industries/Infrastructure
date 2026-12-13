@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: valkey-check
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    istio-injection: disabled
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: isolate, namespace: valkey-check}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: queue, namespace: valkey-check}
+spec:
+  selector: {app: queue-check}
+  ports:
+    - {name: redis, port: 6379}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: queue, namespace: valkey-check}
+spec:
+  serviceName: queue
+  replicas: 1
+  selector: {matchLabels: {app: queue-check}}
+  template:
+    metadata: {labels: {app: queue-check}}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: talos-staging-worker-01}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: queue
+          image: docker.io/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+          command: [sh, -ec]
+          args:
+            - exec valkey-server --bind 0.0.0.0 --protected-mode yes --requirepass "$REDISCLI_AUTH" --save "" --appendonly no --appendfsync always --dir /data
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom: {secretKeyRef: {name: queue-auth, key: password}}
+          readinessProbe:
+            exec: {command: [sh, -ec, 'valkey-cli ping | grep -qx PONG']}
+            periodSeconds: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 300m, memory: 128Mi}
+          volumeMounts: [{name: data, mountPath: /data}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        storageClassName: staging-longhorn-test
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 512Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: worker, namespace: valkey-check}
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: worker
+      image: docker.io/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+      command: [sh, -c, 'sleep infinity']
+      env:
+        - name: REDISCLI_AUTH
+          valueFrom: {secretKeyRef: {name: queue-auth, key: password}}
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {cpu: 200m, memory: 64Mi}
