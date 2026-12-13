@@ -20,10 +20,15 @@ networking:
   apiServerAddress: 127.0.0.1
 nodes:
   - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        timeouts:
+          controlPlaneComponentHealthCheck: 10m0s
   - role: worker
   - role: worker
 YAML
-kind create cluster --name "$id" --image "$image" --config "$tmp/kind.yaml" --kubeconfig "$KUBECONFIG" --wait 180s
+kind create cluster --name "$id" --image "$image" --config "$tmp/kind.yaml" --kubeconfig "$KUBECONFIG" --wait 6m
 [[ $(kubectl config current-context) == "kind-$id" ]]
 for node in "$id-control-plane" "$id-worker" "$id-worker2"; do
   docker inspect "$node" | jq -e --arg net "$net" '.[0].NetworkSettings.Networks | keys == [$net]' >/dev/null
