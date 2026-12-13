@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'kubernetes/apps/**'
       - 'kubernetes/staging/gitops/apps/**'
       - 'kubernetes/staging/gitops/private-docs/**'
       - 'kubernetes/staging/gitops/public-docs/**'

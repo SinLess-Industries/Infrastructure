@@ -41,6 +41,18 @@ for app in "${apps[@]}"; do
     external-secrets) paths=(kubernetes/apps/security/external-secrets/release.yaml);;
   esac
   fingerprint(){ for path in "${paths[@]}"; do git rev-parse "$1:$path" || return; done | sha256sum | cut -d' ' -f1; }
+  if ! scripts/check-promotion-manifest-scope.sh "$app" "$rev" "${paths[@]}"; then
+    if [[ ! -f "$d/$app-scope-blocked" || $(cat "$d/$app-scope-blocked") != "$rev" ]]; then
+      monitoring/staging-release-gate/report-independent.sh "$app" "$rev" fail || true
+      printf '%s\n' "$rev" >"$d/$app-scope-blocked"
+    fi
+    continue
+  fi
+  if [[ -f "$d/$app-scope-blocked" && ! -f "$d/$app-rejected" ]]; then
+    if monitoring/staging-release-gate/report-independent.sh "$app" "$rev" pass; then
+      rm -f "$d/$app-scope-blocked"
+    fi
+  fi
   content=$(fingerprint "$rev")
   previous=$(cat "$d/$app-promoted" 2>/dev/null || fingerprint "$base")
   [[ $content != "$previous" || ( ( $app == longhorn || $app == kiali || $app == keda || $app == falco || $app == velero || $app == external-secrets || $app == cert-manager ) && ! -f "$d/$app-promoted" ) ]] || continue
@@ -54,7 +66,7 @@ for app in "${apps[@]}"; do
     echo "$app failed staging for $rev; continuing with other apps."
     continue
   fi
-    monitoring/staging-release-gate/report-independent.sh "$app" "$rev" pass || echo "Could not report $app staging result" >&2
+    if monitoring/staging-release-gate/report-independent.sh "$app" "$rev" pass; then rm -f "$d/$app-rejected" "$d/$app-scope-blocked"; else echo "Could not report $app staging result" >&2; fi
   printf 'app-scope/v1/%s:%s' "$app" "$rev" >"$decision"
   sig=$(openssl pkeyutl -sign -rawin -inkey "$d/signing.key" -in "$decision" | base64 -w0)
   if url=$(gh workflow run promote-private-docs.yaml --repo "$repo" --ref main -f "app=$app" -f "candidate=$rev" -f "signature=$sig") &&

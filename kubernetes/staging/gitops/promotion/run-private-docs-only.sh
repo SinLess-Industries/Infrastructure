@@ -14,6 +14,18 @@ ref=$(jq -er '.status.artifact.metadata["org.opencontainers.image.revision"]' <<
 rev=${BASH_REMATCH[1]}
 file=kubernetes/apps/management/private-docs/workload.yaml
 git cat-file -e "$rev:$file"
+if ! scripts/check-promotion-manifest-scope.sh private-docs "$rev" "$file"; then
+  if [[ ! -f "$d/private-docs-scope-blocked" || $(cat "$d/private-docs-scope-blocked") != "$rev" ]]; then
+    monitoring/staging-release-gate/report-independent.sh private-docs "$rev" fail || true
+    printf '%s\n' "$rev" >"$d/private-docs-scope-blocked"
+  fi
+  exit 1
+fi
+if [[ -f "$d/private-docs-scope-blocked" && ! -f "$d/private-docs-only-rejected" ]]; then
+  if monitoring/staging-release-gate/report-independent.sh private-docs "$rev" pass; then
+    rm -f "$d/private-docs-scope-blocked"
+  fi
+fi
 content=$(git rev-parse "$rev:$file")
 [[ ! -f "$d/private-docs-only-submitted" || $(cat "$d/private-docs-only-submitted") != "$content" ]] || exit 0
 [[ ! -f "$d/private-docs-only-rejected" || $(cat "$d/private-docs-only-rejected") != "$rev" ]] || exit 0
@@ -25,7 +37,7 @@ if ! PRIVATE_DOCS_ONLY=1 scripts/check-private-docs-candidate.sh "$rev"; then
   echo "Private Docs candidate $rev failed; it was not promoted."
   exit 1
 fi
-  monitoring/staging-release-gate/report-independent.sh "private-docs" "$rev" pass || echo "Could not report private-docs staging result" >&2
+  if monitoring/staging-release-gate/report-independent.sh private-docs "$rev" pass; then rm -f "$d/private-docs-only-rejected" "$d/private-docs-scope-blocked"; else echo "Could not report private-docs staging result" >&2; fi
 decision=$(mktemp)
 trap 'rm -f "$decision"' EXIT
 printf 'app-scope/v1/private-docs:%s' "$rev" >"$decision"
