@@ -1,0 +1,78 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns
+  namespace: networking
+spec:
+  interval: 30m
+  timeout: 10m
+  releaseName: external-dns
+  chart:
+    spec:
+      chart: external-dns
+      version: 1.15.0
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+        namespace: flux-system
+  values:
+    provider:
+      name: cloudflare
+    env:
+    - name: CF_API_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: platform-integrations
+          key: external_dns_api_token
+    policy: upsert-only
+    registry: txt
+    txtOwnerId: rke2-prod
+    txtPrefix: external-dns-
+    domainFilters:
+    - ${SINLESS_INDUSTRIES_DOMAIN}
+    - sinlessgames.com
+    - helixaibot.com
+    sources:
+    - crd
+    managedRecordTypes:
+    - A
+    - AAAA
+    - CNAME
+    - TXT
+    - MX
+    extraArgs:
+    - --cloudflare-dns-records-per-page=5000
+    - --cloudflare-proxied
+    - --events
+    - --txt-wildcard-replacement=wildcard
+    - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
+    - --crd-source-kind=DNSEndpoint
+    serviceAccount:
+      create: true
+      name: external-dns
+      automountServiceAccountToken: true
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: kube-prometheus-stack
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65532
+      runAsGroup: 65532
+      fsGroup: 65532
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+        - ALL

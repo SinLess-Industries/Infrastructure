@@ -1,0 +1,17 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: n8n
+  namespace: flux-system
+spec:
+  interval: 10m
+  timeout: 15m
+  path: ./Kubernetes/apps/platform/automation/n8n/release
+  suspend: true
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: infrastructure
+  dependsOn:
+  - name: istio-ingress
+  wait: true

@@ -1,0 +1,18 @@
+# Documentation only; this file is intentionally not an applyable Secret.
+# The Flux age identity is its own decryption root. Never encrypt this private
+# key with the same age recipient and put it in the Flux reconciliation graph.
+#
+# After checking the Kubernetes context and creating flux-system, bootstrap it
+# directly from the protected local age identity:
+# kubectl -n flux-system create secret generic sops-age \
+#   --from-file=identity.agekey="$HOME/.config/sops/age/keys.txt"
+#
+# Resulting resource shape (no private data in the repository):
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: sops-age
+#   namespace: flux-system
+# type: Opaque
+# data:
+#   identity.agekey: <populated directly by kubectl from the local file>

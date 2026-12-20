@@ -127,3 +127,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local Flux bootstrap Secret: contains an unencrypted age private key.
+/Kubernetes/cluster/sops-age.yaml

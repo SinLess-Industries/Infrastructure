@@ -1,0 +1,18 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: garage
+  namespace: flux-system
+spec:
+  interval: 10m
+  timeout: 15m
+  path: ./Kubernetes/apps/platform/data-services/garage/release
+  suspend: true
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: infrastructure
+  wait: true
+  dependsOn:
+  - name: longhorn
+  - name: istio-base

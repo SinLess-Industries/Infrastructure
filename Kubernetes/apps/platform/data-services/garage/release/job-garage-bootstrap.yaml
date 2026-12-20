@@ -1,0 +1,169 @@
+# Kubernetes/apps/platform/data-services/garage/release/job-garage-bootstrap.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: garage-bootstrap
+  namespace: data-services
+  labels:
+    app.kubernetes.io/name: garage-bootstrap
+    app.kubernetes.io/component: object-storage-bootstrap
+    app.kubernetes.io/part-of: garage
+    security.sinlessgames.io/policy: privileged-bootstrap
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 300
+
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: garage-bootstrap
+        app.kubernetes.io/component: object-storage-bootstrap
+        app.kubernetes.io/part-of: garage
+      annotations:
+        sidecar.istio.io/inject: "false"
+    spec:
+      restartPolicy: Never
+      serviceAccountName: garage-bootstrap
+      automountServiceAccountToken: true
+
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: bootstrap
+          image: alpine/k8s:1.30.2
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              set -eu
+
+              garage() {
+                kubectl -n sinless-games exec garage-0 -c garage -- /garage "$@"
+              }
+
+              until status="$(garage status 2>&1)"; do
+                echo "waiting for Garage admin API..."
+                echo "$status"
+                sleep 5
+              done
+
+              if echo "$status" | grep -q "NO ROLE ASSIGNED"; then
+                node_id="$(echo "$status" | awk '/NO ROLE ASSIGNED/ {print $1; exit}')"
+                echo "assigning Garage layout role to ${node_id}"
+
+                garage layout assign -z prod -c 20G "$node_id"
+
+                layout_version="$(garage layout show | awk '/Current cluster layout version:/ {print $5; exit}')"
+                next_layout_version="$((layout_version + 1))"
+
+                echo "applying Garage layout version ${next_layout_version}"
+                garage layout apply --version "$next_layout_version"
+
+                until garage status >/dev/null 2>&1; do
+                  echo "waiting for Garage layout to become active..."
+                  sleep 5
+                done
+              fi
+
+              ensure_bucket() {
+                bucket="$1"
+                echo "ensuring bucket ${bucket}"
+
+                if ! garage bucket info "$bucket" >/dev/null 2>&1; then
+                  garage bucket create "$bucket"
+                fi
+              }
+
+              ensure_key() {
+                name="$1"
+                key_id="$2"
+                secret_key="$3"
+
+                echo "ensuring key ${name}"
+
+                if ! garage key info "$key_id" >/dev/null 2>&1; then
+                  garage key import --yes -n "$name" "$key_id" "$secret_key"
+                fi
+              }
+
+              grant_bucket() {
+                bucket="$1"
+                key_ref="$2"
+
+                echo "granting ${key_ref} access to ${bucket}"
+                garage bucket allow "$bucket" --key "$key_ref" --read --write --owner >/dev/null
+              }
+
+              ensure_bucket "sinlessgames-platform"
+              ensure_key "platform" "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY"
+              grant_bucket "sinlessgames-platform" "$S3_ACCESS_KEY_ID"
+
+              ensure_bucket "$LOKI_BUCKET"
+              ensure_key "loki" "$LOKI_S3_ACCESS_KEY_ID" "$LOKI_S3_SECRET_ACCESS_KEY"
+              grant_bucket "$LOKI_BUCKET" "$LOKI_S3_ACCESS_KEY_ID"
+
+              ensure_bucket "$MIMIR_BUCKET"
+              ensure_key "mimir" "$MIMIR_S3_ACCESS_KEY_ID" "$MIMIR_S3_SECRET_ACCESS_KEY"
+              grant_bucket "$MIMIR_BUCKET" "$MIMIR_S3_ACCESS_KEY_ID"
+
+              ensure_bucket "$TEMPO_BUCKET"
+              ensure_key "tempo" "$TEMPO_S3_ACCESS_KEY_ID" "$TEMPO_S3_SECRET_ACCESS_KEY"
+              grant_bucket "$TEMPO_BUCKET" "$TEMPO_S3_ACCESS_KEY_ID"
+
+              ensure_bucket "$PYROSCOPE_BUCKET"
+              ensure_key "pyroscope" "$PYROSCOPE_S3_ACCESS_KEY_ID" "$PYROSCOPE_S3_SECRET_ACCESS_KEY"
+              grant_bucket "$PYROSCOPE_BUCKET" "$PYROSCOPE_S3_ACCESS_KEY_ID"
+
+              ensure_bucket "$LONGHORN_BACKUP_BUCKET"
+              ensure_key "longhorn-backup" "$LONGHORN_BACKUP_ACCESS_KEY" "$LONGHORN_BACKUP_SECRET_KEY"
+              grant_bucket "$LONGHORN_BACKUP_BUCKET" "$LONGHORN_BACKUP_ACCESS_KEY"
+
+              ensure_bucket "$VELERO_BUCKET"
+              ensure_key "velero" "$VELERO_ACCESS_KEY" "$VELERO_SECRET_KEY"
+              grant_bucket "$VELERO_BUCKET" "$VELERO_ACCESS_KEY"
+
+              echo "Garage bootstrap complete."
+
+          envFrom:
+            - secretRef:
+                name: garage-bootstrap-secrets
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault

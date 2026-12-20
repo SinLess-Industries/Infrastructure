@@ -1,0 +1,280 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: open-cost
+  namespace: sinless-games
+spec:
+  interval: 30m
+  timeout: 10m
+  releaseName: open-cost
+  chart:
+    spec:
+      chart: opencost
+      version: 2.5.14
+      sourceRef:
+        kind: HelmRepository
+        name: opencost
+        namespace: flux-system
+      interval: 1h
+  values:
+    fullnameOverride: opencost
+    loglevel: info
+    serviceAccount:
+      create: true
+      name: opencost
+      automountServiceAccountToken: true
+      annotations:
+        security.sinlessgames.io/purpose: ServiceAccount for OpenCost cost allocation.
+        security.sinlessgames.io/least-privilege: 'true'
+        security.sinlessgames.io/write-access: 'false'
+    podAutomountServiceAccountToken: true
+    rbac:
+      enabled: true
+    podLabels:
+      app.kubernetes.io/name: opencost
+      app.kubernetes.io/instance: opencost
+      app.kubernetes.io/component: cost-observability
+      app.kubernetes.io/part-of: sinless-games-platform
+      app.kubernetes.io/managed-by: gitops
+      security.sinlessgames.io/mtls: istio-strict
+    podAnnotations:
+      sidecar.istio.io/inject: 'true'
+      sidecar.istio.io/rewriteAppHTTPProbers: 'true'
+      proxy.istio.io/config: "{\n  \"holdApplicationUntilProxyStarts\": true\n}\n"
+      security.sinlessgames.io/purpose: OpenCost cost observability workload.
+      security.sinlessgames.io/automount-service-account-token: 'true'
+      security.sinlessgames.io/reason: OpenCost requires Kubernetes API read access
+        for cost allocation.
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
+    service:
+      enabled: true
+      type: ClusterIP
+      labels:
+        app.kubernetes.io/name: opencost
+        app.kubernetes.io/instance: opencost
+        app.kubernetes.io/component: cost-observability
+        app.kubernetes.io/part-of: sinless-games-platform
+        security.sinlessgames.io/exposure: cluster-internal
+        security.sinlessgames.io/mtls: istio-strict
+      annotations:
+        gethomepage.dev/enabled: 'true'
+        gethomepage.dev/group: Platform
+        gethomepage.dev/name: OpenCost
+        gethomepage.dev/icon: opencost.png
+        gethomepage.dev/description: Kubernetes cost visibility
+        gethomepage.dev/href: https://opencost.sinlessgames.com
+        security.sinlessgames.io/public-exposure: 'false'
+        security.sinlessgames.io/ingress-required: istio-gateway
+    networkPolicies:
+      enabled: true
+      prometheus:
+        namespace: monitoring
+        port: 9090
+        labels:
+          app.kubernetes.io/name: prometheus
+    updateStrategy:
+      type: Recreate
+    pdb:
+      enabled: true
+      maxUnavailable: 1
+    extraVolumes:
+    - name: opencost-tmp
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: opencost-ui-cache
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: opencost-ui-run
+      emptyDir:
+        sizeLimit: 64Mi
+    - name: opencost-ui-lib
+      emptyDir:
+        sizeLimit: 128Mi
+    - name: opencost-ui-assets
+      emptyDir:
+        sizeLimit: 512Mi
+    - name: opencost-ui-root-assets
+      emptyDir:
+        sizeLimit: 512Mi
+    extraInitContainers:
+    - name: prepare-opencost-ui-assets
+      image: ghcr.io/opencost/opencost-ui:1.120.0@sha256:2a2ed5d423402b1d3f104398971191618a91bfc293f53c704606bbbd39b2652c
+      command:
+      - sh
+      - -c
+      - cp -a /var/www/legacy/assets/. /ui-assets/ && cp -a /var/www/assets/. /ui-root-assets/
+        && chmod -R 0777 /ui-assets /ui-root-assets
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
+        capabilities:
+          add:
+          - CHOWN
+          - SETGID
+          - SETUID
+          drop:
+          - ALL
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
+      volumeMounts:
+      - name: opencost-ui-assets
+        mountPath: /ui-assets
+      - name: opencost-ui-root-assets
+        mountPath: /ui-root-assets
+    opencost:
+      prometheus:
+        insecureSkipVerify: false
+        internal:
+          enabled: true
+          namespaceName: monitoring
+          serviceName: kube-prometheus-stack-prometheus
+          port: 9090
+          scheme: http
+        external:
+          enabled: false
+        thanos:
+          enabled: false
+      cloudCost:
+        enabled: false
+      carbonCost:
+        enabled: false
+      mcp:
+        enabled: false
+      exporter:
+        defaultClusterId: rke2-prod
+        replicas: 1
+        apiPort: 9003
+        persistence:
+          enabled: true
+          storageClass: longhorn
+          accessMode: ReadWriteOnce
+          size: 10Gi
+          mountPath: /mnt/export
+        extraEnv:
+          KUBERNETES_SERVICE_HOST: 10.10.40.10
+          KUBERNETES_SERVICE_PORT: '6443'
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 750m
+            memory: 1Gi
+        startupProbe:
+          enabled: true
+          path: /healthz
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          failureThreshold: 30
+        readinessProbe:
+          enabled: true
+          path: /healthz
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          failureThreshold: 6
+        livenessProbe:
+          enabled: true
+          path: /healthz
+          initialDelaySeconds: 30
+          periodSeconds: 20
+          failureThreshold: 6
+        securityContext:
+          allowPrivilegeEscalation: false
+          privileged: false
+          readOnlyRootFilesystem: false
+          runAsNonRoot: false
+          runAsUser: 0
+          runAsGroup: 0
+          capabilities:
+            add:
+            - CHOWN
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        extraVolumeMounts:
+        - name: opencost-tmp
+          mountPath: /tmp
+      metrics:
+        kubeStateMetrics:
+          emitPodAnnotations: false
+          emitNamespaceAnnotations: false
+        serviceMonitor:
+          enabled: true
+          namespace: monitoring
+          additionalLabels:
+            release: kube-prometheus-stack
+          scrapeInterval: 30s
+          scrapeTimeout: 10s
+          honorLabels: true
+          scheme: http
+      ui:
+        enabled: true
+        uiPort: 9090
+        modelFqdn: 127.0.0.1:9003
+        useDefaultFqdn: false
+        useIPv6: false
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 512Mi
+        livenessProbe:
+          enabled: true
+          path: /healthz
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          enabled: true
+          path: /healthz
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+          privileged: false
+          readOnlyRootFilesystem: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        extraVolumeMounts:
+        - name: opencost-tmp
+          mountPath: /tmp
+        - name: opencost-ui-cache
+          mountPath: /var/cache/nginx
+        - name: opencost-ui-run
+          mountPath: /var/run
+        - name: opencost-ui-lib
+          mountPath: /var/lib/nginx
+        - name: opencost-ui-assets
+          mountPath: /var/www/legacy/assets
+        - name: opencost-ui-root-assets
+          mountPath: /var/www/assets
+        ingress:
+          enabled: false
+        route:
+          enabled: false
+        httpRoute:
+          enabled: false

@@ -1,0 +1,27 @@
+# Kubernetes/apps/platform/data-services/garage/release/destinationrule-garage-ui.yaml
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: garage-ui-mtls
+  namespace: data-services
+  labels:
+    app.kubernetes.io/name: garage
+    app.kubernetes.io/instance: garage
+    app.kubernetes.io/component: ui
+    app.kubernetes.io/part-of: garage
+    app.kubernetes.io/managed-by: gitops
+    security.sinlessgames.io/mtls: istio-strict
+    security.sinlessgames.io/plaintext-allowed: "false"
+  annotations:
+    security.sinlessgames.io/purpose: "Require Istio mutual TLS for clients connecting to the Garage UI service."
+spec:
+  host: garage-ui.data-services.svc.cluster.local
+
+  # Needed if Garage UI is exposed through the shared Istio gateway.
+  exportTo:
+    - "."
+    - "istio-system"
+
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL

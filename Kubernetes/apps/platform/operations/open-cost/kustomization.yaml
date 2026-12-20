@@ -1,0 +1,21 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: open-cost
+  namespace: flux-system
+spec:
+  interval: 10m
+  timeout: 15m
+  path: ./Kubernetes/apps/platform/operations/open-cost/release
+  suspend: true
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: infrastructure
+  dependsOn:
+  - name: kube-prometheus-stack
+  healthChecks:
+  - apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    name: open-cost
+    namespace: sinless-games

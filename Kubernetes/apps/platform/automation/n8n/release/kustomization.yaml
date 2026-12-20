@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - n8n-deployment.yaml
+  - authorizationpolicy-n8n-ingress.yaml
+  - destinationrule-n8n.yaml
+  - peerauthentication-n8n.yaml
+  - virtualservice-n8n.yaml
+  - networkpolicy-n8n.yaml

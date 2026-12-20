@@ -1,0 +1,43 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: istiod
+  namespace: istio-system
+spec:
+  interval: 30m
+  timeout: 10m
+  releaseName: istiod
+  chart:
+    spec:
+      chart: istiod
+      version: 1.24.2
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: istio
+        namespace: flux-system
+  values:
+    autoscaleEnabled: true
+    autoscaleMin: 3
+    autoscaleMax: 5
+    replicaCount: 3
+    global:
+      proxy:
+        autoInject: enabled
+    meshConfig:
+      accessLogFile: /dev/stdout
+      enablePrometheusMerge: true
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: '2'
+        memory: 4Gi
+    seccompProfile:
+      type: RuntimeDefault
+    topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
+    env: {}

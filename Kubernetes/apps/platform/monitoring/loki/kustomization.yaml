@@ -1,0 +1,22 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: loki
+  namespace: flux-system
+spec:
+  interval: 10m
+  timeout: 15m
+  path: ./Kubernetes/apps/platform/monitoring/loki/release
+  suspend: true
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: infrastructure
+  dependsOn:
+  - name: garage
+  - name: kube-prometheus-stack
+  healthChecks:
+  - apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    name: loki
+    namespace: monitoring

@@ -1,0 +1,56 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: longhorn
+  namespace: kube-system
+spec:
+  interval: 30m
+  timeout: 10m
+  releaseName: longhorn
+  chart:
+    spec:
+      chart: longhorn
+      version: 1.7.2
+      interval: 1h
+      sourceRef:
+        kind: HelmRepository
+        name: longhorn
+        namespace: flux-system
+  values:
+    defaultSettings:
+      defaultDataPath: /var/lib/longhorn
+      defaultReplicaCount: 1
+      backupTarget: s3://k8s-prod-longhorn@us-east-1/
+      backupTargetCredentialSecret: longhorn-backup-credentials
+      backupstorePollInterval: 300
+      createDefaultDiskLabeledNodes: false
+      storageOverProvisioningPercentage: 500
+      storageMinimalAvailablePercentage: 5
+      storageReservedPercentageForDefaultDisk: 5
+      replicaAutoBalance: best-effort
+      replicaSoftAntiAffinity: false
+      replicaZoneSoftAntiAffinity: true
+      replicaDiskSoftAntiAffinity: true
+      autoSalvage: true
+      orphanResourceAutoDeletion: true
+      orphanResourceAutoDeletionGracePeriod: 300
+      disableSchedulingOnCordonedNode: true
+      nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+      nodeDrainPolicy: block-if-contains-last-replica
+      allowVolumeCreationWithDegradedAvailability: false
+      upgradeChecker: false
+    preUpgradeChecker:
+      jobEnabled: true
+    longhornUI:
+      replicas: 2
+    persistence:
+      defaultClass: true
+      defaultClassReplicaCount: 1
+      reclaimPolicy: Delete
+      migratable: false
+      recurringJobSelector:
+        enable: true
+        jobList: '[{"name":"daily-snapshot","isGroup":false},{"name":"daily-backup","isGroup":false}]'
+    metrics:
+      serviceMonitor:
+        enabled: true

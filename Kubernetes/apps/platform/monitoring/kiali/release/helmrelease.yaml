@@ -1,0 +1,54 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kiali
+  namespace: monitoring
+spec:
+  interval: 30m
+  timeout: 10m
+  releaseName: kiali
+  chart:
+    spec:
+      chart: kiali-server
+      version: 2.24.0
+      sourceRef:
+        kind: HelmRepository
+        name: kiali
+        namespace: flux-system
+      interval: 1h
+  values:
+    auth:
+      strategy: token
+    deployment:
+      accessible_namespaces:
+      - istio-system
+      - monitoring
+      - aerealith-ai
+      - sinless-games
+      view_only_mode: true
+    external_services:
+      custom_dashboards:
+        enabled: true
+      prometheus:
+        url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+      grafana:
+        enabled: true
+        in_cluster_url: http://grafana.monitoring.svc.cluster.local
+        url: https://grafana.sinlessgames.com
+      tracing:
+        enabled: true
+        provider: tempo
+        in_cluster_url: http://tempo-query-frontend.monitoring.svc.cluster.local:3100
+    server:
+      web_root: /kiali
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: kube-prometheus-stack
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi

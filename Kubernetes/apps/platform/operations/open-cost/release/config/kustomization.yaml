@@ -1,0 +1,6 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - destinationrule-opencost.yaml
+  - virtualservice-opencost.yaml
+  - authorizationpolicy-opencost-monitoring.yaml

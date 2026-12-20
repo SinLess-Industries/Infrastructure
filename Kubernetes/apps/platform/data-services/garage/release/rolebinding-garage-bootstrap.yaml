@@ -1,0 +1,25 @@
+# Kubernetes/apps/platform/data-services/garage/release/rolebinding-garage-bootstrap.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: garage-bootstrap
+  namespace: data-services
+  labels:
+    app.kubernetes.io/name: garage-bootstrap
+    app.kubernetes.io/instance: garage
+    app.kubernetes.io/component: rbac
+    app.kubernetes.io/part-of: garage
+    app.kubernetes.io/managed-by: gitops
+    security.sinlessgames.io/rbac-scope: garage-bootstrap
+  annotations:
+    security.sinlessgames.io/purpose: "Bind the garage-bootstrap ServiceAccount to the namespace-scoped garage-bootstrap Role only."
+    security.sinlessgames.io/least-privilege: "true"
+    security.sinlessgames.io/cluster-wide-access: "false"
+subjects:
+  - kind: ServiceAccount
+    name: garage-bootstrap
+    namespace: data-services
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: garage-bootstrap

@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - kube-prometheus-stack/kustomization.yaml
+  - grafana/kustomization.yaml
+  - grafana-alloy/kustomization.yaml
+  - grafana-beyla/kustomization.yaml
+  - kiali/kustomization.yaml
+  - loki/kustomization.yaml
+  - mimir/kustomization.yaml
+  - tempo/kustomization.yaml
+  - pyroscope/kustomization.yaml
+  - policies
+  - kube-prometheus-stack/config-kustomization.yaml
+  - config-flux-kustomization.yaml

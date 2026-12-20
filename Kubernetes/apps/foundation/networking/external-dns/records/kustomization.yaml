@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../platform/automation/n8n/dns
+  - ../../../../platform/data-services/garage/dns
+  - ../../../../platform/monitoring/config/dns
+  - ../../../../platform/monitoring/grafana/dns
+  - ../../../../platform/operations/homepage/dns

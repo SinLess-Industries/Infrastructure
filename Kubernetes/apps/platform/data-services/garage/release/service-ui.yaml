@@ -1,0 +1,21 @@
+# Kubernetes/apps/platform/data-services/garage/release/service-ui.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: garage-ui
+  namespace: data-services
+  labels:
+    app.kubernetes.io/name: garage-webui
+    app.kubernetes.io/component: admin-ui
+    app.kubernetes.io/part-of: garage
+    security.sinlessgames.io/exposure: cluster-internal
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: garage-webui
+  ports:
+    - name: http
+      port: 3909
+      targetPort: http
+      protocol: TCP
+      appProtocol: http

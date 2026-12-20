@@ -1,0 +1,9 @@
+# SOPS policy for Kubernetes Secret manifests.
+# Set the age PUBLIC recipient and the PGP PUBLIC fingerprint below before encrypting.
+# When both are listed on this rule, either private key can recover the file.
+# Keep the PGP private key offline and never commit private keys.
+creation_rules:
+  - path_regex: '^Kubernetes/.*\.sops\.ya?ml$'
+    encrypted_regex: '^(data|stringData)$'
+    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m
+    # pgp: YOUR_PUBLIC_PGP_FINGERPRINT
