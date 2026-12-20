@@ -1,16 +1,4 @@
 {
   "servers": {
-    "github-agentic-workflows": {
-      "type": "stdio",
-      "command": "gh",
-      "args": [
-        "aw",
-        "mcp-server"
-      ],
-      "env": {
-        "GH_NO_UPDATE_NOTIFIER": "1",
-        "GH_PROMPT_DISABLED": "1"
-      }
-    }
   }
 }
