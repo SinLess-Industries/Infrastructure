@@ -3,10 +3,6 @@ version: '3'
 vars:
   TERRAFORM_DIR: "Terraform"
   MODULES_DIR: "{{.TERRAFORM_DIR}}/modules"
-  MINIO_TERRAFORM_DIR: "{{.TERRAFORM_DIR}}/minio"
-  VAULT_MODULE: "{{.MODULES_DIR}}/vault-cluster"
-  VAULT_SECRETS_MODULE: "{{.MODULES_DIR}}/vault-secrets"
-  VAULT_SECRETS_WORKDIR: "{{.VAULT_SECRETS_MODULE}}"
   INFLUXDB_MODULE: "{{.MODULES_DIR}}/influxdb"
   ENVIRONMENTS_DIR: "Environments"
   TERRAFORM_LOG_FILE: "{{.TERRAFORM_DIR}}/terraform.log"
@@ -124,35 +120,9 @@ tasks:
       - terraform apply {{.CLI_ARGS}}
       - echo "✓ Terraform apply complete"
 
-  apply:auto:
-    desc: "Apply Terraform changes without confirmation (DANGEROUS - use with caution)"
-    dir: "{{.TERRAFORM_DIR}}"
-    deps: [init]
-    cmds:
-      - echo "Auto-applying Terraform configuration..."
-      - terraform apply -auto-approve {{.CLI_ARGS}}
-      - echo "✓ Terraform apply complete"
-
   # =============================================================================
   # MinIO Workspace (Dedicated)
   # =============================================================================
-
-  minio:init:
-    desc: "Initialize Terraform for MinIO workspace"
-    dir: "{{.MINIO_TERRAFORM_DIR}}"
-    cmds:
-      - echo "Initializing MinIO Terraform workspace..."
-      - terraform init
-      - echo "✓ MinIO Terraform initialized"
-
-  minio:apply:auto:
-    desc: "Apply MinIO Terraform changes without confirmation"
-    dir: "{{.MINIO_TERRAFORM_DIR}}"
-    deps: [minio:init]
-    cmds:
-      - echo "Auto-applying MinIO Terraform configuration..."
-      - terraform apply -auto-approve {{.CLI_ARGS}}
-      - echo "✓ MinIO Terraform apply complete"
 
   apply:plan:
     desc: "Apply a saved Terraform plan"
@@ -172,14 +142,6 @@ tasks:
     cmds:
       - echo "WARNING - This will destroy all infrastructure!"
       - terraform destroy {{.CLI_ARGS}}
-
-  destroy:auto:
-    desc: "Destroy infrastructure without confirmation (EXTREMELY DANGEROUS)"
-    dir: "{{.TERRAFORM_DIR}}"
-    deps: [init]
-    cmds:
-      - echo "DANGER - Auto-destroying infrastructure without confirmation!"
-      - terraform destroy -auto-approve {{.CLI_ARGS}}
 
   # =============================================================================
   # State Management
@@ -262,78 +224,9 @@ tasks:
   # Module-Specific Tasks - Vault Cluster
   # =============================================================================
 
-  vault:validate:
-    desc: "Validate vault-cluster module configuration"
-    dir: "{{.VAULT_MODULE}}"
-    cmds:
-      - echo "Validating vault-cluster module..."
-      - terraform init
-      - terraform validate
-      - echo "✓ Module validation successful"
-
-  vault:fmt:
-    desc: "Format vault-cluster module files"
-    dir: "{{.VAULT_MODULE}}"
-    cmds:
-      - terraform fmt -recursive
-      - echo "✓ Module formatted"
-
-  vault:docs:
-    desc: "Generate/update documentation for vault-cluster module (requires terraform-docs)"
-    dir: "{{.VAULT_MODULE}}"
-    preconditions:
-      - sh: command -v terraform-docs
-        msg: "terraform-docs not found. Install: brew install terraform-docs"
-    cmds:
-      - echo "Generating module documentation..."
-      - terraform-docs markdown table --output-file README.md .
-      - echo "✓ Documentation updated in {{.VAULT_MODULE}}/README.md"
-
   # =============================================================================
   # Module-Specific Tasks - Vault Secrets Backends
   # =============================================================================
-
-  vault-secrets:init:
-    desc: "Initialize Terraform for Vault secrets backends"
-    dir: "{{.VAULT_SECRETS_WORKDIR}}"
-    cmds:
-      - echo "Initializing Vault secrets Terraform..."
-      - terraform init
-      - echo "✓ Vault secrets Terraform initialized"
-
-  vault-secrets:validate:
-    desc: "Validate Vault secrets Terraform configuration"
-    dir: "{{.VAULT_SECRETS_WORKDIR}}"
-    deps: [vault-secrets:init]
-    cmds:
-      - echo "Validating Vault secrets Terraform..."
-      - terraform validate
-      - echo "✓ Vault secrets Terraform validated"
-
-  vault-secrets:refresh:
-    desc: "Refresh Vault secrets Terraform state"
-    dir: "{{.VAULT_SECRETS_WORKDIR}}"
-    deps: [vault-secrets:init]
-    cmds:
-      - echo "Refreshing Vault secrets Terraform state..."
-      - terraform refresh
-      - echo "✓ Vault secrets Terraform refreshed"
-
-  vault-secrets:fmt:
-    desc: "Format Vault secrets Terraform files"
-    dir: "{{.VAULT_SECRETS_WORKDIR}}"
-    cmds:
-      - terraform fmt -recursive
-      - echo "✓ Vault secrets Terraform formatted"
-
-  vault-secrets:apply:auto:
-    desc: "Apply Vault secrets Terraform changes without confirmation"
-    dir: "{{.VAULT_SECRETS_WORKDIR}}"
-    deps: [vault-secrets:init]
-    cmds:
-      - echo "Applying Vault secrets Terraform..."
-      - terraform apply -auto-approve
-      - echo "✓ Vault secrets Terraform applied"
 
   # =============================================================================
   # Module-Specific Tasks - InfluxDB
@@ -362,14 +255,12 @@ tasks:
   modules:validate:
     desc: "Validate all modules"
     cmds:
-      - task: vault:validate
       - task: influxdb:validate
       - echo "✓ All modules validated successfully"
 
   modules:fmt:
     desc: "Format all module files"
     cmds:
-      - task: vault:fmt
       - task: influxdb:fmt
       - echo "✓ All modules formatted"
 

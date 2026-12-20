@@ -86,24 +86,14 @@ kubernetes_operation:
   wait_for_rke2_active_retries: 120
   wait_for_rke2_active_delay: 10
 
-kubernetes_vault:
-  addr: "https://10.10.10.180:443"
-  skip_verify: true
-  token: "{{ lookup('env', 'VAULT_TOKEN') | default('', true) }}"
-  token_file: "{{ playbook_dir }}/../../.outputs/vault/unseal-keys.json"
-  kv_mount: "secret"
-  kv_path: "kubernetes/{{ kubernetes_environment }}"
-  eso_mount: "kv"
-  eso_secret_path: "kubernetes/{{ kubernetes_environment }}"
-
 kubernetes_observability:
   mimir_remote_write_url: "https://mimir.service.sinlessgames.com/api/v1/push"
   loki_push_url: "https://loki.service.sinlessgames.com/loki/api/v1/push"
 
 kubernetes_flux:
-  git_url: "https://github.com/Sinless777/Infrastructure.git"
+  git_url: "https://github.com/SinLess-Games/Infrastructure.git"
   git_branch: "main"
-  path: "./Kubernetes/clusters/{{ kubernetes_environment }}"
+  path: "./Kubernetes/cluster"
 
 kubernetes_enable_ignition_fw_cfg: "{{ kubernetes_node_defaults.enable_ignition_fw_cfg }}"
 kubernetes_force_create: "{{ kubernetes_node_defaults.force_create }}"
@@ -143,10 +133,6 @@ kubernetes_deploy_wait_for_api_timeout: "{{ kubernetes_wait_for_api_timeout }}"
 kubernetes_deploy_proxmox_api_token_file: "{{ kubernetes_proxmox.api_token_file }}"
 kubernetes_deploy_proxmox_api_url: "{{ kubernetes_proxmox.deploy_api_url }}"
 kubernetes_deploy_proxmox_tls_insecure: "{{ kubernetes_proxmox.tls_insecure }}"
-kubernetes_deploy_vault_addr: "{{ kubernetes_vault.addr }}"
-kubernetes_deploy_vault_skip_verify: "{{ kubernetes_vault.skip_verify }}"
-kubernetes_deploy_vault_token: "{{ lookup('env', 'VAULT_TOKEN') | default(kubernetes_vault.token, true) }}"
-kubernetes_deploy_vault_token_file: "{{ kubernetes_vault.token_file }}"
 
 kubernetes_deploy_master_count: "{{ kubernetes_master.count }}"
 kubernetes_deploy_master_vmid_start: "{{ kubernetes_master.vmid_start }}"

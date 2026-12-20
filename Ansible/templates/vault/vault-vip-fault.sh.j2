@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-logger -t keepalived "Vault VIP entered FAULT on {{ inventory_hostname }}"
-systemctl restart haproxy || true

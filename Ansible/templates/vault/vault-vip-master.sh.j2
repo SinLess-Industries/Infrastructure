@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-logger -t keepalived "Vault VIP transitioned to MASTER on {{ inventory_hostname }}"
-systemctl restart haproxy

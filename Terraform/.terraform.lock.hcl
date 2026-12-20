@@ -81,56 +81,6 @@ provider "registry.terraform.io/hashicorp/google" {
   ]
 }
 
-provider "registry.terraform.io/hashicorp/vault" {
-  version     = "5.7.0"
-  constraints = "5.7.0"
-  hashes = [
-    "h1:Pm0AcUSYmBPZgRahQX/ahiYcjtZODSAEc2rK8r8MQ18=",
-    "zh:1dd9ab6d23f61a5e522efcb462f1fd6f4a210c77b9038c8e12fa5fa663b45d01",
-    "zh:3c98d37ead857c980f7b9285f8c3e1eb7a8fd6d6799275c311c6997973389cc9",
-    "zh:3df895fbaed383e3748ba1b50f5f1046f75503483bc3d783992059f85c85ba31",
-    "zh:3e9faaa0a85c6f03c7fd7f8b7008bb3fbb8777f26c001875947cafa47f91c657",
-    "zh:52a057d0c6cde7cbfd9ceb78a3781dcfc81cf108c533f454530ea6bb87a9bea8",
-    "zh:78d5eefdd9e494defcb3c68d282b8f96630502cac21d1ea161f53cfe9bb483b3",
-    "zh:8521c3825254a5f7fbff8f42ca57cabf052366f0420f5f239ebebf8292c03d0e",
-    "zh:953563d429e40087eb34faf22f28e781e50eee27cfc9ac1ad04308ba592a647f",
-    "zh:a52dd76bb7f5b86cb8de7380d2e68b47ec4445782c16ee205e6a013be35a57b6",
-    "zh:bdad38c95a14c8cce1eeadcc539cf9bf74902ce7c662b79105ad993bb48ec073",
-    "zh:d3c676d7d12c15b58518fa3ee7fc398a13893b4057fe9bf4bc1fe635f3fb995a",
-    "zh:f8673b6c06da80e912c9e32dd4853f07bfca386968d5b33c9fceb6f68b519959",
-  ]
-}
-
-provider "registry.terraform.io/kenske/technitium" {
-  version     = "0.0.7"
-  constraints = "~> 0.0.6"
-  hashes = [
-    "h1:1D6Nemz6kfrCAU9eANee16JvsQFQqZE/eZA0LECl5lA=",
-    "zh:02453d226f902c00840fb91403eb42d7fe2e41ef6adec6f1e685eda23be38769",
-    "zh:12d795fa5e7c7d3dc0b397282977dde702d825e58c7dd119dec194901f8766e7",
-    "zh:43ffc5669579745ccc31e6979a64aac6c2b7f13649dc45bac9c5ec3b9830446c",
-    "zh:49d967f4f38a210bbf9e422519b92cb4b4fa60a7883d09f1e13c07fcc1b346e6",
-    "zh:7711d73a8a9d608ef7a7d112d71e11433ab350ad89f190415bfd355262463e73",
-    "zh:890df766e9b839623b1f0437355032a3c006226a6c200cd911e15ee1a9014e9f",
-    "zh:b13d1211024cf056e8a9b873fcf21eb5f8e01f846a3cdb7d48d00e15164351c9",
-    "zh:b5eae9f2f743f786575c4d88504656a0fb473af3858ee50afd22838b8eb0395a",
-    "zh:b8a9bb9395c3b7823c09854a947eb77b634a9228118477527746370bc10e0d33",
-  ]
-}
-
-provider "registry.terraform.io/kevynb/technitium" {
-  version     = "0.1.1"
-  constraints = "~> 0.1.0"
-  hashes = [
-    "h1:dkTzQIOkRoFCTyaVAr4fQPLvBo4nv60EpSP2CIZoB/U=",
-    "zh:890df766e9b839623b1f0437355032a3c006226a6c200cd911e15ee1a9014e9f",
-    "zh:91a74a9a5964cc2e8b7e4dd15327675e74917f1616aefb1d0631606bb072d2d9",
-    "zh:bbf31b7bd0f260195b643769ab579a7efe50cdcb31ecffde207ae02085021e46",
-    "zh:c8f4d2a03eee957f779ccab9209b4461ed800b73f848018501abe80f3fe36ddc",
-    "zh:e4b5602180d7629803277f151d5ce2ddd32d1e3f8c9bb074953af060a7743ebd",
-  ]
-}
-
 provider "registry.terraform.io/linode/linode" {
   version     = "3.8.0"
   constraints = "3.8.0"

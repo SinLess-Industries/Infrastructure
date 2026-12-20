@@ -9,24 +9,6 @@ terraform {
   }
 
   required_providers {
-    # Provider by kevynb for individual DNS records
-    teknitium = {
-      source  = "kevynb/technitium"
-      version = "~> 0.1.0"
-    }
-
-    # Alternative provider (supports zones + records)
-    technitium-kenske = {
-      source  = "kenske/technitium"
-      version = "~> 0.0.6"
-    }
-
-    # Vault provider for secrets management
-    vault = {
-      source = "hashicorp/vault"
-      version = "5.7.0"
-    }
-
     # Proxmox provider for managing Proxmox resources
     proxmox = {
       source = "Telmate/proxmox"

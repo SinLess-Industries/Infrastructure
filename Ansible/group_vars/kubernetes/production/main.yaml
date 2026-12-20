@@ -290,22 +290,19 @@ kubernetes_platform:
     - "sinlessgames.com"
     - "helixaibot.com"
   namespaces:
-    - "cattle-system"
     - "kube-system"
     - "networking"
     - "monitoring"
     - "security"
     - "gitops"
     - "istio-system"
-    - "helix-ai"
+    - "aerealith-ai"
+    - "operations"
+    - "automation"
+    - "data-services"
     - "sinless-games"
-  vault:
-    auth_mount: "kubernetes"
-    cluster_secret_store_name: "vault-backend"
-    kv_mount: "secrets"
-    common_path: "kubernetes/production/common"
-    integrations_path: "kubernetes/production/integrations"
-    workloads_path: "kubernetes/production/workloads"
+    - "sinless-industries"
+    - "endless-codex"
   r2:
     region: "auto"
     buckets:
@@ -331,18 +328,15 @@ kubernetes_platform:
     tempo_hostname: "tempo.sinlessgames.com"
     pyroscope_hostname: "pyroscope.sinlessgames.com"
   edge:
-    argocd_hostname: "argocd.sinlessgames.com"
     istio_ingress_hostname: "apps.sinlessgames.com"
     cloudflared_hostname: "tunnel.sinlessgames.com"
     tunnels:
       sinlessgames:
         external_hostname: "external.sinlessgames.com"
         internal_hostname: "internal.sinlessgames.com"
-        vault_path: "/v1/secrets/data/cloudflare/tunnel/sinlessgames"
       helix:
         external_hostname: "external.helixaibot.com"
         internal_hostname: "internal.helixaibot.com"
-        vault_path: "/v1/secrets/data/cloudflare/tunnel/helix"
     internal_hostnames:
       - "prometheus.sinlessgames.com"
       - "alert-manager.sinlessgames.com"
@@ -358,25 +352,14 @@ kubernetes_platform:
     runners_namespace: "gitops"
     runner_scale_set_name: "prod-runners"
 
-vault_kubernetes_prod_data: {}
-vault_kubernetes_ansible_prod_data: {}
 
-kubernetes_deploy_rke2_server_token: "{{ vault_kubernetes_prod_data.rke2_server_token | default('') }}"
-kubernetes_deploy_ssh_keys: "{{ vault_kubernetes_ansible_prod_data.kubernetes_ssh_keys | default([]) }}"
 
 kubernetes_externaldns:
-  technitium:
-    server: "http://10.10.10.11:5380"
-    zone: "prod.k8s.sinlessgames.com"
-    token: "{{ lookup('env', 'TECHNITIUM_API_TOKEN') | default('', true) }}"
   cloudflare:
     domain_filter: "sinlessgames.com"
     token: "{{ lookup('env', 'CLOUDFLARE_API_TOKEN') | default('', true) }}"
 
-kubernetes_flux_path: "./Kubernetes/clusters/prod"
-kubernetes_vault_kv_path: "secret/data/kubernetes/production"
-kubernetes_vault_eso_secret_path: "kubernetes/production"
-kubernetes_externaldns_technitium_enabled: false
+kubernetes_flux_path: "./Kubernetes/cluster"
 
 kubernetes_operation:
   plan_only: false
@@ -386,15 +369,4 @@ kubernetes_operation:
   wait_for_kubeconfig_timeout: 300
   wait_for_api_timeout: 600
 
-kubernetes_gitops:
-  bootstrap_enabled: true
-  namespace: "gitops"
-  release_name: "argo-cd"
-  chart_repo_name: "argo"
-  chart_repo_url: "https://argoproj.github.io/argo-helm"
-  chart_name: "argo-cd"
-  chart_version: "7.7.11"
-  bootstrap_kustomization_path: "{{ kubernetes_repo_root }}/Kubernetes/clusters/prod"
-  namespace_kustomization_path: "{{ kubernetes_repo_root }}/Kubernetes/apps/prod/gitops/namespace"
-  argocd_values_path: "{{ kubernetes_repo_root }}/Kubernetes/apps/prod/gitops/argo-cd/values.yaml"
   wait_timeout: "20m"

@@ -11,9 +11,4 @@ all:
     dev:
     proxmox:
     dns:
-    vault:
-    postgres:
-    minio:
-    kubernetes_dev:
-    kubernetes_staging:
     kubernetes_prod:

@@ -95,14 +95,6 @@ tasks:
           ${PROXMOX_CLUSTER_JOIN_PASSWORD:+-e proxmox_cluster_join_password="$PROXMOX_CLUSTER_JOIN_PASSWORD"} \
           {{.CLI_ARGS}}
 
-  setup-technitium:
-    desc: "Setup Technitium DNS Server"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        {{.VENV_DIR}}/bin/ansible-playbook "{{.ANSIBLE_DIR}}/playbooks/setup-technitium.yaml" {{.CLI_ARGS}}
-
   check-fix-dns:
     desc: "Check and fix DNS resolution on VMs"
     deps: [init]
@@ -126,66 +118,6 @@ tasks:
           --tags permissions \
           --vault-password-file .vault-password {{.CLI_ARGS}}
   
-  deploy-vault:
-    desc: "Deploy Vault cluster using Terraform via Ansible role"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-vault.yaml \
-          {{.CLI_ARGS}}
-
-  uninstall-vault:
-    desc: "Uninstall Vault from all nodes (removes binaries, config, and data)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/uninstall-vault.yaml \
-          {{.CLI_ARGS}}
-
-  deploy-technitium:
-    desc: "Deploy Technitium DNS cluster using Terraform via Ansible role"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-technitium.yaml \
-          {{.CLI_ARGS}}
-
-  deploy-postgres:
-    desc: "Deploy PostgreSQL HA cluster using Terraform via Ansible role"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-postgres.yaml \
-          {{.CLI_ARGS}}
-
-  deploy-wazuh:
-    desc: "Deploy Wazuh cluster using Terraform via Ansible role"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-wazuh.yaml \
-          {{.CLI_ARGS}}
-
   deploy-template-vms:
     desc: "Render and deploy template VMs using Packer via Ansible"
     deps: [init]
@@ -201,136 +133,6 @@ tasks:
   # Kubernetes Deployment Tasks
   # =============================================================================
 
-  k8s:dev:
-    desc: "Deploy Kubernetes dev cluster (Terraform + RKE2 + core addons + Flux bootstrap)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-kubernetes-dev.yaml \
-          {{.CLI_ARGS}}
-        test -f .outputs/kubernetes/dev/kubeconfig
-        echo "Saved kubeconfig: .outputs/kubernetes/dev/kubeconfig"
-
-  k8s:dev:plan:
-    desc: "Show Terraform plan for dev cluster (no apply)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-kubernetes-dev.yaml \
-          -e kubernetes_plan_only=true \
-          {{.CLI_ARGS}}
-
-  k8s:dev:destroy:
-    desc: "Destroy dev cluster VMs (Terraform destroy only, no cluster ops)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-kubernetes-dev.yaml \
-          -e kubernetes_destroy=true \
-          {{.CLI_ARGS}}
-
-  k8s:dev:kubeconfig:
-    desc: "Print kubeconfig path for dev cluster"
-    cmds:
-      - echo ".outputs/kubernetes/dev/kubeconfig"
-
-  k8s:dev:status:
-    desc: "Check dev cluster status (requires kubeconfig)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export KUBECONFIG=$$(pwd)/.outputs/kubernetes/dev/kubeconfig
-        if ! [ -f "$$KUBECONFIG" ]; then
-          echo "Kubeconfig not found. Deploy cluster first with: task ansible:k8s:dev"
-          exit 1
-        fi
-        echo "=== Cluster Nodes ==="
-        kubectl get nodes -o wide
-        echo ""
-        echo "=== Cilium Status ==="
-        kubectl -n kube-system get pods -l k8s-app=cilium
-        echo ""
-        echo "=== Ingress Controllers ==="
-        kubectl -n ingress-nginx get pods
-
-  k8s:staging:
-    desc: "Deploy Kubernetes staging cluster (Terraform + RKE2 + core addons + Flux bootstrap)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-kubernetes-staging.yaml \
-          {{.CLI_ARGS}}
-        test -f .outputs/kubernetes/staging/kubeconfig
-        echo "Saved kubeconfig: .outputs/kubernetes/staging/kubeconfig"
-
-  k8s:staging:plan:
-    desc: "Show Terraform plan for staging cluster (no apply)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-kubernetes-staging.yaml \
-          -e kubernetes_plan_only=true \
-          {{.CLI_ARGS}}
-
-  k8s:staging:destroy:
-    desc: "Destroy staging cluster VMs (Terraform destroy only, no cluster ops)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-kubernetes-staging.yaml \
-          -e kubernetes_destroy=true \
-          {{.CLI_ARGS}}
-
-  k8s:staging:kubeconfig:
-    desc: "Print kubeconfig path for staging cluster"
-    cmds:
-      - echo ".outputs/kubernetes/staging/kubeconfig"
-
-  k8s:staging:status:
-    desc: "Check staging cluster status (requires kubeconfig)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export KUBECONFIG=$$(pwd)/.outputs/kubernetes/staging/kubeconfig
-        if ! [ -f "$$KUBECONFIG" ]; then
-          echo "Kubeconfig not found. Deploy cluster first with: task ansible:k8s:staging"
-          exit 1
-        fi
-        echo "=== Cluster Nodes ==="
-        kubectl get nodes -o wide
-        echo ""
-        echo "=== Cilium Status ==="
-        kubectl -n kube-system get pods -l k8s-app=cilium
-        echo ""
-        echo "=== Ingress Controllers ==="
-        kubectl -n ingress-nginx get pods
-  
   k8s:prod:
     desc: "Deploy Kubernetes production cluster (Terraform + RKE2 + core addons + Flux bootstrap)"
     deps: [init]
@@ -358,19 +160,6 @@ tasks:
           -e kubernetes_plan_only=true \
           {{.CLI_ARGS}}
 
-  k8s:prod:destroy:
-    desc: "Destroy prod cluster VMs (Terraform destroy only, no cluster ops)"
-    deps: [init]
-    cmds:
-      - |
-        set -e
-        export ANSIBLE_CONFIG={{.ANSIBLE_DIR}}/ansible.cfg
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/deploy-kubernetes-prod.yaml \
-          -e kubernetes_destroy=true \
-          {{.CLI_ARGS}}
-  
   k8s:prod:kubeconfig:
     desc: "Print kubeconfig path for production cluster"
     cmds:
