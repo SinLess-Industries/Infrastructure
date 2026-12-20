@@ -18,14 +18,8 @@
 
 case "$-" in
   *i*) ;;
-  *) return 0 2>/dev/null || exit 0 ;;
+  *) return 0 ;;
 esac
-
-# ---------------------------------------------------------------------
-# Shell Options
-# ---------------------------------------------------------------------
-
-setopt no_nomatch 2>/dev/null || true
 
 # ---------------------------------------------------------------------
 # Basic Aliases
@@ -41,24 +35,27 @@ alias ...='cd ../..'
 alias ....='cd ../../..'
 alias mkdirp='mkdir -p'
 alias reload='exec zsh'
-alias path='print -l ${(s.:.)PATH}'
+alias path='print -rl -- "${path[@]}"'
 
 # ---------------------------------------------------------------------
 # File and Editing
 # ---------------------------------------------------------------------
 
-alias e='nvim'
-alias v='nvim'
-alias svim='sudoedit'
+edit-file() {
+  "${EDITOR:-nano}" "$@"
+}
+
+alias e='edit-file'
+alias v='edit-file'
 alias grep='grep --color=auto'
-alias egrep='egrep --color=auto'
-alias fgrep='fgrep --color=auto'
+alias egrep='grep -E --color=auto'
+alias fgrep='grep -F --color=auto'
 
 if command -v bat >/dev/null 2>&1; then
-  alias cat='bat --style=plain --paging=never'
+  alias batc='bat --style=plain --paging=never'
   alias batp='bat --style=plain --paging=always'
 elif command -v batcat >/dev/null 2>&1; then
-  alias cat='batcat --style=plain --paging=never'
+  alias batc='batcat --style=plain --paging=never'
   alias batp='batcat --style=plain --paging=always'
 fi
 
@@ -80,7 +77,6 @@ alias disks='lsblk -o NAME,SIZE,FSTYPE,TYPE,MOUNTPOINTS'
 alias ds='du -sh -- * 2>/dev/null'
 alias ports='ss -tulpn'
 alias ipinfo='ip -c a'
-alias myip='curl -fsS https://ipinfo.io/ip'
 alias sctl='sudo systemctl'
 alias j='journalctl -xe'
 alias jf='journalctl -xef'
@@ -110,16 +106,13 @@ alias gsw='git switch'
 alias gswc='git switch -c'
 alias gpull='git pull --rebase --autostash'
 alias gp='git push'
-alias gpf='git push --force-with-lease'
 alias gr='git restore'
 alias grs='git restore --staged'
 alias grsa='git restore --staged .'
-alias gundo='git reset --soft HEAD~1'
 alias gtags='git tag --sort=-creatordate'
 alias gb='git branch'
 alias gba='git branch -a'
 alias gclean-preview='git clean -xdfn'
-alias gclean='git clean -xdf'
 
 # ---------------------------------------------------------------------
 # GitHub CLI
@@ -141,13 +134,11 @@ fi
 
 if command -v kubecolor >/dev/null 2>&1; then
   alias k='kubecolor'
-  alias kubectl='kubecolor'
 else
   alias k='kubectl'
 fi
 
 alias ka='kubectl apply -f'
-alias kd='kubectl delete -f'
 alias kdiff='kubectl diff -f'
 alias kga='kubectl get all'
 alias kgp='kubectl get pods -o wide'
@@ -192,11 +183,17 @@ alias hls='helm list --all-namespaces'
 alias hi='helm install'
 alias hu='helm upgrade'
 alias hui='helm upgrade --install'
-alias hd='helm uninstall'
 alias hrs='helm repo update'
 alias hrv='helm repo list'
 alias ht='helm template'
 alias hlint='helm lint'
+
+# Flux status (read-only).
+if command -v flux >/dev/null 2>&1; then
+  alias fx='flux'
+  alias fxks='flux get kustomizations --all-namespaces'
+  alias fxhr='flux get helmreleases --all-namespaces'
+fi
 
 # ---------------------------------------------------------------------
 # Terraform / OpenTofu
@@ -206,7 +203,6 @@ if command -v tofu >/dev/null 2>&1; then
   alias tofu-init='tofu init'
   alias tofu-plan='tofu plan'
   alias tofu-apply='tofu apply'
-  alias tofu-destroy='tofu destroy'
   alias tofu-fmt='tofu fmt -recursive'
   alias tofu-validate='tofu validate'
 fi
@@ -215,7 +211,6 @@ alias tf='terraform'
 alias tfi='terraform init'
 alias tfp='terraform plan'
 alias tfa='terraform apply'
-alias tfd='terraform destroy'
 alias tff='terraform fmt -recursive'
 alias tfv='terraform validate'
 alias tfs='terraform state list'
@@ -232,7 +227,7 @@ alias av='ansible-vault'
 alias ainv='ansible-inventory --graph'
 alias pingall='ansible all -m ping'
 alias alint='ansible-lint'
-alias acheck='ansible-playbook --check --diff'
+alias acheck='ansible-playbook --check'
 
 # ---------------------------------------------------------------------
 # Docker / Compose
@@ -263,15 +258,16 @@ fi
 
 docker-stop-all() {
   local containers
-  containers="$(docker ps -q)"
+  containers="$(docker ps -q)" || return
   if [[ -z "$containers" ]]; then
     print "No running containers."
     return 0
   fi
 
   print "Stopping all running containers:"
-  docker ps --format '  {{.Names}}  {{.Image}}'
-  read "reply?Continue? [y/N] "
+  docker ps --format '  {{.Names}}  {{.Image}}' || return
+  local reply
+  read -r "reply?Continue? [y/N] " || return 1
   [[ "$reply" == [Yy] ]] || return 1
 
   docker stop ${=containers}
@@ -279,15 +275,16 @@ docker-stop-all() {
 
 docker-remove-stopped() {
   local containers
-  containers="$(docker ps -aq --filter status=exited)"
+  containers="$(docker ps -aq --filter status=exited)" || return
   if [[ -z "$containers" ]]; then
     print "No stopped containers."
     return 0
   fi
 
   print "Removing stopped containers:"
-  docker ps -a --filter status=exited --format '  {{.Names}}  {{.Image}}'
-  read "reply?Continue? [y/N] "
+  docker ps -a --filter status=exited --format '  {{.Names}}  {{.Image}}' || return
+  local reply
+  read -r "reply?Continue? [y/N] " || return 1
   [[ "$reply" == [Yy] ]] || return 1
 
   docker rm ${=containers}
@@ -301,9 +298,7 @@ docker-prune-safe() {
 # Networking and Debug
 # ---------------------------------------------------------------------
 
-alias pingg='ping google.com'
 alias trace='traceroute'
-alias listeners='ss -tulpn'
 alias digg='dig +short'
 alias dnsflush='sudo resolvectl flush-caches'
 alias dnsstatus='resolvectl status'
@@ -317,7 +312,6 @@ alias wgetc='wget -c'
 
 alias psg='ps aux | grep -i --color=auto'
 alias topu='top -u "$USER"'
-alias kill9='kill -9'
 alias pgrepfull='pgrep -af'
 
 # ---------------------------------------------------------------------
@@ -325,7 +319,6 @@ alias pgrepfull='pgrep -af'
 # ---------------------------------------------------------------------
 
 alias py='python3'
-alias pipu='python3 -m pip install --user'
 alias venv='python3 -m venv .venv'
 alias activate='source .venv/bin/activate'
 alias pytestq='pytest -q'
@@ -365,37 +358,46 @@ fi
 alias t='task'
 alias mk='make'
 alias watch1='watch -n 1'
-alias rmds='find . -name ".DS_Store" -delete'
 alias chmodx='chmod +x'
 
 # ---------------------------------------------------------------------
 # Infrastructure Repo Shortcuts
 # ---------------------------------------------------------------------
 
+# Set INFRA_REPO_DIR to use a different checkout.
 infra-root() {
-  local root
-  root="$(git rev-parse --show-toplevel 2>/dev/null)"
-  if [[ -n "$root" ]]; then
-    cd "$root" || return
-  elif [[ -d "$HOME/Projects/Infrastructure" ]]; then
-    cd "$HOME/Projects/Infrastructure" || return
-  else
-    print "Infrastructure repo not found."
+  local root="${INFRA_REPO_DIR:-$HOME/Projects/Infrastructure}"
+  if [[ ! -f "$root/.taskfiles/Ansible/Taskfile.yaml" ]]; then
+    print -u2 -- "Infrastructure checkout not found: $root"
     return 1
   fi
+  cd -- "$root"
 }
 
 alias infra='infra-root'
-alias kprod='export KUBECONFIG="$HOME/Projects/Infrastructure/.generated/kubernetes/prod/kubeconfig.yaml"'
-alias kprod-nodes='kubectl get nodes -o wide'
-alias kprod-pods='kubectl get pods -A -o wide'
+alias workstation-check='task ansible:preview-workstation -- -K'
+
+# Scope production access to one command; never export a persistent KUBECONFIG.
+kprod() {
+  local root="${INFRA_REPO_DIR:-$HOME/Projects/Infrastructure}"
+  local kubeconfig="${INFRA_PROD_KUBECONFIG:-$root/.outputs/kubernetes/prod/kubeconfig}"
+  if [[ ! -f "$kubeconfig" || ! -r "$kubeconfig" ]]; then
+    print -u2 -- "Production kubeconfig not found or readable: $kubeconfig"
+    return 1
+  fi
+  command kubectl --kubeconfig "$kubeconfig" "$@"
+}
+
+alias kprod-nodes='kprod get nodes -o wide'
+alias kprod-pods='kprod get pods -A -o wide'
 
 # ---------------------------------------------------------------------
 # Safer Helpers
 # ---------------------------------------------------------------------
 
 mkcd() {
-  mkdir -p "$1" && cd "$1"
+  [[ $# == 1 && -n "$1" ]] || { print -u2 -- "Usage: mkcd DIRECTORY"; return 2; }
+  mkdir -p -- "$1" && cd -- "$1"
 }
 
 extract() {

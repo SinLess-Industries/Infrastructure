@@ -1,0 +1,186 @@
+---
+- name: Configure the local Ubuntu development workstation
+  hosts: dev
+  connection: local
+  gather_facts: true
+  become: false
+
+  vars_files:
+    - ../group_vars/all/packages.yaml
+    - ../group_vars/all/zsh.yaml
+    - ../group_vars/dev/workstation.yaml
+
+  vars:
+    workstation_user: "{{ ansible_facts.user_id }}"
+    workstation_shell_users: >-
+      {{ shell_config_users | selectattr('name', 'equalto', workstation_user) | list }}
+    workstation_zsh_plugins: >-
+      {{ (zsh_plugins | default([])) + workstation_extra_zsh_plugins }}
+    workstation_allowed_profiles: [development, infrastructure, game_dev]
+    workstation_package_groups: >-
+      {{ (['workstation_base'] + (['workstation_'] | product(workstation_profiles)
+          | map('join') | list))
+         | map('extract', package_profiles) | list | flatten | unique | list }}
+    workstation_apt_packages: >-
+      {{ ((workstation_package_groups | map('extract', apt_packages) | list | flatten)
+          + workstation_extra_apt_packages + [workstation_terminal_editor])
+         | reject('in', workstation_excluded_apt_packages) | unique | sort | list }}
+
+  pre_tasks:
+    - name: Assert this is one local Ubuntu desktop and an approved shell account
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - (ansible_connection | default('local')) == 'local'
+          - ansible_facts.distribution == 'Ubuntu'
+          - workstation_user != 'root'
+          - workstation_shell_users | length == 1
+          - workstation_shell_users[0].home_directory == ansible_facts.user_dir
+          - workstation_shell_users[0].shell == zsh_default_shell
+          - workstation_terminal_editor is match('^[a-z][a-z0-9+.-]*$')
+        fail_msg: Run this playbook locally as the configured non-root desktop user.
+      tags: [always, workstation-preflight]
+
+    - name: Validate opt-in workstation profile names
+      ansible.builtin.assert:
+        that:
+          - workstation_profiles is sequence
+          - workstation_profiles is not string
+          - workstation_profiles is not mapping
+          - workstation_profiles | difference(workstation_allowed_profiles) | length == 0
+        fail_msg: workstation_profiles must be a list containing only development, infrastructure, or game_dev.
+      tags: [always, workstation-preflight]
+
+    - name: Verify Docker only and exclude server-oriented package groups
+      ansible.builtin.assert:
+        that:
+          - workstation_package_groups | difference(apt_packages.keys() | list) | length == 0
+          - "'production' not in workstation_package_groups"
+          - "'docker.io' in workstation_apt_packages"
+          - "'docker-compose-v2' in workstation_apt_packages"
+          - "'podman' not in workstation_apt_packages"
+          - zsh_default_shell is match('^/usr/bin/zsh$')
+          - workstation_extra_omz_plugins is sequence
+          - workstation_extra_omz_plugins is not string
+          - workstation_extra_omz_plugins is not mapping
+          - workstation_extra_zsh_plugins is sequence
+          - workstation_extra_zsh_plugins is not string
+          - workstation_extra_zsh_plugins is not mapping
+          - >-
+            (workstation_extra_omz_plugins | select('match', '^[A-Za-z0-9._-]+$') | list | length)
+            == (workstation_extra_omz_plugins | length)
+          - >-
+            (workstation_zsh_plugins | map(attribute='name') | unique | list | length)
+            == (workstation_zsh_plugins | length)
+        success_msg: Desktop-only package selection and shell account verified.
+      tags: [always, workstation-preflight]
+
+    - name: Report workstation package groups and packages
+      ansible.builtin.debug:
+        msg:
+          profiles: "{{ ['base'] + workstation_profiles }}"
+          groups: "{{ workstation_package_groups }}"
+          packages: "{{ workstation_apt_packages }}"
+      when: ansible_check_mode
+      tags: [workstation-preflight, packages]
+
+    - name: Install selected packages from configured Ubuntu repositories
+      ansible.builtin.apt:
+        name: "{{ workstation_apt_packages }}"
+        state: present
+        update_cache: "{{ not ansible_check_mode }}"
+        cache_valid_time: "{{ 0 if ansible_check_mode else 3600 }}"
+        auto_install_module_deps: false
+        install_recommends: false
+        lock_timeout: 120
+      become: true
+      tags: [packages]
+
+    - name: Check whether Zsh is present for shell configuration
+      ansible.builtin.stat:
+        path: "{{ zsh_default_shell }}"
+      register: workstation_zsh_binary
+      tags: [shell]
+
+    - name: Explain a fresh-host check-mode limitation
+      ansible.builtin.debug:
+        msg: Shell configuration is deferred in check mode because Zsh is not installed yet.
+      when:
+        - ansible_check_mode
+        - not (workstation_zsh_binary.stat.exists | default(false))
+      tags: [shell]
+
+  roles:
+    - role: shell-config
+      vars:
+        shell_role_users: "{{ workstation_shell_users }}"
+        shell_plugins: "{{ workstation_zsh_plugins }}"
+        plugins: "{{ workstation_zsh_plugins }}"
+        shell_extra_omz_plugins: "{{ workstation_extra_omz_plugins }}"
+        shell_install_zsh: false
+        shell_install_starship: false  # Installed by the APT task above.
+        shell_remove_starship: false
+        shell_set_default_shell: "{{ workstation_change_login_shell | bool }}"
+        shell_dotfile_backup: true
+        shell_bin_commands_enabled: false
+        shell_prompt_enabled: "{{ not (starship_enabled | bool) }}"
+        shell_use_starship_prompt: "{{ starship_enabled | bool }}"
+        shell_editor_default: "{{ workstation_terminal_editor }}"
+        shell_enable_vault_environment: false
+      when:
+        - not ansible_check_mode or (workstation_zsh_binary.stat.exists | default(false))
+      tags: [shell]
+
+  post_tasks:
+    - name: Seed a Starship config if the desktop user has none
+      when:
+        - starship_enabled | bool
+        - workstation_manage_starship_config | bool
+      tags: [shell, starship]
+      block:
+        - name: Verify the Starship config path is a relative file under .config
+          ansible.builtin.assert:
+            that:
+              - starship_config_file is match('^[.]config/[A-Za-z0-9_-]+[.]toml$')
+
+        - name: Inspect existing Starship configuration
+          ansible.builtin.stat:
+            path: "{{ ansible_facts.user_dir }}/{{ starship_config_file }}"
+            follow: false
+          register: workstation_starship_file
+
+        - name: Inspect the desktop user configuration directory
+          ansible.builtin.stat:
+            path: "{{ ansible_facts.user_dir }}/{{ starship_config_file | dirname }}"
+            follow: false
+          register: workstation_starship_parent
+          when: not (workstation_starship_file.stat.exists | default(false))
+
+        - name: Refuse to seed Starship through a non-directory or symlink
+          ansible.builtin.assert:
+            that:
+              - workstation_starship_parent.stat.isdir | default(false)
+              - not (workstation_starship_parent.stat.islnk | default(false))
+          when:
+            - not (workstation_starship_file.stat.exists | default(false))
+            - workstation_starship_parent.stat.exists | default(false)
+
+        - name: Create the desktop user configuration directory if absent
+          ansible.builtin.file:
+            path: "{{ ansible_facts.user_dir }}/{{ starship_config_file | dirname }}"
+            state: directory
+            mode: "0700"
+          when:
+            - not (workstation_starship_file.stat.exists | default(false))
+            - not (workstation_starship_parent.stat.exists | default(false))
+
+        - name: Create the Starship configuration without replacing existing settings
+          ansible.builtin.template:
+            src: ../templates/zsh/starship.toml.j2
+            dest: "{{ ansible_facts.user_dir }}/{{ starship_config_file }}"
+            mode: "0644"
+            force: false
+          when:
+            - not (workstation_starship_file.stat.exists | default(false))
+            - not (workstation_starship_file.stat.islnk | default(false))
+            - not ansible_check_mode or (workstation_starship_parent.stat.exists | default(false))

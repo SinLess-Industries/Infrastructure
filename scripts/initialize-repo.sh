@@ -19,7 +19,7 @@
 #     is unavailable
 #
 # Usage:
-#   ./scripts/initialize-repo.sh
+#   ./scripts/initialize-repo.sh [--check | --help]
 #
 # Optional environment flags:
 #   NONINTERACTIVE=1             Avoid prompts
@@ -141,7 +141,7 @@ check_internet() {
   log_info "Checking internet connectivity."
 
   if command_exists curl; then
-    curl -fsSL --connect-timeout 5 https://github.com >/dev/null
+    curl -fsSL --connect-timeout 5 --max-time 15 https://github.com >/dev/null
     log_success "Internet connectivity verified."
     return
   fi
@@ -229,84 +229,91 @@ parse_debian_packages_file() {
   fi
 
   awk '
-    BEGIN { in_packages = 0 }
+    BEGIN { mode = 0 }
 
-    /^[[:space:]]*packages:[[:space:]]*$/ {
-      in_packages = 1
+    # Ignore blank lines, comments, and YAML document markers.
+    /^[[:space:]]*($|#)/ { next }
+    /^[[:space:]]*(---|\.\.\.)[[:space:]]*$/ { next }
+
+    /^[[:space:]]*packages:[[:space:]]*(#.*)?$/ {
+      mode = 1
       next
     }
 
-    in_packages == 1 && /^[^[:space:]-]/ {
-      exit
+    /^[[:alnum:]_-]+[[:space:]]*:/ {
+      if (mode == 1) exit
+      mode = -1
+      next
     }
 
-    in_packages == 1 && /^[[:space:]]*-[[:space:]]*/ {
+    # Accept a block under packages: or the old top-level flat list.
+    mode >= 0 && /^[[:space:]]*-[[:space:]]+/ {
       line = $0
-      sub(/^[[:space:]]*-[[:space:]]*/, "", line)
+      sub(/^[[:space:]]*-[[:space:]]+/, "", line)
       sub(/[[:space:]]+#.*/, "", line)
-      gsub(/["'\''"]/, "", line)
-      gsub(/[[:space:]]+$/, "", line)
-
-      if (line != "") {
-        print line
-      }
-    }
-
-    # Backward compatibility for the old flat list format:
-    # - git
-    # - curl
-    in_packages == 0 && /^[[:space:]]*-[[:space:]]*/ {
-      line = $0
-      sub(/^[[:space:]]*-[[:space:]]*/, "", line)
-      sub(/[[:space:]]+#.*/, "", line)
-      gsub(/["'\''"]/, "", line)
-      gsub(/[[:space:]]+$/, "", line)
-
-      if (line != "") {
-        print line
-      }
+      sub(/[[:space:]]+$/, "", line)
+      if (line ~ /^".*"$/ || line ~ /^\047.*\047$/) line = substr(line, 2, length(line) - 2)
+      if (line != "") print line
     }
   ' "$file"
 }
 
-install_os_packages_apt() {
-  local packages=("$@")
+debian_baseline_packages() {
+  local packages=()
+  local package
 
-  if [[ "${#packages[@]}" -eq 0 ]]; then
+  # A missing catalog uses the built-in minimum. An existing empty catalog
+  # is an error: otherwise a bad file can appear to bootstrap successfully.
+  if [[ -f "$PACKAGES_FILE" ]]; then
+    mapfile -t packages < <(parse_debian_packages_file "$PACKAGES_FILE")
+    if [[ "${#packages[@]}" -eq 0 ]]; then
+      log_fatal "No baseline packages found in ${PACKAGES_FILE}." >&2
+    fi
+  else
     packages=(
-      build-essential
-      gcc
-      g++
-      make
-      pkg-config
-      git
-      curl
-      wget
-      ca-certificates
-      gnupg
-      lsb-release
-      dnsutils
-      iproute2
-      iputils-ping
-      net-tools
-      jq
-      unzip
-      tar
-      python3
-      python3-venv
-      python3-pip
-      python3-apt
-      sudo
-      software-properties-common
+      build-essential pkg-config git curl wget ca-certificates gnupg
+      lsb-release dnsutils iproute2 iputils-ping jq unzip tar
+      python3 python3-venv python3-pip python3-apt sudo
     )
   fi
 
-  log_info "Installing baseline OS packages with apt."
+  # The initializer requires a pip-enabled venv even if the catalog omits it.
+  packages+=(python3-venv)
+  for package in "${packages[@]}"; do
+    if [[ ! "$package" =~ ^[a-z0-9][a-z0-9+.-]*(:[a-z0-9-]+)?$ ]]; then
+      log_fatal "Invalid APT package name in ${PACKAGES_FILE}: ${package}." >&2
+    fi
+    printf '%s\n' "$package"
+  done | awk '!seen[$0]++'
+}
+
+apt_package_installed() {
+  local package="$1"
+  [[ "$(dpkg-query -W -f='${Status}' -- "$package" 2>/dev/null)" == 'install ok installed' ]]
+}
+
+install_os_packages_apt() {
+  local catalog package
+  local packages=()
+  local pending=()
+
+  catalog="$(debian_baseline_packages)" || return 1
+  mapfile -t packages <<<"$catalog"
+  for package in "${packages[@]}"; do
+    if is_truthy "${FORCE_OS_PACKAGES:-0}" || ! apt_package_installed "$package"; then
+      pending+=("$package")
+    fi
+  done
+
+  if [[ "${#pending[@]}" -eq 0 ]]; then
+    log_success "Baseline APT packages are already installed."
+    return
+  fi
+
+  log_info "Installing or refreshing ${#pending[@]} baseline APT packages."
   require_sudo
-
   sudo apt-get update
-  sudo apt-get install -y "${packages[@]}"
-
+  sudo apt-get install -y "${pending[@]}"
   log_success "Baseline OS packages installed."
 }
 
@@ -371,19 +378,22 @@ install_os_packages() {
     return
   fi
 
+  case "$DISTRO" in
+    ubuntu | debian | linuxmint | pop)
+      install_os_packages_apt
+      return
+      ;;
+  esac
+
   if ! is_truthy "${FORCE_OS_PACKAGES:-0}" \
     && command_exists git \
     && command_exists curl \
-    && command_exists python3; then
-    log_success "Baseline OS packages appear to already be installed."
+    && python_has_venv; then
+    log_success "Baseline tools and Python venv support are available."
     return
   fi
 
   case "$DISTRO" in
-    ubuntu | debian | linuxmint | pop)
-      mapfile -t debian_packages < <(parse_debian_packages_file "$PACKAGES_FILE" || true)
-      install_os_packages_apt "${debian_packages[@]}"
-      ;;
     fedora)
       install_os_packages_dnf
       ;;
@@ -513,23 +523,62 @@ install_brew_packages() {
     return
   fi
 
-  brew bundle --file="$BREWFILE"
+  brew bundle --no-upgrade --file="$BREWFILE"
 
   log_success "Homebrew package installation complete."
 }
 
 python_bin() {
-  if command_exists python3; then
+  if [[ -n "${PYTHON_BIN:-}" ]]; then
+    command -v -- "$PYTHON_BIN"
+  elif command_exists python3; then
     command -v python3
-    return
-  fi
-
-  if command_exists python; then
+  elif command_exists python; then
     command -v python
+  else
+    return 1
+  fi
+}
+
+python_has_venv() {
+  local python_cmd
+  python_cmd="$(python_bin)" || return 1
+  "$python_cmd" -c 'import ensurepip, venv' >/dev/null 2>&1
+}
+
+ensure_ansible_venv() {
+  local python_cmd
+  if [[ -x "$ANSIBLE_VENV/bin/python" ]] \
+    && "$ANSIBLE_VENV/bin/python" -m pip --version >/dev/null 2>&1; then
+    log_info "Reusing the Ansible virtual environment."
     return
   fi
 
-  return 1
+  python_cmd="$(python_bin)" || log_fatal "Python was not found. Install Python or set PYTHON_BIN."
+  if ! python_has_venv; then
+    log_fatal "Python at ${python_cmd} cannot create a pip-enabled venv. On Ubuntu or Debian install python3-venv."
+  fi
+  if [[ -L "$ANSIBLE_VENV" ]]; then
+    log_fatal "Refusing to create or repair a symlinked Ansible virtual environment."
+  fi
+
+  log_info "Creating or repairing the Ansible virtual environment at ${ANSIBLE_VENV}."
+  "$python_cmd" -m venv "$ANSIBLE_VENV"
+  "$ANSIBLE_VENV/bin/python" -m pip --version >/dev/null
+}
+
+go_task_version() {
+  local version
+  command_exists task || return 1
+  version="$(task --version 2>/dev/null)" || return 1
+  case "$version" in
+    "Task version:"* | "go-task version:"*)
+      printf '%s\n' "${version%%$'\n'*}"
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 initialize_ansible_direct() {
@@ -538,68 +587,95 @@ initialize_ansible_direct() {
     return
   fi
 
-  local python_cmd
+  [[ -f "$ANSIBLE_REQUIREMENTS_TXT" ]] || log_fatal "Missing Ansible requirements: ${ANSIBLE_REQUIREMENTS_TXT}."
+  [[ -f "$ANSIBLE_REQUIREMENTS_YAML" ]] || log_fatal "Missing Ansible Galaxy requirements: ${ANSIBLE_REQUIREMENTS_YAML}."
+  ensure_ansible_venv
 
-  python_cmd="$(python_bin)" || {
-    log_warn "Python was not found; skipping direct Ansible initialization."
-    return
-  }
-
-  if [[ ! -f "$ANSIBLE_REQUIREMENTS_TXT" ]]; then
-    log_warn "Ansible requirements file not found at ${ANSIBLE_REQUIREMENTS_TXT}; skipping direct Ansible initialization."
-    return
-  fi
-
-  log_info "Initializing Ansible virtual environment at ${ANSIBLE_VENV}."
-
-  "$python_cmd" -m venv "$ANSIBLE_VENV"
-
-  # shellcheck disable=SC1091
-  source "$ANSIBLE_VENV/bin/activate"
-
-  python -m pip install --upgrade pip setuptools wheel
-  python -m pip install -r "$ANSIBLE_REQUIREMENTS_TXT"
+  "$ANSIBLE_VENV/bin/python" -m pip --disable-pip-version-check install \
+    -r "$ANSIBLE_REQUIREMENTS_TXT"
 
   mkdir -p "$ANSIBLE_COLLECTIONS_DIR" "$ANSIBLE_ROLES_DIR"
-
-  if [[ -f "$ANSIBLE_REQUIREMENTS_YAML" ]]; then
-    log_info "Installing Ansible Galaxy collections and roles."
-
-    ansible-galaxy collection install \
-      -r "$ANSIBLE_REQUIREMENTS_YAML" \
-      -p "$ANSIBLE_COLLECTIONS_DIR" \
-      --force
-
-    ansible-galaxy role install \
-      -r "$ANSIBLE_REQUIREMENTS_YAML" \
-      -p "$ANSIBLE_ROLES_DIR" \
-      --force
-  fi
+  log_info "Installing missing Ansible Galaxy collections and roles."
+  "$ANSIBLE_VENV/bin/ansible-galaxy" collection install \
+    -r "$ANSIBLE_REQUIREMENTS_YAML" -p "$ANSIBLE_COLLECTIONS_DIR"
+  "$ANSIBLE_VENV/bin/ansible-galaxy" role install \
+    -r "$ANSIBLE_REQUIREMENTS_YAML" -p "$ANSIBLE_ROLES_DIR"
 
   log_success "Direct Ansible initialization complete."
 }
 
 run_tasks() {
   if is_truthy "${SKIP_TASKS:-0}"; then
-    log_info "Task execution skipped."
+    log_info "Go Task execution skipped."
     initialize_ansible_direct
     return
   fi
 
-  if ! command_exists task; then
-    log_warn "go-task is not installed; falling back to direct Ansible initialization."
+  if ! go_task_version >/dev/null; then
+    log_warn "Go Task was not found or the task command is unrelated; falling back to direct Ansible initialization."
     initialize_ansible_direct
     return
   fi
 
+  ensure_ansible_venv
   log_info "Running task ansible:init."
-
   (
     cd "$REPO_ROOT"
     task ansible:init
   )
-
   log_success "task ansible:init completed."
+}
+
+print_usage() {
+  cat <<'USAGE'
+Usage: scripts/initialize-repo.sh [--check | --help]
+
+Initialize local repository tools without deploying infrastructure.
+  --check    Report local prerequisites without sudo, downloads, or changes.
+  --help     Show usage.
+
+Environment: SKIP_OS_PACKAGES, SKIP_BREW, SKIP_BREW_BUNDLE, SKIP_TASKS,
+SKIP_ANSIBLE_INIT, FORCE_OS_PACKAGES, PYTHON_BIN, NONINTERACTIVE,
+and the existing ENABLE_PASSWORDLESS_SUDO opt-in.
+USAGE
+}
+
+check_setup() {
+  local version catalog package missing=0
+  local packages=()
+
+  log_section "Repository setup check (read-only)"
+  detect_os_distro
+  if ! is_truthy "${SKIP_OS_PACKAGES:-0}"; then
+    case "$DISTRO" in
+      ubuntu | debian | linuxmint | pop)
+        catalog="$(debian_baseline_packages)" || return 1
+        mapfile -t packages <<<"$catalog"
+        for package in "${packages[@]}"; do
+          if ! apt_package_installed "$package"; then
+            log_warn "Missing baseline APT package: ${package}"
+            missing=1
+          fi
+        done
+        ;;
+    esac
+  fi
+  if python_has_venv; then
+    log_success "Python can create a pip-enabled virtual environment."
+  else
+    log_warn "Python venv support is missing. On Ubuntu or Debian, install python3-venv."
+    missing=1
+  fi
+  if version="$(go_task_version)"; then
+    log_success "Go Task: ${version}"
+  else
+    log_warn "Go Task not found; the direct Ansible fallback is available once Python is ready."
+  fi
+  if ! is_truthy "${SKIP_BREW:-0}" && ! command_exists brew; then
+    log_warn "Homebrew is not available on PATH."
+    missing=1
+  fi
+  return "$missing"
 }
 
 create_runtime_directories() {
@@ -632,8 +708,9 @@ print_summary() {
     log_warn "Homebrew: not available"
   fi
 
-  if command_exists task; then
-    log_info "go-task: $(task --version | head -n 1)"
+  local task_version
+  if task_version="$(go_task_version)"; then
+    log_info "go-task: ${task_version}"
   else
     log_warn "go-task: not available"
   fi
@@ -648,12 +725,18 @@ print_summary() {
 }
 
 main() {
+  case "${1:-}" in
+    --check) [[ "$#" -eq 1 ]] || { print_usage >&2; exit 2; }; if check_setup; then exit 0; else exit $?; fi ;;
+    --help|-h) [[ "$#" -eq 1 ]] || { print_usage; return 2; }; print_usage; return ;;
+    "") [[ "$#" -eq 0 ]] || { print_usage; return 2; } ;;
+    *) print_usage >&2; exit 2 ;;
+  esac
+
   log_section "Infrastructure repository initialization"
 
   require_not_root
   detect_os_distro
   check_internet
-  require_sudo
   setup_passwordless_sudo
   install_os_packages
   create_runtime_directories
@@ -665,4 +748,6 @@ main() {
   log_success "Repository initialization completed successfully."
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

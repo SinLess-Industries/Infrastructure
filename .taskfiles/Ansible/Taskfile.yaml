@@ -55,6 +55,44 @@ tasks:
   # Tasks to run specific Ansible playbooks.
   # =============================================================================
 
+  shell-health:
+    desc: "Check workstation Zsh startup, plugins, and completions without applying Ansible"
+    cmds:
+      - python3 scripts/check-workstation-shell.py
+
+  bootstrap-workstation:
+    desc: "Explicitly prepare the repository Ansible environment for workstation tasks"
+    cmds:
+      - task: init
+
+  preview-workstation:
+    desc: "Preview workstation changes without installing Ansible or desktop packages"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:bootstrap-workstation separately."
+    cmds:
+      - |
+        set -e
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/dev.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/configure-workstation.yaml" \
+          --check {{.CLI_ARGS}}
+
+  configure-workstation:
+    desc: "Apply the local desktop playbook using an existing Ansible environment"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:bootstrap-workstation separately."
+    cmds:
+      - |
+        set -e
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/dev.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/configure-workstation.yaml" \
+          {{.CLI_ARGS}}
+
   configure-localhost:
     desc: "Configure the local Ansible control node (localhost)"
     deps: [init]

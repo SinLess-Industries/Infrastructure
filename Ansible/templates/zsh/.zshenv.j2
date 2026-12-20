@@ -66,7 +66,7 @@ unset _zshenv_dir
 # Editor / Pager Defaults
 # ---------------------------------------------------------------------
 
-export EDITOR="${EDITOR:-nvim}"
+export EDITOR="${EDITOR:-{{ shell_editor_default | default('nvim') }}}"
 export VISUAL="${VISUAL:-$EDITOR}"
 export PAGER="${PAGER:-less}"
 export LESS="${LESS:--RFM}"
@@ -86,6 +86,7 @@ if command tty -s 2>/dev/null; then
   export GPG_TTY="$(command tty)"
 fi
 
+{% if shell_enable_vault_environment | default(true) | bool %}
 # ---------------------------------------------------------------------
 # Vault Configuration
 # ---------------------------------------------------------------------
@@ -100,6 +101,7 @@ if [[ -z "${VAULT_CACERT:-}" && -f "$HOME/.config/vault/ca.crt" ]]; then
   export VAULT_CACERT="$HOME/.config/vault/ca.crt"
 fi
 
+{% endif %}
 # ---------------------------------------------------------------------
 # Language / Tooling Homes
 # ---------------------------------------------------------------------

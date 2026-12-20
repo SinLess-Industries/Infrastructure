@@ -1,0 +1,12 @@
+# Managed by Ansible when no Starship configuration exists.
+# All settings not declared here use Starship defaults.
+
+[directory]
+truncation_length = {{ workstation_starship_directory_depth | int }}
+
+[kubernetes]
+disabled = {{ (not (workstation_starship_kubernetes_enabled | bool)) | to_json }}
+symbol = "k8s "
+detect_files = {{ workstation_starship_kubernetes_files | to_json }}
+detect_folders = {{ workstation_starship_kubernetes_folders | to_json }}
+detect_env_vars = {{ workstation_starship_kubernetes_env | to_json }}

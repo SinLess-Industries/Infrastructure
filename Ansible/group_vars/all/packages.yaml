@@ -51,6 +51,7 @@ runtime_installation_policy:
 # =============================================================================
 
 shell_brew_packages:
+  - go-task
   - k9s
   - istioctl
   - thefuck
@@ -138,7 +139,6 @@ apt_packages:
     - ripgrep
     - screen
     - time
-    - tmux
     - traceroute
     - tree
     - vim
@@ -235,6 +235,24 @@ apt_packages:
   # ---------------------------------------------------------------------------
   # Useful on hypervisors, template builders, and VM automation hosts.
   # ---------------------------------------------------------------------------
+
+  docker_workstation:
+    - containerd
+    - docker.io
+
+  workstation_docker_compose:
+    - docker-compose-v2
+
+  workstation_game_tools:
+    - build-essential
+    - cmake
+    - ninja-build
+    - clang
+    - pkg-config
+    - vulkan-tools
+    - libvulkan-dev
+    - glslang-tools
+    - spirv-tools
 
   virtualization:
     - cloud-guest-utils
@@ -340,13 +358,31 @@ package_profiles:
     - networking
     - containers
 
+  workstation_base:
+    - bootstrap
+    - shell
+    - fonts
+    - docker_workstation
+    - workstation_docker_compose
+
+  workstation_development:
+    - development
+
+  workstation_infrastructure:
+    - networking
+    - storage
+    - devops_cli
+
+  workstation_game_dev:
+    - workstation_game_tools
+
   development_workstation:
     - bootstrap
     - production
     - shell
     - fonts
     - development
-    - containers
+    - docker_workstation
     - networking
     - storage
     - devops_cli
@@ -373,11 +409,13 @@ packages_policy:
   heavy_groups:
     - development
     - containers
+    - docker_workstation
     - virtualization
     - fonts
 
   optional_groups:
     - devops_cli
+    - workstation_game_tools
     - fonts
 
   packages_managed_elsewhere:
