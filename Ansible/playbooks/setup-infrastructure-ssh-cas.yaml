@@ -1,0 +1,11 @@
+---
+- name: Infrastructure SSH | Create Local Certificate Authorities
+  hosts: dev
+  connection: local
+  gather_facts: true
+  become: false
+  any_errors_fatal: true
+  vars_files:
+    - ../group_vars/all/ssh/40-infrastructure-authorities.yaml
+  roles:
+    - role: infrastructure-ssh-ca

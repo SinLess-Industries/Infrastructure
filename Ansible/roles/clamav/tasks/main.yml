@@ -1,0 +1,69 @@
+---
+- name: Configure workstation antivirus on Ubuntu
+  when: clamav_manage | bool
+  block:
+    - name: Require Ubuntu with systemd
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.service_mgr == 'systemd'
+        fail_msg: The workstation ClamAV role requires Ubuntu with systemd.
+
+    - name: Install the ClamAV scanner and signature updater
+      ansible.builtin.apt:
+        name:
+          - clamav
+          - clamav-freshclam
+        state: present
+        auto_install_module_deps: false
+        install_recommends: false
+        lock_timeout: 120
+      become: true
+
+    - name: Read signature updater unit availability
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/systemctl
+          - show
+          - --property=LoadState
+          - --value
+          - clamav-freshclam.service
+      register: clamav_updater_unit
+      changed_when: false
+      failed_when: clamav_updater_unit.rc != 0 and clamav_updater_unit.stdout | trim != 'not-found'
+      check_mode: false
+      become: false
+
+    - name: Explain signature updater behavior on first apply
+      ansible.builtin.debug:
+        msg: The signature updater will start after the package is installed on apply.
+      when:
+        - ansible_check_mode
+        - clamav_updater_unit.stdout | trim == 'not-found'
+
+    - name: Enable and start automatic signature updates
+      ansible.builtin.systemd_service:
+        name: clamav-freshclam.service
+        state: started
+        enabled: true
+      when: not ansible_check_mode or clamav_updater_unit.stdout | trim != 'not-found'
+      become: true
+
+    - name: Install the workstation ClamAV commands
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/bin_commands/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        owner: root
+        group: root
+        mode: '0755'
+        validate: /usr/bin/dash -n %s
+      loop:
+        - clam-scan
+        - clam-quarantine
+      become: true
+
+- name: Configure scoped on-access protection
+  ansible.builtin.import_tasks: on-access.yml
+  when:
+    - clamav_manage | bool
+    - clamav_on_access_manage | bool

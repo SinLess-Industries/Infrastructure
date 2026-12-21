@@ -1,69 +1,54 @@
 ---
 kubernetes_prod:
   vars:
-    ansible_user: "sinless777"
-    ansible_ssh_private_key_file: "/home/sinless777/Projects/Infrastructure/.outputs/ssh/sinless777/id_ed25519"
-    ansible_python_interpreter: "/usr/bin/python3"
-    ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PubkeyAuthentication=yes -o PasswordAuthentication=no"
-    kubernetes_environment: "prod"
+    ansible_user: sinless777
+    ansible_ssh_private_key_file: '{{ lookup(''env'',''HOME'') }}/.ssh/id_ed25519_sinless777_infrastructure'
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_ssh_common_args: -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes
+      -o UserKnownHostsFile={{ lookup('env','HOME') }}/.cache/sinless-kubernetes-proxmox/verified-rebuild-known-hosts
+    kubernetes_environment: prod
   children:
     kubernetes_prod_control_plane:
       hosts:
         rke2-prod-cp-01:
-          ansible_host: "10.10.40.11"
+          ansible_host: 10.42.0.235
           node_role: control-plane
-          node_fqdn: "rke2-prod-cp-01.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-01"
+          node_fqdn: rke2-prod-cp-01.prod.k8s.sinlessgames.com
+          proxmox_host: pve-01
         rke2-prod-cp-02:
-          ansible_host: "10.10.40.12"
+          ansible_host: 10.42.0.236
           node_role: control-plane
-          node_fqdn: "rke2-prod-cp-02.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-04"
+          node_fqdn: rke2-prod-cp-02.prod.k8s.sinlessgames.com
+          proxmox_host: pve-03
         rke2-prod-cp-03:
-          ansible_host: "10.10.40.13"
+          ansible_host: 10.42.0.237
           node_role: control-plane
-          node_fqdn: "rke2-prod-cp-03.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-05"
-        rke2-prod-cp-04:
-          ansible_host: "10.10.40.16"
-          node_role: control-plane
-          node_fqdn: "rke2-prod-cp-04.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-04"
-        rke2-prod-cp-05:
-          ansible_host: "10.10.40.15"
-          node_role: control-plane
-          node_fqdn: "rke2-prod-cp-05.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-05"
+          node_fqdn: rke2-prod-cp-03.prod.k8s.sinlessgames.com
+          proxmox_host: pve-04
     kubernetes_prod_workers:
       hosts:
         rke2-prod-wk-01:
-          ansible_host: "10.10.40.20"
+          ansible_host: 10.42.0.238
           node_role: worker
-          node_fqdn: "rke2-prod-wk-01.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-01"
-          kubernetes_gpu_node: true
+          node_fqdn: rke2-prod-wk-01.prod.k8s.sinlessgames.com
+          proxmox_host: pve-03
         rke2-prod-wk-02:
-          ansible_host: "10.10.40.21"
+          ansible_host: 10.42.0.239
           node_role: worker
-          node_fqdn: "rke2-prod-wk-02.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-04"
+          node_fqdn: rke2-prod-wk-02.prod.k8s.sinlessgames.com
+          proxmox_host: pve-04
         rke2-prod-wk-03:
-          ansible_host: "10.10.40.22"
+          ansible_host: 10.42.0.230
           node_role: worker
-          node_fqdn: "rke2-prod-wk-03.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-05"
+          node_fqdn: rke2-prod-wk-03.prod.k8s.sinlessgames.com
+          proxmox_host: pve-01
         rke2-prod-wk-04:
-          ansible_host: "10.10.40.23"
+          ansible_host: 10.42.0.231
           node_role: worker
-          node_fqdn: "rke2-prod-wk-04.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-04"
+          node_fqdn: rke2-prod-wk-04.prod.k8s.sinlessgames.com
+          proxmox_host: pve-03
         rke2-prod-wk-05:
-          ansible_host: "10.10.40.24"
+          ansible_host: 10.42.0.232
           node_role: worker
-          node_fqdn: "rke2-prod-wk-05.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-05"
-        rke2-prod-wk-06:
-          ansible_host: "10.10.40.25"
-          node_role: worker
-          node_fqdn: "rke2-prod-wk-06.prod.k8s.sinlessgames.com"
-          proxmox_host: "pve-01"
+          node_fqdn: rke2-prod-wk-05.prod.k8s.sinlessgames.com
+          proxmox_host: pve-04

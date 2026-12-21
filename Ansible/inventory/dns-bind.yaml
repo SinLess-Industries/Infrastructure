@@ -1,0 +1,7 @@
+---
+bind_dns:
+  hosts:
+    lan-dns-01:
+      ansible_host: 10.42.0.253
+    lan-dns-02:
+      ansible_host: 10.42.0.254

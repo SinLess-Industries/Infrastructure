@@ -1,0 +1,112 @@
+---
+# =============================================================================
+# Bridges configuration
+# =============================================================================
+# vmbr0  = VLAN 1  (Infrastructure / Management)
+# vmbr30 = VLAN 30 (Testing)
+# vmbr40 = VLAN 40 (Production)
+# vmbr50 = VLAN 50 (DMZ)
+# vmbr60 = VLAN 60 (Ceph Storage)
+
+# Node specific bridge overrides
+proxmox_node_bridges:
+
+  pve-01:
+    vmbr0:
+      description: "VM Bridge - VLAN 1 (Infrastructure / Management)"
+      vlan_id: 1
+      ports:
+        - nic2
+      address: "10.10.10.14/24"
+      vlan_aware: true
+      auto: true
+      stp: true
+      stp_forward_delay: 0
+
+    vmbr40:
+      prod: true
+      description: "VM Bridge - VLAN 40 (Production)"
+      vlan_id: 40
+      vlan_tagged: false
+      ports:
+        - nic1s10g
+      address: "10.10.40.14/24"
+      vlan_aware: true
+      auto: true
+      stp: true
+      stp_forward_delay: 0
+
+  pve-02:
+    vmbr0:
+      description: "VM Bridge - VLAN 1 (Infrastructure / Management)"
+      vlan_id: 1
+      ports:
+        - enp0s25
+      address: "10.10.10.15/24"
+      vlan_aware: true
+      auto: true
+      stp: true
+      stp_forward_delay: 0
+
+
+  pve-03:
+    vmbr0:
+      description: "VM Bridge - VLAN 1 (Infrastructure / Management)"
+      vlan_id: 1
+      ports:
+        - eno1
+      address: "10.10.10.16/24"
+      vlan_aware: true
+      auto: true
+      stp: true
+      stp_forward_delay: 0
+
+
+  pve-04:
+    vmbr0:
+      description: "VM Bridge - VLAN 1 (Infrastructure / Management)"
+      vlan_id: 1
+      ports:
+        - eno1
+      address: "10.10.10.17/24"
+      vlan_aware: true
+      auto: true
+      stp: true
+      stp_forward_delay: 0
+
+    vmbr40:
+      prod: true
+      description: "VM Bridge - VLAN 40 (Production)"
+      vlan_id: 40
+      vlan_tagged: false
+      ports:
+        - enp10s0f0
+      address: "10.10.40.17/24"
+      vlan_aware: true
+      auto: true
+      stp: true
+      stp_forward_delay: 0
+
+# =============================================================================
+# Global Bridge Defaults
+# =============================================================================
+proxmox_bridges:
+
+  vmbr0:
+    description: "VM Bridge - VLAN 1 (Infrastructure / Management)"
+    vlan_id: 1
+    ports: []
+    vlan_aware: true
+    auto: true
+    stp: true
+    stp_forward_delay: 0
+
+  vmbr40:
+    prod: true
+    description: "VM Bridge - VLAN 40 (Production)"
+    vlan_id: 40
+    ports: []
+    vlan_aware: true
+    auto: true
+    stp: true
+    stp_forward_delay: 0

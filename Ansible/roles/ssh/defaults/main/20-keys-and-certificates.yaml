@@ -1,0 +1,147 @@
+---
+# =============================================================================
+# Key generation defaults
+# =============================================================================
+
+ssh_key_type: ed25519
+ssh_key_bits: 4096
+ssh_key_comment_suffix: "@sinlessgames"
+
+ssh_key_mode_private: "0600"
+ssh_key_mode_public: "0644"
+ssh_key_mode_certificate: "0644"
+
+ssh_force_regenerate: false
+
+ssh_supported_key_types:
+  - ed25519
+  - rsa
+  - ecdsa
+
+# =============================================================================
+# SSH Certificate Authority defaults
+# =============================================================================
+
+ssh_ca_enabled: true
+
+ssh_ca_key_type: ed25519
+ssh_ca_key_bits: 4096
+ssh_ca_comment: "sinlessgames-ssh-ca"
+
+ssh_ca_private_key_path: "{{ ssh_ca_output_dir }}/ssh_ca"
+ssh_ca_public_key_path: "{{ ssh_ca_output_dir }}/ssh_ca.pub"
+
+ssh_ca_force_regenerate: false
+
+ssh_ca_key_mode_private: "0600"
+ssh_ca_key_mode_public: "0644"
+
+# Certificate validity period passed to ssh-keygen -V.
+# Examples:
+#   +8h
+#   +30d
+#   +52w
+#   20260504:20270504
+ssh_ca_cert_validity: "+52w"
+
+# Serial handling.
+ssh_ca_serial_file: "{{ ssh_ca_output_dir }}/serial"
+ssh_ca_default_serial: 1
+
+# Defaults to username unless overridden by:
+#   - user.ssh_principals
+#   - ssh.principals.<username>
+ssh_ca_default_principals: []
+
+# Conservative default certificate extensions.
+# Additional privilege should be granted intentionally per environment.
+ssh_ca_cert_extensions:
+  - permit-pty
+  - permit-user-rc
+
+ssh_ca_cert_critical_options: []
+
+# Force re-signing user certificates even when a cert exists.
+ssh_ca_force_resign: false
+
+# =============================================================================
+# SSH principals
+# =============================================================================
+
+ssh_principals: "{{ ssh.principals | default({}) }}"
+
+ssh_authorized_principals_dir: "{{ ssh_authorized_principals_dir | default('/etc/ssh/auth_principals') }}"
+ssh_authorized_principals_file: "{{ ssh_authorized_principals_file |
+  default(ssh_authorized_principals_dir ~ '/%u') }}"
+
+ssh_authorized_principals_owner: root
+ssh_authorized_principals_group: root
+ssh_authorized_principals_dir_mode: "0755"
+ssh_authorized_principals_file_mode: "0644"
+
+# When true, users without explicit ssh_principals get their username as the
+# only allowed principal.
+ssh_principals_default_to_username: true
+
+# =============================================================================
+# Managed-node CA trust
+# =============================================================================
+
+ssh_trusted_user_ca_keys_path: "{{ ssh_server_trusted_user_ca_keys | default('/etc/ssh/ca/ssh_ca.pub') }}"
+ssh_trusted_user_ca_keys_owner: root
+ssh_trusted_user_ca_keys_group: root
+ssh_trusted_user_ca_keys_dir_mode: "0755"
+ssh_trusted_user_ca_keys_mode: "0644"
+
+ssh_controller_ca_pub_candidates:
+  - "{{ ssh_ca_public_key_path }}"
+
+# =============================================================================
+# Host certificate defaults
+# =============================================================================
+
+ssh_host_certificates_enabled: "{{ ssh.server.enable_host_certificate |
+  default(true) if ssh is defined and ssh.server is defined else true }}"
+ssh_host_key_type: ed25519
+
+ssh_host_private_key_path: "/etc/ssh/ssh_host_{{ ssh_host_key_type }}_key"
+ssh_host_public_key_path: "{{ ssh_host_private_key_path }}.pub"
+ssh_host_certificate_path: "{{ ssh_server_host_certificate_path |
+  default('/etc/ssh/ssh_host_ed25519_key-cert.pub') }}"
+
+ssh_host_certificate_validity: "+52w"
+ssh_host_certificate_principals:
+  - "{{ inventory_hostname }}"
+  - "{{ ansible_hostname | default(inventory_hostname) }}"
+  - "{{ ansible_fqdn | default(inventory_hostname) }}"
+
+ssh_host_certificate_force_resign: false
+
+# =============================================================================
+# Root client material
+# =============================================================================
+
+ssh_root_identity_file: "{{ ssh.root_client.identity_file |
+  default('/root/.ssh/id_ed25519') if ssh is defined and ssh.root_client is
+  defined else '/root/.ssh/id_ed25519' }}"
+ssh_root_certificate_file: "{{ ssh.root_client.certificate_file |
+  default('/root/.ssh/id_ed25519-cert.pub') if ssh is defined and
+  ssh.root_client is defined else '/root/.ssh/id_ed25519-cert.pub' }}"
+
+ssh_root_client_enabled: "{{ ssh.root_client.enabled | default(true) if ssh is
+  defined and ssh.root_client is defined else true }}"
+ssh_root_client_identity_type: ed25519
+ssh_root_client_identity_comment: "root@{{ inventory_hostname }}"
+ssh_root_client_force_regenerate: false
+
+# =============================================================================
+# Authorized keys fallback
+# =============================================================================
+
+ssh_authorized_keys_fallback_enabled: true
+
+ssh_authorized_keys_default_exclusive: false
+ssh_authorized_keys_owner_mode: "0700"
+ssh_authorized_keys_file_mode: "0600"
+
+ssh_authorized_keys: "{{ ssh.authorized_keys | default({}) if ssh is defined else {} }}"

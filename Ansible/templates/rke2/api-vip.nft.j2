@@ -1,0 +1,15 @@
+# Replace only this table in a single transaction. Never flush the ruleset.
+table ip rke2_api_vip
+delete table ip rke2_api_vip
+table ip rke2_api_vip {
+  chain incoming {
+    type nat hook prerouting priority -110; policy accept;
+    ip daddr {{ rke2_bootstrap.registration_host }} tcp dport {{ rke2_bootstrap.api_port }} dnat to {{ rke2_bootstrap.registration_host }}:{{ rke2_bootstrap.proxy_api_port }}
+    ip daddr {{ rke2_bootstrap.registration_host }} tcp dport {{ rke2_bootstrap.registration_port }} dnat to {{ rke2_bootstrap.registration_host }}:{{ rke2_bootstrap.proxy_registration_port }}
+  }
+  chain local_out {
+    type nat hook output priority -110; policy accept;
+    ip daddr {{ rke2_bootstrap.registration_host }} fib daddr type local tcp dport {{ rke2_bootstrap.api_port }} dnat to {{ rke2_bootstrap.registration_host }}:{{ rke2_bootstrap.proxy_api_port }}
+    ip daddr {{ rke2_bootstrap.registration_host }} fib daddr type local tcp dport {{ rke2_bootstrap.registration_port }} dnat to {{ rke2_bootstrap.registration_host }}:{{ rke2_bootstrap.proxy_registration_port }}
+  }
+}

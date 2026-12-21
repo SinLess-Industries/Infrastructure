@@ -1,0 +1,20 @@
+[Unit]
+Description=Proxmox | Audit logging TLS forwarder
+After=network-online.target auditd.service
+Wants=network-online.target
+Requires=auditd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/rsyslogd -n -iNONE -f /etc/proxmox-audit-forward.conf
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/proxmox-audit-forward
+
+[Install]
+WantedBy=multi-user.target

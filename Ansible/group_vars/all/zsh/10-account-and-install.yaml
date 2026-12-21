@@ -1,0 +1,67 @@
+---
+# =============================================================================
+# Global Zsh / Oh My Zsh Configuration
+# -----------------------------------------------------------------------------
+# Purpose:
+#   Defines global shell defaults for interactive infrastructure users.
+#
+# Ownership boundaries:
+#   - Users are defined in:
+#       Ansible/group_vars/all/identity/30-users.yaml
+#   - Package installation is handled by:
+#       Ansible/group_vars/all/packages/20-apt-catalog.yaml
+#       Ansible/roles/packages
+#   - This file defines shell behavior, Oh My Zsh behavior, plugins,
+#     completion behavior, prompt behavior, and shell safety defaults.
+#
+# Security / safety:
+#   - System and non-interactive users are skipped.
+#   - Plugin updates are disabled during normal playbook runs.
+#   - Plugin clones are shallow and pinned-capable.
+#   - Default shell changes are limited to explicitly listed users.
+# =============================================================================
+
+# =============================================================================
+# Core shell behavior
+# =============================================================================
+
+zsh_default_shell: /usr/bin/zsh
+
+shell_install_zsh: true
+shell_install_oh_my_zsh: true
+shell_install_starship: true
+shell_set_default_shell: true
+
+# Skip users that should not receive interactive shell configuration.
+zsh_skip_for_system_users: true
+zsh_skip_locked_users: true
+zsh_noninteractive_safe: true
+
+# Shells treated as non-interactive.
+zsh_noninteractive_shells:
+  - /usr/sbin/nologin
+  - /sbin/nologin
+  - /bin/false
+  - /usr/bin/false
+
+# =============================================================================
+# Users that should receive shell configuration
+# -----------------------------------------------------------------------------
+# Keep this explicit. Do not apply Oh My Zsh to root, automation, or breakglass
+# by default.
+# =============================================================================
+
+shell_config_users:
+  - name: sinless777
+    home_directory: /home/sinless777
+    shell: /usr/bin/zsh
+    install_oh_my_zsh: true
+    install_starship: true
+    set_default_shell: true
+
+  - name: ansible
+    home_directory: /home/ansible
+    shell: /bin/bash
+    install_oh_my_zsh: false
+    install_starship: false
+    set_default_shell: false

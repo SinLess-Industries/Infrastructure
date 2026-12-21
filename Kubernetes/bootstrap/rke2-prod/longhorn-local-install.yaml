@@ -28,6 +28,7 @@ spec:
       defaultClass: false
       createStorageClass: false
     defaultSettings:
+      # Only approved workers with a dedicated disk may opt in.
       createDefaultDiskLabeledNodes: true
       storageOverProvisioningPercentage: 100
       storageMinimalAvailablePercentage: 40

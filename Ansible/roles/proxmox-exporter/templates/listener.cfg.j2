@@ -1,0 +1,29 @@
+# Managed by Ansible. Only the fixed local API target can be queried remotely.
+global
+    maxconn 32
+
+defaults
+    mode http
+    timeout http-request 5s
+    timeout connect 3s
+    timeout client 20s
+    timeout server 20s
+
+frontend proxmox_metrics
+    bind {{ proxmox_exporter_listen_address }}:{{ proxmox_exporter_management_port }}
+    acl trusted_prometheus src {{ proxmox_exporter_allowed_scraper_cidrs | join(' ') }}
+    acl node_metrics path -m str /pve/node
+    acl cluster_metrics path -m str /pve/cluster
+    http-request deny unless trusted_prometheus
+    http-request deny unless METH_GET
+{% if inventory_hostname == proxmox_exporter_cluster_scrape_node %}
+    http-request deny if !node_metrics !cluster_metrics
+    http-request set-uri /pve?module=default&target={{ proxmox_exporter_api_hostname }}&cluster=1&node=0 if cluster_metrics
+{% else %}
+    http-request deny unless node_metrics
+{% endif %}
+    http-request set-uri /pve?module=default&target={{ proxmox_exporter_api_hostname }}&cluster=0&node=1 if node_metrics
+    default_backend local_exporter
+
+backend local_exporter
+    server exporter 127.0.0.1:{{ proxmox_exporter_backend_port }}

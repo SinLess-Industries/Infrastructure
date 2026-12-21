@@ -1,0 +1,13 @@
+#!/bin/sh
+# Local journal only; existing journal access permissions still apply.
+set -eu
+if [ "$#" -gt 1 ] || [ "${1-}" = "--help" ]; then
+    printf '%s\n' 'Usage: workstation-auth-log [SINCE]' \
+        'Example: workstation-auth-log "24 hours ago"'
+    [ "$#" -eq 1 ] || exit 2
+    exit 0
+fi
+since=${1:-today}
+exec /usr/bin/journalctl --since="$since" --no-pager --output=short-iso \
+    _COMM=sudo + SYSLOG_IDENTIFIER=sshd + SYSLOG_IDENTIFIER=login + \
+    SYSLOG_IDENTIFIER=gdm-password + SYSLOG_IDENTIFIER=gdm-session-worker + SYSLOG_IDENTIFIER=polkitd

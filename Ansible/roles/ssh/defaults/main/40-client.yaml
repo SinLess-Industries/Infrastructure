@@ -1,0 +1,57 @@
+---
+# =============================================================================
+# SSH client config defaults
+# =============================================================================
+
+ssh_client_config_enabled: "{{ ssh.client_config.enabled | default(true) if ssh
+  is defined and ssh.client_config is defined else true }}"
+
+ssh_client_config_path: "~/.ssh/config"
+ssh_client_config_mode: "0600"
+
+ssh_client_identity_file: "{{ ssh.client_config.identity_file |
+  default('~/.ssh/id_ed25519') if ssh is defined and ssh.client_config is
+  defined else '~/.ssh/id_ed25519' }}"
+ssh_client_certificate_file: "{{ ssh.client_config.certificate_file |
+  default('~/.ssh/id_ed25519-cert.pub') if ssh is defined and ssh.client_config
+  is defined else '~/.ssh/id_ed25519-cert.pub' }}"
+
+ssh_client_identities_only: "{{ ssh.client_config.identities_only |
+  default(true) if ssh is defined and ssh.client_config is defined else true }}"
+ssh_client_strict_host_key_checking: "{{
+  ssh.client_config.strict_host_key_checking | default('accept-new') if ssh is
+  defined and ssh.client_config is defined else 'accept-new' }}"
+ssh_client_pubkey_authentication: "{{ ssh.client_config.pubkey_authentication |
+  default(true) if ssh is defined and ssh.client_config is defined else true }}"
+ssh_client_password_authentication: "{{
+  ssh.client_config.password_authentication | default(false) if ssh is defined
+  and ssh.client_config is defined else false }}"
+
+ssh_client_server_alive_interval: "{{ ssh.client_config.server_alive_interval |
+  default(30) if ssh is defined and ssh.client_config is defined else 30 }}"
+ssh_client_server_alive_count_max: "{{ ssh.client_config.server_alive_count_max
+  | default(3) if ssh is defined and ssh.client_config is defined else 3 }}"
+ssh_client_connect_timeout: "{{ ssh.client_config.connect_timeout | default(10)
+  if ssh is defined and ssh.client_config is defined else 10 }}"
+
+ssh_client_user_known_hosts_file: "{{ ssh.client_config.user_known_hosts_file |
+  default('~/.ssh/known_hosts') if ssh is defined and ssh.client_config is
+  defined else '~/.ssh/known_hosts' }}"
+ssh_client_hosts: "{{ ssh.client_config.hosts | default([]) if ssh is defined
+  and ssh.client_config is defined else [] }}"
+
+# =============================================================================
+# Known hosts / host CA trust
+# =============================================================================
+
+ssh_known_hosts_enabled: "{{ ssh.known_hosts.enabled | default(true) if ssh is
+  defined and ssh.known_hosts is defined else true }}"
+ssh_known_hosts_file: "{{ ssh.known_hosts.managed_known_hosts_file |
+  default('~/.ssh/known_hosts') if ssh is defined and ssh.known_hosts is defined
+  else '~/.ssh/known_hosts' }}"
+ssh_known_hosts_cert_authority_patterns: "{{
+  ssh.known_hosts.cert_authority_patterns | default([]) if ssh is defined and
+  ssh.known_hosts is defined else [] }}"
+ssh_known_hosts_strict_host_key_checking: "{{
+  ssh.known_hosts.strict_host_key_checking | default('accept-new') if ssh is
+  defined and ssh.known_hosts is defined else 'accept-new' }}"

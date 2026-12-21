@@ -1,0 +1,22 @@
+---
+truenas_pve04:
+  vmid: 9304
+  name: truenas-pve04
+  node: pve-04
+  cores: 4
+  memory_mib: 16384
+  boot_gib: 64
+  boot_storage: local-lvm
+  bridge: vmbr0
+  pve_api: https://pve-04.local.sinlessindustries.com:8006/api2/json
+  # Supply an independently verified SHA-256 and stage the ISO on PVE04 before planning.
+  iso: local:iso/TrueNAS-27.0.1.iso
+  iso_sha256: d12b027bd75e93bed0bd98b4f3d7baec2e23a5a7c1780430fe28c5dd58de4502
+  iso_url: https://download.truenas.com/TrueNAS-27/27.0.1/TrueNAS-27.0.1.iso?download=1
+  # Logical volumes behind PERC 6/i, not direct physical drives.
+  # /dev/sda (host) and /dev/sdb (Cal) are not approved for passthrough.
+  disks:
+    - {slot: scsi1, id: wwn-0x6782bcb02738d200162f7e6816c5d714, size_bytes: 999653638144}
+    - {slot: scsi2, id: wwn-0x6782bcb02738d200162f7e6f173aca03, size_bytes: 999653638144}
+    - {slot: scsi3, id: wwn-0x6782bcb02738d200162f7e7617a5414f, size_bytes: 1999844147200}
+    - {slot: scsi4, id: wwn-0x6782bcb02738d200162f7e7d1811b04c, size_bytes: 749606010880}

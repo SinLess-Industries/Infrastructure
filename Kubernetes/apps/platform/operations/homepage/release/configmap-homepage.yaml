@@ -16,20 +16,16 @@ data:
 
   proxmox.yaml: |
     - pve-01:
-        url: https://pve-01.local.${SINLESS_GAMES_DOMAIN}:8006
+        url: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
         node: pve-01
     - pve-03:
-        url: https://pve-03.local.${SINLESS_GAMES_DOMAIN}:8006
+        url: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
         node: pve-03
     - pve-04:
-        url: https://pve-04.local.${SINLESS_GAMES_DOMAIN}:8006
+        url: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
         node: pve-04
-    - pve-05:
-        url: https://pve-05.local.${SINLESS_GAMES_DOMAIN}:8006
-        node: pve-05
-
   settings.yaml: |
-    title: SinLess Games
+    title: SinLess Industries
     showStats: true
     theme: dark
     color: slate
@@ -299,78 +295,70 @@ data:
 
   services.yaml: |
     - Platform:
-        - Homepage:
-            href: https://homepage.${SINLESS_GAMES_DOMAIN}
-            description: Central dashboard for SinLess Games
-            icon: homepage.png
-        - OpenCost:
-            href: https://opencost.${SINLESS_GAMES_DOMAIN}
-            description: Cluster cost visibility
-            icon: opencost.png
-
+      - Homepage:
+          href: https://homepage.${SINLESS_INDUSTRIES_DOMAIN}
+          description: Central dashboard for SinLess Games
+          icon: homepage.png
+      - OpenCost:
+          href: https://opencost.${SINLESS_INDUSTRIES_DOMAIN}
+          description: Planned UI; not published
+          icon: opencost.png
     - Infrastructure:
-        - Proxmox pve-01:
-            href: https://pve-01.local.${SINLESS_GAMES_DOMAIN}:8006
-            description: Proxmox VE node pve-01 - 10.10.10.14
-            icon: proxmox.png
-        - Proxmox pve-03:
-            href: https://pve-03.local.${SINLESS_GAMES_DOMAIN}:8006
-            description: Proxmox VE node pve-03 - 10.10.10.16
-            icon: proxmox.png
-        - Proxmox pve-04:
-            href: https://pve-04.local.${SINLESS_GAMES_DOMAIN}:8006
-            description: Proxmox VE node pve-04 - 10.10.10.17
-            icon: proxmox.png
-        - Proxmox pve-05:
-            href: https://pve-05.local.${SINLESS_GAMES_DOMAIN}:8006
-            description: Proxmox VE node pve-05 - 10.10.10.18
-            icon: proxmox.png
-
+      - Proxmox pve-01:
+          href: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+          description: Proxmox VE node pve-01 - 10.10.10.14
+          icon: proxmox.png
+      - Proxmox pve-03:
+          href: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+          description: Proxmox VE node pve-03 - 10.10.10.16
+          icon: proxmox.png
+      - Proxmox pve-04:
+          href: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+          description: Proxmox VE node pve-04 - 10.10.10.17
+          icon: proxmox.png
     - Storage:
-        - Garage:
-            href: https://s3.${SINLESS_GAMES_DOMAIN}/ui/
-            description: Object storage and bucket administration
-            icon: si-garage
-        - Longhorn:
-            href: https://longhorn.${SINLESS_GAMES_DOMAIN}
-            description: Persistent volume management
-            icon: longhorn.png
-
+      - TrueNAS:
+          href: https://truenas.local.${SINLESS_INDUSTRIES_DOMAIN}
+          description: NAS administration (LAN only)
+          icon: truenas.png
+      - Garage:
+          href: https://garage.${SINLESS_INDUSTRIES_DOMAIN}/ui/
+          description: Planned UI; not published
+          icon: si-garage
+      - Longhorn:
+          description: Private management UI; not published
+          icon: longhorn.png
     - Observability:
-        - Grafana:
-            href: https://grafana.${SINLESS_GAMES_DOMAIN}
-            description: Metrics, logs, traces, and profiles
-            icon: grafana.png
-        - Prometheus:
-            href: https://prometheus.${SINLESS_GAMES_DOMAIN}
-            description: Cluster metrics and PromQL
-            icon: prometheus.png
-        - Alertmanager:
-            href: https://alert-manager.${SINLESS_GAMES_DOMAIN}
-            description: Alert routing and silences
-            icon: alertmanager.png
-        - Kiali:
-            href: https://kiali.${SINLESS_GAMES_DOMAIN}
-            description: Istio service mesh visibility
-            icon: kiali.png
-        - Loki:
-            href: https://loki.${SINLESS_GAMES_DOMAIN}
-            description: Central log query interface
-            icon: loki.png
-        - Tempo:
-            href: https://tempo.${SINLESS_GAMES_DOMAIN}
-            description: Distributed trace search
-            icon: tempo.png
-        - Mimir:
-            href: https://mimir.${SINLESS_GAMES_DOMAIN}
-            description: Long-term metrics backend
-            icon: si-grafana
-
+      - Grafana:
+          href: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}
+          description: Planned UI; not published
+          icon: grafana.png
+      - Prometheus:
+          href: https://prometheus.${SINLESS_INDUSTRIES_DOMAIN}
+          description: Planned UI; not published
+          icon: prometheus.png
+      - Alertmanager:
+          href: https://alert-manager.${SINLESS_INDUSTRIES_DOMAIN}
+          description: Planned UI; not published
+          icon: alertmanager.png
+      - Kiali:
+          href: https://kiali.${SINLESS_INDUSTRIES_DOMAIN}
+          description: Planned UI; not published
+          icon: kiali.png
+      - Loki:
+          description: Planned internal logging API; not published
+          icon: loki.png
+      - Tempo:
+          description: Planned internal tracing API; not published
+          icon: tempo.png
+      - Mimir:
+          description: Planned internal metrics API; not published
+          icon: si-grafana
     - Automation:
-        - n8n:
-            href: https://n8n.${SINLESS_GAMES_DOMAIN}
-            description: Workflow automation
-            icon: n8n.png
+      - n8n:
+          href: https://n8n.${SINLESS_INDUSTRIES_DOMAIN}
+          description: Planned UI; not published
+          icon: n8n.png
   widgets.yaml: |
     - datetime:
         text_size: xl

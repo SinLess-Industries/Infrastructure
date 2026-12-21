@@ -1,0 +1,11 @@
+---
+# =============================================================================
+# Starship prompt
+# =============================================================================
+
+starship_enabled: true
+starship_config_file: ".config/starship.toml"
+
+# Keep native prompt support available for hosts where starship is disabled.
+zsh_prompt_enabled: true
+zsh_prompt_file: ".zsh_prompt"

@@ -14,17 +14,17 @@ set -Eeuo pipefail
 DISTRO="debian-13"
 VM_NAME="debian-13-template-pve-05"
 PROXMOX_NODE="pve-05"
-ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.4.0-amd64-netinst.iso"
-ISO_FILENAME="debian-13.4.0-amd64-netinst.iso"
+ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso"
+ISO_FILENAME="debian-13.8.0-amd64-netinst.iso"
 ISO_HOST="cdimage.debian.org"
 PACKER_PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${PACKER_PROJECT_DIR}/../.." && pwd)"
 
 # Optional checksum support.
-# If you add iso_checksum to a distro in Ansible/group_vars/packer/main.yaml,
+# If you add iso_checksum to a distro in Ansible/group_vars/packer/40-image-catalog.yaml,
 # render it here later as:
 # ISO_CHECKSUM=""
-ISO_CHECKSUM=""
+ISO_CHECKSUM="3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e"
 
 # Cache ISO locally before upload/copy.
 ISO_CACHE_DIR="${PACKER_ISO_CACHE_DIR:-${REPO_ROOT}/Packer/.iso-cache}"
@@ -142,8 +142,7 @@ download_iso() {
 
 verify_iso_checksum() {
   if [[ -z "${ISO_CHECKSUM}" ]]; then
-    warn "No ISO checksum configured for ${DISTRO}; skipping checksum verification."
-    return 0
+    die "No trusted ISO checksum configured for ${DISTRO}; refusing to continue."
   fi
 
   require_command sha256sum

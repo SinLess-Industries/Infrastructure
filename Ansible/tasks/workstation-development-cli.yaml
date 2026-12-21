@@ -1,0 +1,77 @@
+---
+# Pinned upstream binaries for the Ubuntu desktop's non-root account.
+- name: Validate pinned workstation CLI artifacts
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture == 'x86_64'
+      - workstation_dev_cli.minikube.version is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
+      - workstation_dev_cli.gcloud.version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+      - workstation_dev_cli.minikube.url is match('^https://github[.]com/kubernetes/minikube/releases/download/')
+      - workstation_dev_cli.gcloud.url is match('^https://dl[.]google[.]com/dl/cloudsdk/channels/rapid/downloads/')
+      - workstation_dev_cli.minikube.sha256 is match('^[0-9a-f]{64}$')
+      - workstation_dev_cli.gcloud.sha256 is match('^[0-9a-f]{64}$')
+
+- name: Ensure user-local bin, CLI cache, and versioned SDK directory exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ ansible_facts.user_dir }}/.local/bin"
+    - "{{ ansible_facts.user_dir }}/.cache/sinless-development-cli"
+    - "{{ ansible_facts.user_dir }}/.local/share/sinless-development-cli/google-cloud-{{ workstation_dev_cli.gcloud.version }}"
+
+- name: Install Minikube from its pinned release
+  ansible.builtin.get_url:
+    url: "{{ workstation_dev_cli.minikube.url }}"
+    checksum: "sha256:{{ workstation_dev_cli.minikube.sha256 }}"
+    dest: "{{ ansible_facts.user_dir }}/.local/bin/minikube"
+    mode: "0755"
+    timeout: 90
+  when: not ansible_check_mode
+
+- name: Check whether the pinned Google Cloud SDK is already installed
+  ansible.builtin.stat:
+    path: "{{ ansible_facts.user_dir }}/.local/share/sinless-development-cli/google-cloud-{{ workstation_dev_cli.gcloud.version }}/google-cloud-sdk/bin/gcloud"
+  register: workstation_gcloud_binary
+
+- name: Download, verify, and extract Google Cloud CLI
+  when:
+    - not ansible_check_mode
+    - not workstation_gcloud_binary.stat.exists
+  block:
+    - name: Download the pinned Google Cloud archive
+      ansible.builtin.get_url:
+        url: "{{ workstation_dev_cli.gcloud.url }}"
+        checksum: "sha256:{{ workstation_dev_cli.gcloud.sha256 }}"
+        dest: "{{ ansible_facts.user_dir }}/.cache/sinless-development-cli/google-cloud-{{ workstation_dev_cli.gcloud.version }}.tar.gz"
+        mode: "0644"
+        timeout: 90
+
+    - name: Extract Google Cloud CLI to its versioned user directory
+      ansible.builtin.unarchive:
+        src: "{{ ansible_facts.user_dir }}/.cache/sinless-development-cli/google-cloud-{{ workstation_dev_cli.gcloud.version }}.tar.gz"
+        dest: "{{ ansible_facts.user_dir }}/.local/share/sinless-development-cli/google-cloud-{{ workstation_dev_cli.gcloud.version }}"
+        remote_src: true
+
+- name: Put gcloud on the user-local executable path
+  ansible.builtin.file:
+    src: "{{ ansible_facts.user_dir }}/.local/share/sinless-development-cli/google-cloud-{{ workstation_dev_cli.gcloud.version }}/google-cloud-sdk/bin/gcloud"
+    dest: "{{ ansible_facts.user_dir }}/.local/bin/gcloud"
+    state: link
+  when: not ansible_check_mode
+
+- name: Verify the installed development CLI versions without logging in
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts.user_dir }}/.local/bin/{{ item.name }}"
+      - "{{ item.arg }}"
+  loop:
+    - { name: minikube, arg: version, version: "{{ workstation_dev_cli.minikube.version }}" }
+    - { name: gcloud, arg: --version, version: "{{ workstation_dev_cli.gcloud.version }}" }
+  loop_control:
+    label: "{{ item.name }}"
+  register: workstation_dev_cli_version
+  changed_when: false
+  failed_when: workstation_dev_cli_version.rc != 0 or item.version not in workstation_dev_cli_version.stdout
+  when: not ansible_check_mode

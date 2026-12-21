@@ -1,0 +1,71 @@
+---
+# Only for fresh Debian clones matching the observed swap-only DOS layout.
+- name: Inspect the guest boot disk without changing it
+  ansible.builtin.command: {argv: [/usr/sbin/sfdisk, --json, /dev/sda]}
+  register: rke2_root_table
+  changed_when: false
+
+- name: Confirm the expected root source and filesystem
+  ansible.builtin.command: {argv: [findmnt, -n, -o, "SOURCE,FSTYPE", /]}
+  register: rke2_root_mount
+  changed_when: false
+
+- name: Measure the verified boot device capacity in bytes
+  ansible.builtin.command: {argv: [/usr/sbin/blockdev, --getsize64, /dev/sda]}
+  register: rke2_root_device_bytes
+  changed_when: false
+
+- name: Identify the disk layout
+  ansible.builtin.set_fact:
+    rke2_root_layout: "{{ (rke2_root_table.stdout | from_json).partitiontable }}"
+
+- name: Record the only supported partition types
+  ansible.builtin.set_fact:
+    rke2_root_devices: "{{ rke2_root_layout.partitions | map(attribute='node') | list }}"
+    rke2_root_types: "{{ rke2_root_layout.partitions | map(attribute='type') | list }}"
+
+- name: Refuse to modify an unfamiliar Debian disk
+  ansible.builtin.assert:
+    that:
+      - rke2_root_mount.stdout.split() == ['/dev/sda1', 'ext4']
+      - rke2_root_layout.label == 'dos'
+      - rke2_root_layout.partitions[0].start == 2048
+      - (rke2_root_devices == ['/dev/sda1'] and rke2_root_types == ['83']) or (rke2_root_devices == ['/dev/sda1', '/dev/sda2', '/dev/sda5'] and rke2_root_types == ['83', 'f', '82'])
+      - (rke2_root_device_bytes.stdout | trim | int) == (rke2_expected_boot_disk_gib | int) * 1073741824
+    fail_msg: "Unexpected boot disk geometry; no partition changes were made."
+
+- name: Grow only the verified fresh clone root disk
+  ansible.builtin.shell: |
+    set -eu
+    umask 077
+    test ! -e /var/lib/rancher/rke2
+    if [ "{{ rke2_root_devices | length }}" -eq 3 ]; then
+      test "$(lsblk -dn -o FSTYPE /dev/sda5)" = swap
+      /usr/sbin/sfdisk --dump /dev/sda > /root/rke2-before-root-grow.sfdisk
+      /usr/sbin/swapoff -a
+      sed -i -E '/^[^#].*[[:space:]]swap[[:space:]]/s/^/# RKE2 disabled swap: /' /etc/fstab
+      /usr/sbin/sfdisk --delete --no-reread /dev/sda 5 2
+    fi
+    growpart /dev/sda 1 || true
+  register: rke2_grow_root
+  changed_when: true
+
+- name: Verify the on-disk root partition grew before rebooting
+  ansible.builtin.command: {argv: [/usr/sbin/sfdisk, --json, /dev/sda]}
+  register: rke2_root_grown
+  changed_when: false
+  failed_when: >-
+    rke2_root_grown.rc != 0 or
+    ((rke2_root_grown.stdout | from_json).partitiontable.partitions | length != 1) or
+    ((rke2_root_grown.stdout | from_json).partitiontable.partitions[0].start != 2048) or
+    ((rke2_root_grown.stdout | from_json).partitiontable.partitions[0].node != "/dev/sda1") or
+    ((rke2_root_grown.stdout | from_json).partitiontable.sectorsize != 512) or
+    (((rke2_root_grown.stdout | from_json).partitiontable.partitions[0].size | int) * 512
+       < (rke2_expected_boot_disk_gib | int) * 1073741824 * 9 // 10)
+
+- name: Reload the new partition layout on this fresh VM
+  ansible.builtin.reboot:
+    reboot_timeout: 180
+
+- name: Grow the ext4 root filesystem
+  ansible.builtin.command: {argv: [/usr/sbin/resize2fs, /dev/sda1]}

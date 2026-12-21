@@ -1,0 +1,34 @@
+global_defs {
+  enable_script_security
+  script_user root
+}
+
+vrrp_script haproxy_alive {
+  script "/usr/local/sbin/rke2-api-haproxy-ready"
+  interval 6
+  timeout 5
+  fall 2
+  rise 2
+  init_fail
+}
+
+vrrp_instance RKE2_API {
+  state BACKUP
+  interface {{ rke2_vip_interfaces[0] }}
+  virtual_router_id {{ rke2_bootstrap.vip_router_id }}
+  priority {{ 120 - (rke2_vip_servers.index(inventory_hostname) * 10) }}
+  advert_int 1
+  nopreempt
+  unicast_src_ip {{ ansible_host }}
+  unicast_peer {
+{% for node in rke2_vip_servers if node != inventory_hostname %}
+    {{ hostvars[node].ansible_host }}
+{% endfor %}
+  }
+  virtual_ipaddress {
+    {{ rke2_bootstrap.registration_host }}/32 dev {{ rke2_vip_interfaces[0] }}
+  }
+  track_script {
+    haproxy_alive
+  }
+}

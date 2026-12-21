@@ -1,0 +1,5 @@
+---
+infra_proxmox_api_url: "https://pve-01.local.sinlessindustries.com:8006/api2/json"
+infra_proxmox_tls_insecure: true
+infra_proxmox_api_token_file: "{{ infra_repo_root }}/.outputs/api-tokens/terraform-prov-api-token.txt"
+infra_proxmox_api_token_file_ansible: "{{ infra_repo_root }}/.outputs/api-tokens/ansible-prov-api-token.txt"

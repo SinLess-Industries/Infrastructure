@@ -20,7 +20,11 @@
 !.env.example
 
 .vault-password
-.secrets/
+# Keep plaintext secret files ignored; pre-commit and CI validate SOPS JSON.
+**/.decrypted~*.sops.*
+**/.secrets/**
+!**/.secrets/**/
+!**/.secrets/**/*.sops.json
 .outputs/
 .codex
 

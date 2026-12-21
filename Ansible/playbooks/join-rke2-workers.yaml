@@ -1,0 +1,65 @@
+---
+# Add workers to an existing cluster; never provision or reconfigure servers.
+- name: Enroll staged production workers
+  hosts: rke2_additional_workers
+  gather_facts: true
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  vars_files:
+    - ../group_vars/kubernetes/rke2-bootstrap.yaml
+    - ../group_vars/kubernetes/defaults/20-versions-and-network.yaml
+  vars:
+    rke2_new_unit: rke2-agent
+    rke2_joining: true
+    rke2_seed_secrets:
+      agent_token: unused-for-agent-only-enrollment
+  pre_tasks:
+    - name: Refuse to operate on any host outside the designated expansion
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname in ['rke2-prod-wk-03', 'rke2-prod-wk-04', 'rke2-prod-wk-05']
+          - ansible_host in ['10.42.0.230', '10.42.0.231', '10.42.0.232']
+          - ansible_facts.hostname == inventory_hostname
+    - name: Test authenticated API readiness before enrolling
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lookup('env','HOME') }}/.kube/rke2-prod.yaml", --request-timeout=8s, get, --raw=/readyz]
+      delegate_to: localhost
+      become: false
+      changed_when: false
+    - name: Read only the existing secure worker join token
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/rke2/server/agent-token
+      delegate_to: rke2-prod-cp-01
+      register: rke2_expansion_agent_token
+      no_log: true
+    - name: Verify secure join credentials
+      ansible.builtin.assert:
+        that: "(rke2_expansion_agent_token.content | b64decode | trim) is match('^K10[0-9a-f]{64}::')"
+      no_log: true
+  tasks:
+    - name: Complete interrupted package configuration on this new worker if needed
+      ansible.builtin.command: /usr/bin/dpkg --configure -a
+      register: dpkg_recovery
+      until: dpkg_recovery.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: dpkg_recovery.stdout | length > 0
+    - name: Install worker prerequisites
+      ansible.builtin.apt:
+        name: [ca-certificates, open-iscsi, nfs-common, iptables]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        lock_timeout: 90
+    - name: Disable active swap before joining
+      ansible.builtin.command: /usr/sbin/swapoff -a
+      when: ansible_facts.swaptotal_mb | int > 0
+    - name: Reuse the checksum-pinned production agent workflow
+      ansible.builtin.include_tasks: tasks/rke2-bootstrap-node.yaml
+    - name: Verify the new worker becomes Ready
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, "{{ lookup('env','HOME') }}/.kube/rke2-prod.yaml", wait, --for=condition=Ready, "node/{{ inventory_hostname }}", --timeout=5m]
+      delegate_to: localhost
+      become: false
+      changed_when: false

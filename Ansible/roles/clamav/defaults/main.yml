@@ -1,0 +1,6 @@
+---
+clamav_manage: true
+# The workstation enables Downloads protection. Override prevention in a
+# targeted apply to commission or troubleshoot in alert-only mode.
+clamav_on_access_manage: true
+clamav_on_access_prevention: true

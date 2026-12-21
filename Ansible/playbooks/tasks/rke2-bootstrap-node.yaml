@@ -1,0 +1,199 @@
+---
+# Included by deploy-rke2-unified.yaml after Terraform, SSH verification,
+# the production package profile, and the shared shell. Never run independently.
+- name: Load the pinned controller-side token definitions
+  ansible.builtin.set_fact:
+    rke2_seed_secrets: "{{ hostvars[rke2_bootstrap.first_server].rke2_controller_secrets.stdout | from_json }}"
+  when: rke2_expansion_agent_token is not defined
+  no_log: true
+
+- name: Render node identity and server-only settings
+  ansible.builtin.set_fact:
+    rke2_short_identity:
+      node-name: "{{ inventory_hostname }}"
+      node-ip: "{{ ansible_host }}"
+    rke2_server_config:
+      cni: "{{ rke2_bootstrap.cni }}"
+      ingress-controller: "{{ rke2_bootstrap.ingress_controller }}"
+      cluster-cidr: "{{ kubernetes_network_defaults.cluster_cidr }}"
+      service-cidr: "{{ kubernetes_network_defaults.service_cidr }}"
+      cluster-dns: "{{ kubernetes_network_defaults.cluster_dns }}"
+      tls-san: "{{ [rke2_bootstrap.registration_host | string] + rke2_bootstrap.tls_sans }}"
+      # Keep the API and etcd OS disk free of Longhorn replicas.
+      node-label:
+        - "node.longhorn.io/create-default-disk=false"
+      # Reserve the control plane for system pods with an explicit toleration.
+      # NoSchedule avoids eviction effects; workers do not inherit this taint.
+      node-taint:
+        - "node-role.kubernetes.io/control-plane=true:NoSchedule"
+      write-kubeconfig-mode: "0600"
+      etcd-snapshot-schedule-cron: "{{ rke2_bootstrap.etcd_snapshot_schedule }}"
+      etcd-snapshot-retention: "{{ rke2_bootstrap.etcd_snapshot_retention }}"
+      agent-token: "{{ rke2_seed_secrets.agent_token }}"
+  no_log: true
+
+- name: Build the immutable first-server, joining-server, or worker configuration
+  ansible.builtin.set_fact:
+    rke2_new_config: >-
+      {{
+        rke2_short_identity
+        | combine(rke2_server_config if rke2_new_unit == 'rke2-server' else {})
+        | combine({'server': 'https://' ~ rke2_bootstrap.registration_host ~ ':' ~ rke2_bootstrap.registration_port} if rke2_joining else {})
+        | combine({'token': (
+            ((rke2_expansion_agent_token.content if rke2_expansion_agent_token is defined else hostvars[rke2_bootstrap.first_server].rke2_generated_tokens.results[0 if rke2_new_unit == 'rke2-server' else 1].content) | b64decode | trim)
+            if rke2_joining else rke2_seed_secrets.server_token)})
+      }}
+  no_log: true
+
+- name: Check for an existing RKE2 configuration, drop-ins, and control-plane database
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: false
+  loop:
+    - /etc/rancher/rke2/config.yaml
+    - /etc/rancher/rke2/config.yaml.d
+    - /var/lib/rancher/rke2/server/db/etcd/member
+    - /usr/local/bin/rke2
+  register: rke2_existing
+
+- name: Refuse unexpected on-disk configuration or datastore state
+  ansible.builtin.assert:
+    that:
+      - not (rke2_existing.results[1].stat.exists | default(false))
+      - not (rke2_existing.results[2].stat.exists | default(false)) or (rke2_new_unit == 'rke2-server' and (rke2_existing.results[0].stat.isreg | default(false)))
+      - not (rke2_existing.results[0].stat.exists | default(false)) or (rke2_existing.results[0].stat.isreg | default(false))
+
+- name: Read existing configuration for an idempotent resume
+  ansible.builtin.slurp:
+    src: /etc/rancher/rke2/config.yaml
+  register: rke2_existing_config
+  no_log: true
+  when: rke2_existing.results[0].stat.exists | default(false)
+
+- name: Refuse to overwrite a differing existing RKE2 configuration
+  ansible.builtin.assert:
+    that:
+      - (rke2_existing_config.content | b64decode | from_yaml) == rke2_new_config
+  no_log: true
+  when: rke2_existing.results[0].stat.exists | default(false)
+
+- name: Keep kernel network prerequisites scoped to the designated guests
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/sinless-rke2.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      overlay
+      br_netfilter
+
+- name: Load only the filesystem and bridge modules required for this network
+  ansible.builtin.command:
+    argv: [/usr/sbin/modprobe, "{{ item }}"]
+  loop: [overlay, br_netfilter]
+  changed_when: false
+
+- name: Persist IPv4 forwarding for the guest cluster
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-sinless-rke2.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: "net.ipv4.ip_forward=1\nnet.bridge.bridge-nf-call-iptables=1\n"
+
+- name: Apply only this workflow's sysctl file
+  ansible.builtin.command:
+    argv: [/usr/sbin/sysctl, -p, /etc/sysctl.d/90-sinless-rke2.conf]
+  changed_when: false
+
+- name: Create protected installer and configuration paths
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - /etc/rancher/rke2
+    - "/var/cache/sinless-rke2/{{ rke2_bootstrap.version }}"
+
+- name: Stage the verified upstream binary and installer only when not already installed
+  when: not (rke2_existing.results[3].stat.exists | default(false))
+  vars:
+    rke2_artifact_dir: "/var/cache/sinless-rke2/{{ rke2_bootstrap.version }}"
+    rke2_tag_url: "{{ rke2_bootstrap.version | replace('+','%2B') }}"
+  block:
+    - name: Retrieve the exact published binary artifact and checksum-pinned installer
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        dest: "{{ rke2_artifact_dir }}/{{ item.name }}"
+        checksum: "sha256:{{ item.sha }}"
+        owner: root
+        group: root
+        mode: "0600"
+        validate_certs: true
+        timeout: 50
+      loop:
+        - name: rke2.linux-amd64.tar.gz
+          url: "https://github.com/rancher/rke2/releases/download/{{ rke2_tag_url }}/rke2.linux-amd64.tar.gz"
+          sha: "{{ rke2_bootstrap.tar_sha256 }}"
+        - name: install.sh
+          url: "https://raw.githubusercontent.com/rancher/rke2/{{ rke2_tag_url }}/install.sh"
+          sha: "{{ rke2_bootstrap.installer_sha256 }}"
+
+    - name: Provide the installer with the independently pinned checksums
+      ansible.builtin.copy:
+        dest: "{{ rke2_artifact_dir }}/sha256sum-amd64.txt"
+        owner: root
+        group: root
+        mode: "0600"
+        content: "{{ rke2_bootstrap.tar_sha256 }}  rke2.linux-amd64.tar.gz\n"
+
+    - name: Install the verified payload without automatically starting the service
+      ansible.builtin.command:
+        argv: [/bin/sh, "{{ rke2_artifact_dir }}/install.sh"]
+      environment:
+        INSTALL_RKE2_VERSION: "{{ rke2_bootstrap.version }}"
+        INSTALL_RKE2_METHOD: tar
+        INSTALL_RKE2_TAR_PREFIX: /usr/local
+        INSTALL_RKE2_ARTIFACT_PATH: "{{ rke2_artifact_dir }}"
+        INSTALL_RKE2_TYPE: "{{ 'server' if rke2_new_unit == 'rke2-server' else 'agent' }}"
+
+- name: Refuse version drift or upgrade through the bootstrap
+  ansible.builtin.command:
+    argv: [/usr/local/bin/rke2, --version]
+  register: rke2_installed_version
+  changed_when: false
+  failed_when: rke2_installed_version.rc != 0 or rke2_bootstrap.version not in rke2_installed_version.stdout
+
+- name: Write the pinned configuration without exposing tokens
+  ansible.builtin.copy:
+    dest: /etc/rancher/rke2/config.yaml
+    mode: "0600"
+    owner: root
+    group: root
+    content: "{{ rke2_new_config | to_nice_yaml(indent=2, sort_keys=true) }}"
+  no_log: true
+  diff: false
+
+- name: Start only this guest's intended RKE2 service
+  ansible.builtin.systemd_service:
+    name: "{{ rke2_new_unit }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Wait for each control-plane API before starting the next server
+  ansible.builtin.command:
+    argv: [/var/lib/rancher/rke2/bin/kubectl, --kubeconfig, /etc/rancher/rke2/rke2.yaml, get, "--raw=/readyz"]
+  register: rke2_readyz
+  changed_when: false
+  retries: 40
+  delay: 8
+  until: rke2_readyz.rc == 0 and (rke2_readyz.stdout | trim) == 'ok'
+  when: rke2_new_unit == 'rke2-server'
+
+# The first server has no join URL, so it can start before the VIP.
+- name: Configure HAProxy and Keepalived on the initialized control-plane server
+  ansible.builtin.include_tasks: rke2-api-vip.yaml
+  when: rke2_new_unit == 'rke2-server'

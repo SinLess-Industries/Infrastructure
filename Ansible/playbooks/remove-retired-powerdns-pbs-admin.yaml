@@ -1,0 +1,55 @@
+---
+- name: Delete only reviewed retired PowerDNS snapshots through the local PBS administrator API
+  hosts: pve-01
+  gather_facts: true
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    bind_pbs_snapshot_api: /admin/datastore/homelab/snapshots
+  tasks:
+    - name: Require explicit authorization and the exact administrative context
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.hostname == 'pve-01'
+          - bind_backup_delete_confirmed | default(false) | bool
+          - bind_retired_vmid | string in ['255', '256']
+          - bind_approved_epoch | length in [7, 8]
+          - bind_approved_epoch | unique | length == bind_approved_epoch | length
+
+    - name: Check the exact backup server identity
+      ansible.builtin.command:
+        argv: [pct, config, "101"]
+      register: bind_pbs_container
+      changed_when: false
+      failed_when: "'hostname: proxmox-backup-server' not in bind_pbs_container.stdout_lines"
+
+    - name: Require that the retired VM no longer exists
+      ansible.builtin.command:
+        argv: [pvesh, get, /cluster/nextid, --vmid, "{{ bind_retired_vmid | string }}"]
+      changed_when: false
+
+    - name: List only the reviewed old VM snapshots
+      ansible.builtin.command:
+        argv: [pct, exec, "101", --, /usr/sbin/proxmox-backup-debug, api, get, "{{ bind_pbs_snapshot_api }}", --backup-type, vm, --backup-id, "{{ bind_retired_vmid | string }}", --output-format, json]
+      register: bind_exact_snapshot_list
+      changed_when: false
+
+    - name: Require exactly the approved timestamps, type, and VM ID
+      ansible.builtin.assert:
+        that:
+          - (bind_exact_snapshot_list.stdout | from_json | map(attribute='backup-time') | sort) == (bind_approved_epoch | sort)
+          - (bind_exact_snapshot_list.stdout | from_json | map(attribute='backup-id') | unique | list) == [bind_retired_vmid | string]
+          - (bind_exact_snapshot_list.stdout | from_json | map(attribute='backup-type') | unique | list) == ['vm']
+          - (bind_exact_snapshot_list.stdout | from_json | selectattr('protected', 'defined') | selectattr('protected') | list | length) == 0
+
+    - name: Delete only the reviewed individual snapshots
+      ansible.builtin.command:
+        argv: [pct, exec, "101", --, /usr/sbin/proxmox-backup-debug, api, delete, "{{ bind_pbs_snapshot_api }}", --backup-type, vm, --backup-id, "{{ bind_retired_vmid | string }}", --backup-time, "{{ item | string }}"]
+      loop: "{{ bind_approved_epoch }}"
+
+    - name: Verify the retired VM has no remaining PBS snapshots
+      ansible.builtin.command:
+        argv: [pct, exec, "101", --, /usr/sbin/proxmox-backup-debug, api, get, "{{ bind_pbs_snapshot_api }}", --backup-type, vm, --backup-id, "{{ bind_retired_vmid | string }}", --output-format, json]
+      register: bind_pbs_after
+      changed_when: false
+      failed_when: bind_pbs_after.rc != 0 or (bind_pbs_after.stdout | from_json | length) != 0

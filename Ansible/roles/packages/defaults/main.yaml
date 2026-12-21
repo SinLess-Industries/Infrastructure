@@ -5,7 +5,7 @@
 # Default controls for installing system packages and optional Homebrew packages.
 #
 # Package catalog source:
-#   group_vars/all/packages.yaml
+#   group_vars/all/packages/20-apt-catalog.yaml
 #
 # Expected catalog shape:
 #   apt_packages:

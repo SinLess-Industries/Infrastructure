@@ -1,0 +1,73 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-prometheus-stack
+  namespace: monitoring
+spec:
+  suspend: false
+  interval: 30m
+  timeout: 10m
+  releaseName: kube-prometheus-stack
+  chart:
+    spec:
+      chart: kube-prometheus-stack
+      version: "96.9.1"
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+        namespace: flux-system
+  values:
+    grafana:
+      enabled: false
+    prometheus-node-exporter:
+      hostNetwork: false
+      hostPID: false
+    defaultRules:
+      create: false
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    kubeProxy:
+      enabled: false
+    prometheus:
+      service:
+        type: ClusterIP
+      prometheusSpec:
+        replicas: 1
+        retention: 3d
+        retentionSize: 6GB
+        enableAdminAPI: false
+        enableRemoteWriteReceiver: false
+        resources:
+          requests: {cpu: 200m, memory: 512Mi}
+          limits: {memory: 2Gi}
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: longhorn-observability
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests: {storage: 8Gi}
+    alertmanager:
+      config:
+        route:
+          receiver: "null"
+        receivers:
+          - name: "null"
+      service:
+        type: ClusterIP
+      alertmanagerSpec:
+        replicas: 1
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {memory: 256Mi}
+        storage:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: longhorn-observability
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests: {storage: 1Gi}

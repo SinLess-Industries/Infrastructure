@@ -1,0 +1,46 @@
+/* Login-only visual theme; no script, form, or authentication changes. */
+:root { color-scheme: dark; }
+html, body { background-color: #180d24 !important; }
+body {
+  background-image: url('/_theme/violet-vault.webp') !important;
+  background-size: cover !important;
+  background-position: left center !important;
+  background-attachment: fixed !important;
+}
+#background {
+  background-image: linear-gradient(90deg, rgba(16,5,27,.03), rgba(22,9,31,.16)), url('/_theme/violet-vault.webp') !important;
+  background-size: cover !important;
+  background-position: left center !important;
+}
+main > div {
+  color: #faf3ff !important;
+  background: linear-gradient(125deg, rgba(27, 11, 44, .21), rgba(48, 13, 69, .13)) !important;
+  border-color: rgba(191, 135, 255, .52) !important;
+  box-shadow: 0 24px 74px rgba(8, 1, 16, .38), inset 0 0 28px rgba(158, 75, 214, .06) !important;
+  backdrop-filter: none !important;
+}
+main section:nth-child(2) > div:first-child {
+  background: rgba(23, 8, 34, .16) !important;
+  border-color: rgba(200, 157, 252, .3) !important;
+  box-shadow: none !important;
+}
+main h1, main h2, main label { color: #fff5ff !important; text-shadow: 0 2px 12px #150821; }
+main p { color: #eddaff; text-shadow: 0 1px 10px #180724; }
+main input[type='password'] {
+  color: #fcf5ff !important;
+  background: rgba(20, 6, 31, .55) !important;
+  border-color: #ad75db !important;
+}
+main input[type='password']:focus-visible, main button:focus-visible {
+  outline: 2px solid #ffcc8a !important; outline-offset: 3px;
+}
+main form button[type='submit'] {
+  color: #251027 !important;
+  background: linear-gradient(104deg,#ffd79a,#ffa13d) !important;
+  box-shadow: 0 8px 25px rgba(238,106,20,.25) !important;
+}
+main form button[type='submit']:hover { filter: brightness(1.1); }
+@media (max-width: 640px) {
+  #background, body { background-position: 24% center !important; }
+  main > div { background: rgba(27,11,44,.3) !important; }
+}

@@ -23,7 +23,7 @@
     {
       "title": "Kiali",
       "type": "link",
-      "url": "https://kiali.sinlessgames.com/kiali"
+      "url": "https://kiali.sinlessindustries.com/kiali"
     },
     {
       "title": "Grafana Explore",
@@ -5601,7 +5601,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "- [Open Kiali](https://kiali.sinlessgames.com/kiali)"
+        "content": "- [Open Kiali](https://kiali.sinlessindustries.com/kiali)"
       }
     },
     {

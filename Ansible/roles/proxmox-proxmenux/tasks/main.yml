@@ -1,0 +1,4 @@
+---
+- name: Proxmox | Provision the reviewed ProxMenux terminal artifact
+  ansible.builtin.import_tasks: cli.yml
+  when: proxmox_proxmenux_cli_enabled | bool

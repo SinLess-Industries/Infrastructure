@@ -1,0 +1,18 @@
+title = "SinLess Infrastructure secret scanning"
+
+[extend]
+useDefault = true
+
+# A key must not be committed even if only its age identity is present.
+[[rules]]
+id = "infrastructure-private-age-identity"
+description = "Plaintext age private identity"
+regex = '''(?i)\bAGE-SECRET-KEY-1[0-9A-Z]{58,62}\b'''
+keywords = ["AGE-SECRET-KEY-1"]
+
+# Match only complete SOPS encrypted scalars if a generic rule flags one.
+# Do not exempt a pathname or skip all the other values in a SOPS document.
+[[allowlists]]
+description = "SOPS AES-GCM ciphertext scalars, not whole files"
+regexTarget = "line"
+regexes = ['''^\s*[\w.-]+:\s*["']?ENC\[AES256_GCM,data:[A-Za-z0-9+/=]+,iv:[A-Za-z0-9+/=]+,tag:[A-Za-z0-9+/=]+,type:(str|int|float|bool|comment|bytes)\]["']?\s*$''']

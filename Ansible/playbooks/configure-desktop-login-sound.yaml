@@ -1,0 +1,11 @@
+---
+- name: Configure the SinLess desktop login sound
+  hosts: dev
+  connection: local
+  gather_facts: true
+  become: false
+  vars_files:
+    - ../group_vars/dev/workstation/70-desktop-login-sound.yaml
+  roles:
+    - role: desktop-login-sound
+      tags: [desktop-login-sound]

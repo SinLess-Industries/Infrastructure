@@ -1,0 +1,30 @@
+---
+# =============================================================================
+# Validation / policy metadata
+# =============================================================================
+
+zsh_policy:
+  configure_only_interactive_users: true
+  skip_root_by_default: true
+  skip_system_users: true
+  skip_locked_users: true
+  require_explicit_shell_config_users: true
+
+  allowed_shells:
+    - /bin/zsh
+    - /usr/bin/zsh
+    - /bin/bash
+    - /usr/bin/bash
+
+  managed_users:
+    - sinless777
+    - ansible
+
+  excluded_users:
+    - root
+    - automation
+    - breakglass
+
+# =============================================================================
+# End
+# =============================================================================

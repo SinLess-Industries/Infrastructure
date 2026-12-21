@@ -1,0 +1,18 @@
+---
+workstation_terminal_editor: nano
+workstation_change_login_shell: true
+workstation_manage_starship_config: true
+workstation_starship_directory_depth: 4
+workstation_starship_kubernetes_enabled: true
+workstation_starship_kubernetes_files:
+  - kustomization.yaml
+  - helmrelease.yaml
+workstation_starship_kubernetes_folders:
+  - Kubernetes
+workstation_starship_kubernetes_env:
+  - KUBECONFIG
+# Append names of bundled Oh My Zsh plugins here.
+workstation_extra_omz_plugins: []
+# Add custom plugins with the same name, repo, version, and enabled fields
+# used by zsh_plugins in Ansible/group_vars/all/zsh/.
+workstation_extra_zsh_plugins: []

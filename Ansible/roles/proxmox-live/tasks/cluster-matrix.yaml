@@ -1,0 +1,29 @@
+---
+- name: Proxmox | Live Cluster Audit | Read the cluster view from every expected node
+  ansible.builtin.command:
+    argv: [pvesh, get, /cluster/status, --output-format, json]
+  delegate_to: "{{ item }}"
+  loop: "{{ proxmox_live_nodes.keys() | list | sort }}"
+  register: proxmox_live_matrix
+  changed_when: false
+  check_mode: false
+  run_once: true
+
+- name: Proxmox | Live Cluster Audit | Require every node to agree before making changes
+  ansible.builtin.assert:
+    that:
+      - observed_cluster | length == 1
+      - observed_cluster[0].get('name') == proxmox_live_cluster_name
+      - observed_cluster[0].get('quorate', 0) | bool
+      - observed_nodes | map(attribute='name') | list | sort == proxmox_live_nodes.keys() | list | sort
+      - observed_nodes | selectattr('online', 'equalto', 1) | list | length == proxmox_live_nodes | length
+    fail_msg: >-
+      Cluster view differs on {{ item.item }}. All expected nodes must agree and be online before any apply.
+  vars:
+    observed: "{{ item.stdout | from_json }}"
+    observed_cluster: "{{ observed | selectattr('type', 'equalto', 'cluster') | list }}"
+    observed_nodes: "{{ observed | selectattr('type', 'equalto', 'node') | list }}"
+  loop: "{{ proxmox_live_matrix.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  run_once: true

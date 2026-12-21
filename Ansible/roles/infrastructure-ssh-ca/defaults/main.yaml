@@ -1,0 +1,3 @@
+---
+ssh_infrastructure_ca_apply: false
+ssh_infrastructure_ca_passphrase_file: "{{ role_path }}/../../group_vars/all/ssh/.ssh-ca-passphrases.sops.json"

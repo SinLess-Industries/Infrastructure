@@ -45,11 +45,24 @@
       default: ""
 
   vars_files:
-    - ../group_vars/all/groups.yaml
-    - ../group_vars/all/users.yaml
-    - ../group_vars/all/packages.yaml
-    - ../group_vars/all/zsh.yaml
-    - ../group_vars/all/ssh.yaml
+    - ../group_vars/all/identity/10-groups.yaml
+    - ../group_vars/all/identity/20-group-policy.yaml
+    - ../group_vars/all/identity/30-users.yaml
+    - ../group_vars/all/identity/40-user-policy.yaml
+    - ../group_vars/all/packages/10-runtimes.yaml
+    - ../group_vars/all/packages/20-apt-catalog.yaml
+    - ../group_vars/all/packages/30-profiles.yaml
+    - ../group_vars/all/packages/40-install-policy.yaml
+    - ../group_vars/all/zsh/10-account-and-install.yaml
+    - ../group_vars/all/zsh/20-plugins.yaml
+    - ../group_vars/all/zsh/30-prompt.yaml
+    - ../group_vars/all/zsh/40-interactive.yaml
+    - ../group_vars/all/zsh/50-environment.yaml
+    - ../group_vars/all/zsh/60-policy.yaml
+    - ../group_vars/all/ssh/10-controller-and-paths.yaml
+    - ../group_vars/all/ssh/20-settings.yaml
+    - ../group_vars/all/ssh/30-compatibility.yaml
+    - ../group_vars/all/ssh/40-infrastructure-authorities.yaml
 
   vars:
     infrastructure_repo_root: "{{ playbook_dir | dirname | dirname }}"

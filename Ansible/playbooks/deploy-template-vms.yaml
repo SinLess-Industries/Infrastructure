@@ -3,7 +3,10 @@
   connection: local
   gather_facts: false
   vars_files:
-    - ../group_vars/packer/main.yaml
+    - ../group_vars/packer/10-paths-and-naming.yaml
+    - ../group_vars/packer/20-proxmox.yaml
+    - ../group_vars/packer/30-vm-templates.yaml
+    - ../group_vars/packer/40-image-catalog.yaml
 
   roles:
     - role: packer

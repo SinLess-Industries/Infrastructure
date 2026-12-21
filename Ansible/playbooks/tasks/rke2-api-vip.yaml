@@ -1,0 +1,125 @@
+---
+- name: Identify the interface holding the verified control-plane IP
+  ansible.builtin.command: ip -o -4 addr show scope global
+  register: rke2_vip_addresses
+  changed_when: false
+
+- name: Select the VIP interface and ordered set of control-plane peers
+  ansible.builtin.set_fact:
+    rke2_vip_interfaces: >-
+      {{ rke2_vip_addresses.stdout_lines
+         | select('search', ' inet ' ~ (ansible_host | regex_escape) ~ '/')
+         | map('regex_replace', '^[0-9]+: +([^ ]+) +inet .*$', '\1') | list }}
+    rke2_vip_servers: "{{ ((groups.rke2_workflow_first | default([])) + (groups.rke2_workflow_followers | default([]))) | sort }}"
+
+- name: Refuse an ambiguous VIP interface or peer set
+  ansible.builtin.assert:
+    that:
+      - rke2_vip_interfaces | length == 1
+      - rke2_vip_servers | length == 3
+      - inventory_hostname in rke2_vip_servers
+
+- name: Install HAProxy and Keepalived without starting default services
+  ansible.builtin.apt:
+    name: [haproxy, keepalived, nftables]
+    state: present
+    policy_rc_d: 101
+    lock_timeout: 90
+
+- name: Allow HAProxy to bind only the VIP on standby
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-rke2-api-vip.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: "net.ipv4.ip_nonlocal_bind = 1\n"
+
+- name: Enable nonlocal bind on control-plane servers
+  ansible.builtin.command: {argv: [/usr/sbin/sysctl, -p, /etc/sysctl.d/90-rke2-api-vip.conf]}
+  changed_when: false
+
+- name: Validate and install the private HAProxy listeners
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/rke2/haproxy-api.cfg.j2"
+    dest: /etc/haproxy/haproxy.cfg
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/haproxy -c -f %s
+  vars:
+    rke2_api_backends: "{{ rke2_vip_servers | map('extract', hostvars, 'ansible_host') | list }}"
+  register: rke2_haproxy_config
+
+- name: Start HAProxy and reload only changed configuration
+  ansible.builtin.systemd_service:
+    name: haproxy
+    enabled: true
+    state: "{{ 'restarted' if rke2_haproxy_config.changed else 'started' }}"
+
+- name: Install the VIP-only nftables transaction
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/rke2/api-vip.nft.j2"
+    dest: /etc/keepalived/rke2-api-vip.nft
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/nft -c -f %s
+  register: rke2_vip_nft
+
+- name: Install the independent VIP rules service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rke2-api-vip-rules.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=RKE2 API VIP port redirection
+      After=network-online.target nftables.service
+      Before=keepalived.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/sbin/nft -f /etc/keepalived/rke2-api-vip.nft
+      [Install]
+      WantedBy=multi-user.target
+  register: rke2_vip_rules_unit
+
+- name: Activate the VIP rules without flushing unrelated rules
+  ansible.builtin.systemd_service:
+    name: rke2-api-vip-rules.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if (rke2_vip_nft.changed or rke2_vip_rules_unit.changed) else 'started' }}"
+
+- name: Install the root-owned readiness check
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/rke2-api-haproxy-ready
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/bash
+      set -eu
+      systemctl is-active --quiet haproxy rke2-api-vip-rules.service
+      nft list table ip rke2_api_vip >/dev/null
+      /var/lib/rancher/rke2/bin/kubectl --kubeconfig=/etc/rancher/rke2/rke2.yaml --request-timeout=2s get --raw=/readyz | grep -qx ok
+      timeout 1 bash -c ': </dev/tcp/127.0.0.1/{{ rke2_bootstrap.backend_registration_port }}'
+      ss -H -ltn "sport = :{{ rke2_bootstrap.proxy_api_port }}" | grep -Fq "{{ rke2_bootstrap.registration_host }}:{{ rke2_bootstrap.proxy_api_port }}"
+      ss -H -ltn "sport = :{{ rke2_bootstrap.proxy_registration_port }}" | grep -Fq "{{ rke2_bootstrap.registration_host }}:{{ rke2_bootstrap.proxy_registration_port }}"
+
+- name: Render the unicast VRRP configuration after validating it
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/rke2/keepalived-api-vip.conf.j2"
+    dest: /etc/keepalived/keepalived.conf
+    owner: root
+    group: root
+    mode: "0640"
+    validate: /usr/sbin/keepalived --config-test --use-file=%s
+  register: rke2_vip_config
+
+- name: Start Keepalived or restart only when its configuration changes
+  ansible.builtin.systemd_service:
+    name: keepalived
+    enabled: true
+    state: "{{ 'restarted' if rke2_vip_config.changed else 'started' }}"

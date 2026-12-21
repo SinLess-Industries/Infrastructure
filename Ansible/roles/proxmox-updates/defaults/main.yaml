@@ -1,0 +1,9 @@
+---
+proxmox_updates_apply: false
+proxmox_updates_approved_digest: ""
+proxmox_updates_verified_snapshots: []
+proxmox_updates_backup_storage: homelab-pbs
+proxmox_updates_backup_max_age_hours: 48
+proxmox_updates_dns_resolvers: [10.42.0.253, 10.42.0.254]
+proxmox_updates_dns_probe_name: pve-04.local.sinlessindustries.com
+proxmox_updates_dns_probe_address: 10.42.0.49

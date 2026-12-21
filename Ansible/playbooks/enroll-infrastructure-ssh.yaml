@@ -1,0 +1,9 @@
+---
+- name: Infrastructure SSH | Enroll the Verified Hypervisors
+  hosts: infrastructure_ssh_targets
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: true
+  become: true
+  roles:
+    - infrastructure-ssh-enrollment

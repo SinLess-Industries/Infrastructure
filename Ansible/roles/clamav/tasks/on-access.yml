@@ -1,0 +1,103 @@
+---
+- name: Inspect the intended Downloads directory
+  ansible.builtin.stat:
+    path: "{{ ansible_facts.user_dir }}/Downloads"
+    follow: false
+  register: clamav_downloads
+
+- name: Limit on-access protection to the desktop user's real Downloads directory
+  ansible.builtin.assert:
+    that:
+      - clamav_downloads.stat.isdir | default(false)
+      - not (clamav_downloads.stat.islnk | default(false))
+      - clamav_downloads.stat.pw_name == ansible_facts.user_id
+      - ansible_facts.user_dir is match('^/home/[a-zA-Z0-9._-]+$')
+    fail_msg: Refusing to watch a missing, symlinked, or unexpected Downloads directory.
+
+- name: Install Ubuntu's local ClamAV scanning daemon
+  ansible.builtin.apt:
+    name: clamav-daemon
+    state: present
+    auto_install_module_deps: false
+    install_recommends: false
+    policy_rc_d: 101
+    lock_timeout: 120
+  become: true
+
+- name: Check whether the packaged daemon is configured yet
+  ansible.builtin.stat:
+    path: /etc/clamav/clamd.conf
+  register: clamav_daemon_conf
+  become: true
+
+- name: Verify the daemon uses only the expected Unix socket
+  when: clamav_daemon_conf.stat.exists | default(false)
+  become: true
+  block:
+    - name: Read the packaged daemon configuration
+      ansible.builtin.slurp:
+        src: /etc/clamav/clamd.conf
+      register: clamav_daemon_config
+      no_log: true
+
+    - name: Require a local socket and no TCP listener
+      ansible.builtin.assert:
+        that:
+          - (clamav_daemon_config.content | b64decode) is search('(?m)^LocalSocket[ ]+(/var)?/run/clamav/clamd[.]ctl[ ]*$')
+          - not ((clamav_daemon_config.content | b64decode) is search('(?m)^[ ]*TCPSocket[ ]+'))
+        fail_msg: Refusing to enable on-access scanning with an unexpected ClamAV socket configuration.
+
+    - name: Disable the packaged on-access unit that moves files
+      ansible.builtin.systemd_service:
+        name: clamav-clamonacc.service
+        enabled: false
+        state: stopped
+
+    - name: Ensure the local ClamAV daemon is enabled and running
+      ansible.builtin.systemd_service:
+        name: clamav-daemon.service
+        enabled: true
+        state: started
+
+- name: Explain why a fresh preview cannot start the scanner
+  ansible.builtin.debug:
+    msg: The daemon and Downloads watcher will be started after package installation.
+  when:
+    - ansible_check_mode
+    - not (clamav_daemon_conf.stat.exists | default(false))
+
+- name: Install the Downloads-only on-access configuration
+  ansible.builtin.template:
+    src: workstation-clamonacc.conf.j2
+    dest: /etc/clamav/workstation-clamonacc.conf
+    owner: root
+    group: root
+    mode: '0644'
+  register: clamav_on_access_config
+  become: true
+
+- name: Check whether the workstation unit already exists
+  ansible.builtin.stat:
+    path: /etc/systemd/system/workstation-clamav-on-access.service
+  register: clamav_on_access_unit_before
+
+- name: Install workstation's non-destructive on-access systemd unit
+  ansible.builtin.copy:
+    src: workstation-clamav-on-access.service
+    dest: /etc/systemd/system/workstation-clamav-on-access.service
+    owner: root
+    group: root
+    mode: '0644'
+  register: clamav_on_access_unit
+  become: true
+
+- name: Enable the workstation Downloads watcher
+  ansible.builtin.systemd_service:
+    name: workstation-clamav-on-access.service
+    daemon_reload: "{{ not ansible_check_mode and clamav_on_access_unit.changed }}"
+    enabled: true
+    state: >-
+      {{ 'restarted' if (clamav_on_access_unit.changed or clamav_on_access_config.changed)
+         and not ansible_check_mode else 'started' }}
+  become: true
+  when: not ansible_check_mode or (clamav_on_access_unit_before.stat.exists | default(false))

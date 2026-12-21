@@ -1,0 +1,10 @@
+---
+infrastructure_ssh_enroll_apply: false
+infrastructure_ssh_configure_sudo: false
+infrastructure_ssh_set_admin_password: false
+infrastructure_ssh_login: sinless777
+infrastructure_ssh_enrollment_nodes:
+  - pve-01
+  - pve-03
+  - pve-04
+infrastructure_ssh_host_certificate_path: /etc/ssh/ssh_host_ed25519_key-infrastructure-cert.pub

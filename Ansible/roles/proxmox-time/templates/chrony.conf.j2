@@ -1,0 +1,14 @@
+# Managed by Ansible: Proxmox | Time Synchronization
+# Direct stratum-1 sources only. No pool, DHCP source directory, or clock steps.
+{% for server in proxmox_time_servers %}
+server {{ server }} minpoll 6 maxpoll 10
+{% endfor %}
+
+driftfile /var/lib/chrony/chrony.drift
+minsources {{ proxmox_time_min_sources | int }}
+maxslewrate 1000
+rtcsync
+
+# This host is an NTP client, not a time server. Keep the local Unix socket.
+port 0
+cmdport 0

@@ -1,0 +1,7 @@
+# Ansible managed. Used only by workstation-clamav-on-access.service.
+LocalSocket /run/clamav/clamd.ctl
+OnAccessIncludePath {{ ansible_facts.user_dir }}/Downloads
+OnAccessExcludeUname clamav
+OnAccessExcludeRootUID yes
+OnAccessPrevention {{ 'yes' if clamav_on_access_prevention | bool else 'no' }}
+OnAccessDenyOnError no

@@ -1,0 +1,108 @@
+---
+- name: Publish the TrueNAS address in the private static BIND zone
+  hosts: lan-dns-01
+  gather_facts: true
+  become: true
+  any_errors_fatal: true
+  vars_files:
+    - ../group_vars/dns-bind.yaml
+  vars:
+    ansible_user: dnsadmin
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519"
+    truenas_fqdn: "truenas.{{ bind_host_zone }}"
+    truenas_address: 10.42.0.89
+    bind_zone_file: /etc/bind/zones/db.lan
+  tasks:
+    - name: Require the active BIND primary
+      ansible.builtin.assert:
+        that:
+          - ansible_host == bind_primary_ip
+          - ansible_facts.hostname == 'lan-dns-01-bind'
+
+    - name: Inspect the authoritative owner before changing it
+      ansible.builtin.command:
+        argv: [dig, '@127.0.0.1', +norecurse, +noall, +comments, +answer, "{{ truenas_fqdn }}", A]
+      register: truenas_answer
+      check_mode: false
+      changed_when: false
+
+    - name: Refuse to replace an existing owner or continue on DNS errors
+      ansible.builtin.assert:
+        that:
+          - "'flags: qr aa' in truenas_answer.stdout"
+          - >-
+            'status: NXDOMAIN' in truenas_answer.stdout or
+            ('status: NOERROR' in truenas_answer.stdout and
+            (truenas_answer.stdout_lines | reject('match', '^;|^$') | list | length) == 1 and
+            truenas_answer.stdout is search('\\sIN\\s+A\\s+' ~ (truenas_address | regex_escape) ~ '$', multiline=True))
+
+    - name: Add and reload the single record if absent
+      when: "'status: NXDOMAIN' in truenas_answer.stdout"
+      block:
+        - name: Read the current zone serial from BIND
+          ansible.builtin.command:
+            argv: [dig, '@127.0.0.1', +norecurse, +short, "{{ bind_host_zone }}", SOA]
+          register: bind_serial
+          check_mode: false
+          changed_when: false
+
+        - name: Render the existing zone with only the requested record and serial change
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/python3
+              - -c
+              - |
+                import pathlib,re,sys
+                zone, fqdn, address, serial, apply = sys.argv[1:]
+                path=pathlib.Path(zone)
+                if not path.is_file() or path.is_symlink() or pathlib.Path(zone+'.jnl').exists():
+                    raise SystemExit("Expected a regular static zone file with no journal")
+                s=path.read_text()
+                if re.search(r'(?im)^\s*\$INCLUDE\b',s):
+                    raise SystemExit("Zone includes other files; review manually")
+                label=fqdn.split('.')[0]
+                seen=re.search(r'(?im)^(?:'+re.escape(label)+'|'+re.escape(fqdn)+r'\.?)\s',s)
+                if seen: raise SystemExit("Owner already present in source; review manually")
+                pat=re.compile(r'(?im)(\bSOA\s+\S+\s+\S+\s*\(\s*)(\d+)(?=\s|;)')
+                m=list(pat.finditer(s))
+                if len(m)!=1 or m[0][2]!=serial or int(serial)>=4294967295:
+                    raise SystemExit("SOA serial did not match the live zone")
+                updated=pat.sub(lambda x:x[1]+str(int(serial)+1),s,count=1).rstrip()+'\n'+fqdn+'. 300 IN A '+address+'\n'
+                sys.stdout.write(updated)
+              - "{{ bind_zone_file }}"
+              - "{{ truenas_fqdn }}"
+              - "{{ truenas_address }}"
+              - "{{ bind_serial.stdout.split()[2] }}"
+              - render
+          register: bind_candidate
+          changed_when: false
+          check_mode: false
+          no_log: true
+
+        - name: Validate and atomically install the zone, keeping a rollback copy
+          ansible.builtin.copy:
+            dest: "{{ bind_zone_file }}"
+            content: "{{ bind_candidate.stdout }}\n"
+            owner: root
+            group: bind
+            mode: "0640"
+            backup: true
+            validate: "/usr/bin/named-checkzone -q {{ bind_host_zone }} %s"
+          register: bind_install
+          diff: false
+
+        - name: Reload only this zone
+          ansible.builtin.command:
+            argv: [/usr/sbin/rndc, reload, "{{ bind_host_zone }}"]
+          when: bind_install.changed and not ansible_check_mode
+
+    - name: Verify replication of the address on both LAN resolvers
+      ansible.builtin.command:
+        argv: [dig, "@{{ item }}", +short, +time=2, +tries=1, "{{ truenas_fqdn }}", A]
+      loop: ["{{ bind_primary_ip }}", "{{ bind_secondary_ip }}"]
+      register: truenas_dns
+      changed_when: false
+      retries: 15
+      delay: 2
+      until: truenas_dns.stdout | trim == truenas_address
+      when: not ansible_check_mode

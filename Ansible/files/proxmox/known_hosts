@@ -1,0 +1,3 @@
+pve-01.local.sinlessindustries.com,10.42.0.63 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIASSWMbCpEZKSfRiFAbGjAdLIeMvbu1VePEYPntXWRg9
+pve-03.local.sinlessindustries.com,10.42.0.65 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGPje9avQKrUXpgDduoLChd65o3GqSU8eTDEWK3aoNl6
+pve-04.local.sinlessindustries.com,10.42.0.49 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIk/ot/sbAUrk3FXwoqYHdk9zcK7Cmla9Qt5ytVrPfFf

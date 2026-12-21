@@ -1,0 +1,60 @@
+---
+- name: Infrastructure SSH | User Key | Confirm the local development account
+  ansible.builtin.assert:
+    that:
+      - ansible_play_hosts_all | length == 1
+      - ansible_connection == 'local'
+      - ansible_facts.user_id == 'sinless777'
+      - ansible_facts.hostname | lower == 'sinlessdesktop'
+
+- name: Infrastructure SSH | User Key | Inspect or create the dedicated login key
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/files/ssh-user-key.py"
+      - "{{ 'create' if (ssh_infrastructure_user_key_apply | bool) and not ansible_check_mode else 'inspect' }}"
+      - "{{ playbook_dir }}/../group_vars/all/ssh/.ssh-ca-passphrases.sops.json"
+  register: infrastructure_login_key_result
+  changed_when: (infrastructure_login_key_result.stdout | from_json).changed
+  check_mode: false
+
+- name: Infrastructure SSH | User Key | Report the public fingerprint
+  ansible.builtin.debug:
+    msg: "{{ infrastructure_login_key_result.stdout | from_json }}"
+
+- name: Infrastructure SSH | User Key | Install the optional desktop-login unlock
+  when: ssh_infrastructure_user_key_enable_login_unlock | bool
+  block:
+    - name: Infrastructure SSH | User Key | Ensure private login script directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - "{{ ansible_facts.user_dir }}/.local/bin"
+        - "{{ ansible_facts.user_dir }}/.config/autostart"
+
+    - name: Infrastructure SSH | User Key | Install local agent unlock helper
+      ansible.builtin.copy:
+        src: unlock-infrastructure-ssh-key
+        dest: "{{ ansible_facts.user_dir }}/.local/bin/unlock-infrastructure-ssh-key"
+        mode: "0700"
+
+    - name: Infrastructure SSH | User Key | Run unlock once per desktop login
+      ansible.builtin.copy:
+        dest: "{{ ansible_facts.user_dir }}/.config/autostart/infrastructure-ssh-key.desktop"
+        mode: "0600"
+        content: |
+          [Desktop Entry]
+          Type=Application
+          Name=Unlock infrastructure SSH key
+          Exec={{ ansible_facts.user_dir }}/.local/bin/unlock-infrastructure-ssh-key
+          Terminal=false
+
+    - name: Infrastructure SSH | User Key | Unlock into the current agent now
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_facts.user_dir }}/.local/bin/unlock-infrastructure-ssh-key"
+      register: infrastructure_login_unlock_status
+      changed_when: "'key loaded (' in infrastructure_login_unlock_status.stdout"
+      when: not ansible_check_mode

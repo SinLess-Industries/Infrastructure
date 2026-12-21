@@ -60,6 +60,64 @@ tasks:
     cmds:
       - python3 scripts/check-workstation-shell.py
 
+  workstation-health:
+    desc: "Compile and run native workstation toolchain checks without installing anything"
+    cmds:
+      - python3 scripts/check-workstation-tools.py
+
+  workstation-status:
+    desc: "Show disk space, SMART, temperatures, and NVIDIA GPU status without sudo"
+    cmds:
+      - python3 scripts/workstation-status.py
+
+  workstation-dotfile-snapshots:
+    desc: "List pinned snapshot IDs for the current user's workstation dotfiles"
+    cmds:
+      - python3 scripts/workstation-dotfiles.py list
+
+  workstation-rollback:
+    desc: "Preview dotfile rollback by snapshot ID; add --apply to restore"
+    cmds:
+      - python3 scripts/workstation-dotfiles.py restore {{.CLI_ARGS}}
+
+  configure-workstation-backup:
+    desc: "Set up only the private Restic configuration, without installing packages or uploading"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:bootstrap-workstation separately."
+    cmds:
+      - |
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/dev.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/configure-workstation.yaml" \
+          --tags workstation-backup-config {{.CLI_ARGS}}
+
+  workstation-backup-init:
+    desc: "Initialize an encrypted Projects target; requires --apply"
+    cmds:
+      - python3 scripts/workstation-backup.py init {{.CLI_ARGS}}
+
+  workstation-backup:
+    desc: "Dry-run a Projects backup by default; add --run to save it"
+    cmds:
+      - python3 scripts/workstation-backup.py backup {{.CLI_ARGS}}
+
+  workstation-backup-snapshots:
+    desc: "List Projects snapshots for the workstation and selected target"
+    cmds:
+      - python3 scripts/workstation-backup.py snapshots {{.CLI_ARGS}}
+
+  workstation-backup-check:
+    desc: "Check the selected Restic repository metadata without pruning"
+    cmds:
+      - python3 scripts/workstation-backup.py check {{.CLI_ARGS}}
+
+  workstation-restore-test:
+    desc: "Restore a named project into a private scratch folder and verify it"
+    cmds:
+      - python3 scripts/workstation-backup.py restore-test {{.CLI_ARGS}}
+
   bootstrap-workstation:
     desc: "Explicitly prepare the repository Ansible environment for workstation tasks"
     cmds:
@@ -115,23 +173,81 @@ tasks:
           {{.ANSIBLE_DIR}}/playbooks/fix-apt-lock.yaml \
           {{.CLI_ARGS}}
   
-  configure-proxmox:
-    desc: "Configure the proxmox nodes"
-    deps: [init]
+
+  setup-infrastructure-ssh-user:
+    desc: Inspect or generate SinLess777's local infrastructure SSH login key
     cmds:
       - |
         set -e
-        if [ -f .env ]; then
-          set -a
-          . ./.env
-          set +a
-        fi
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/configure-proxmox.yaml \
-          ${PROXMOX_SSH_PASSWORD:+-e proxmox_ssh_password="$PROXMOX_SSH_PASSWORD"} \
-          ${PROXMOX_CLUSTER_JOIN_PASSWORD:+-e proxmox_cluster_join_password="$PROXMOX_CLUSTER_JOIN_PASSWORD"} \
-          {{.CLI_ARGS}}
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.ANSIBLE_DIR}}/.venv/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/dev.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/setup-infrastructure-ssh-user.yaml" {{.CLI_ARGS}}
+
+  setup-infrastructure-ssh-cas:
+    desc: "Preview or create separate local SSH CAs for VMs and hypervisors"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:init separately."
+    cmds:
+      - |
+        set -e
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/dev.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/setup-infrastructure-ssh-cas.yaml" {{.CLI_ARGS}}
+
+  configure-proxmox:
+    desc: "Audit or explicitly select a Proxmox maintenance phase"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:init separately."
+    cmds:
+      - |
+        set -e
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/proxmox.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/configure-proxmox.yaml" {{.CLI_ARGS}}
+
+  audit-proxmox:
+    desc: "Audit the existing Proxmox cluster without making changes"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:init separately."
+    cmds:
+      - |
+        set -e
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/proxmox.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/configure-proxmox.yaml" {{.CLI_ARGS}} --extra-vars '{"proxmox_phases":[],"proxmox_maintenance_apply":false}'
+
+  update-proxmox:
+    desc: "Preview or explicitly apply guarded Proxmox package updates"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:init separately."
+    cmds:
+      - |
+        set -e
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/proxmox.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/update-proxmox.yaml" {{.CLI_ARGS}}
+
+  join-proxmox-node:
+    desc: "Preview or explicitly join one fresh node to the Proxmox cluster"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:init separately."
+    cmds:
+      - |
+        set -e
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/proxmox.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/join-proxmox-node.yaml" {{.CLI_ARGS}}
 
   check-fix-dns:
     desc: "Check and fix DNS resolution on VMs"
@@ -145,17 +261,18 @@ tasks:
           {{.CLI_ARGS}}
 
   setup-proxmox-permissions:
-    desc: "Configure Proxmox permissions (users, groups, roles, ACLs)"
-    deps: [init]
+    desc: "Preview the Proxmox cluster access policy without changing accounts"
+    preconditions:
+      - sh: test -x "{{.VENV_DIR}}/bin/ansible-playbook"
+        msg: "Ansible is not initialized. Run task ansible:init separately."
     cmds:
       - |
         set -e
-        {{.VENV_DIR}}/bin/ansible-playbook \
-          -i {{.ANSIBLE_DIR}}/inventory \
-          {{.ANSIBLE_DIR}}/playbooks/setup-proxmox-nodes.yaml \
-          --tags permissions \
-          --vault-password-file .vault-password {{.CLI_ARGS}}
-  
+        ANSIBLE_CONFIG="{{.ANSIBLE_DIR}}/ansible.cfg" \
+          "{{.VENV_DIR}}/bin/ansible-playbook" \
+          -i "{{.ANSIBLE_DIR}}/inventory/proxmox.yaml" \
+          "{{.ANSIBLE_DIR}}/playbooks/configure-proxmox.yaml" {{.CLI_ARGS}} --check --extra-vars '{"proxmox_phases":["access"],"proxmox_maintenance_apply":false}'
+
   deploy-template-vms:
     desc: "Render and deploy template VMs using Packer via Ansible"
     deps: [init]

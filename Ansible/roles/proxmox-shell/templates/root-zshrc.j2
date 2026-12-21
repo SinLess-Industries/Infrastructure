@@ -1,0 +1,23 @@
+# Proxmox root interactive profile. Shared Zsh configuration rendered by Ansible.
+case "$-" in
+  *i*) ;;
+  *) return 0 ;;
+esac
+export ZSH="{{ proxmox_shell_omz_path }}"
+export ZSH_CUSTOM="$ZSH/custom"
+export ZSH_CACHE_DIR="/root/.cache/oh-my-zsh"
+export STARSHIP_CONFIG="/root/.config/starship.toml"
+export EDITOR=/usr/bin/nano VISUAL=/usr/bin/nano
+zstyle ':omz:update' mode disabled
+unset ZSH_DISABLE_COMPFIX
+
+{% set shared = lookup('ansible.builtin.template', role_path ~ '/../../templates/zsh/.zshrc.j2', template_vars={'shell_use_starship_prompt': true, 'plugins': [], 'shell_extra_omz_plugins': [], 'zsh_direnv_enabled': false, 'zsh_direnv_hook': false}) %}
+{# A changed upstream template must fail rendering, not silently load workstation code as root. #}
+{% set shared = shared | regex_replace('(?ms)^plugins=\\(\\n.*?^\\)$', 'plugins=(git systemd)', mandatory_count=1) %}
+{% set shared = shared | regex_replace('(?ms)^# Tool Completions\\n.*?(?=^# Aliases\\n)', '', mandatory_count=1) %}
+{% set shared = shared | regex_replace('(?ms)^# direnv\\n.*?(?=^# Final PATH Deduplication\\n)', '', mandatory_count=1) %}
+{% set shared = shared | regex_replace('(?m)^.*\\$HOME/\\.venv/bin.*\\n', '', mandatory_count=1) %}
+{{ shared }}
+# The shared aliases assume an unprivileged workstation user.
+alias sctl='systemctl'
+alias dnsflush='resolvectl flush-caches'

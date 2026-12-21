@@ -18,11 +18,11 @@ spec:
     - istio-system/shared-edge
 
   hosts:
-    - grafana.${SINLESS_GAMES_DOMAIN}
-    - kiali.${SINLESS_GAMES_DOMAIN}
+    - grafana.${SINLESS_INDUSTRIES_DOMAIN}
+    - kiali.${SINLESS_INDUSTRIES_DOMAIN}
     - internal.${SINLESS_GAMES_DOMAIN}
-    - prometheus.${SINLESS_GAMES_DOMAIN}
-    - alert-manager.${SINLESS_GAMES_DOMAIN}
+    - prometheus.${SINLESS_INDUSTRIES_DOMAIN}
+    - alert-manager.${SINLESS_INDUSTRIES_DOMAIN}
     - loki.${SINLESS_GAMES_DOMAIN}
     - tempo.${SINLESS_GAMES_DOMAIN}
     - mimir.${SINLESS_GAMES_DOMAIN}
@@ -32,14 +32,14 @@ spec:
     - name: grafana
       match:
         - authority:
-            exact: grafana.${SINLESS_GAMES_DOMAIN}
+            exact: grafana.${SINLESS_INDUSTRIES_DOMAIN}
         - authority:
             exact: internal.${SINLESS_GAMES_DOMAIN}
       headers:
         request:
           set:
             X-Forwarded-Proto: "https"
-            X-Forwarded-Host: "grafana.${SINLESS_GAMES_DOMAIN}"
+            X-Forwarded-Host: "grafana.${SINLESS_INDUSTRIES_DOMAIN}"
         response:
           set:
             X-Frame-Options: "DENY"
@@ -60,7 +60,7 @@ spec:
     - name: kiali-root
       match:
         - authority:
-            exact: kiali.${SINLESS_GAMES_DOMAIN}
+            exact: kiali.${SINLESS_INDUSTRIES_DOMAIN}
           uri:
             exact: /
       rewrite:
@@ -81,7 +81,7 @@ spec:
     - name: kiali
       match:
         - authority:
-            exact: kiali.${SINLESS_GAMES_DOMAIN}
+            exact: kiali.${SINLESS_INDUSTRIES_DOMAIN}
           uri:
             prefix: /kiali
       headers:
@@ -100,7 +100,7 @@ spec:
     - name: prometheus
       match:
         - authority:
-            exact: prometheus.${SINLESS_GAMES_DOMAIN}
+            exact: prometheus.${SINLESS_INDUSTRIES_DOMAIN}
       headers:
         response:
           set:
@@ -117,7 +117,7 @@ spec:
     - name: alertmanager
       match:
         - authority:
-            exact: alert-manager.${SINLESS_GAMES_DOMAIN}
+            exact: alert-manager.${SINLESS_INDUSTRIES_DOMAIN}
       headers:
         response:
           set:

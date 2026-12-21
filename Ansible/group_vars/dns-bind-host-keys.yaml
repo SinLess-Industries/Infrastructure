@@ -1,0 +1,7 @@
+---
+# Public host keys extracted from Proxmox backups and checked against the live VMs.
+bind_dns_host_keys:
+  - address: 10.42.0.253
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPM/M6J+lpfaLoLkWwk8AUcs+2opFaSvNpyVzgawZrOZ"
+  - address: 10.42.0.254
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBcx9z2K9G1BjOWCPH++DvqL8+P18G1Oc8dglSIPMT3t"

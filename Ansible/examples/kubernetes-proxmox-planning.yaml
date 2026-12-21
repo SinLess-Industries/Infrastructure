@@ -1,0 +1,18 @@
+---
+# Documentation addresses and an unusable example public key: offline only.
+kubernetes_proxmox_override:
+  cluster_name: rke2-example
+  ssh_public_keys:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBkjTn52EgePt+8DVMSKj+6y/cm2nypA4/WqoyUmCJrL example
+  dns_servers: [192.0.2.53]
+  nodes:
+    rke2-example-cp-01:
+      vm_id: 9100
+      target_node: pve-03
+      role: control_plane
+      cores: 4
+      memory_mib: 8192
+      disk_gib: 40
+      bridge: vmbr0
+      ipv4_cidr: 192.0.2.20/24
+      gateway: 192.0.2.1

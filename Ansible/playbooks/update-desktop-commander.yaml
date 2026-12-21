@@ -1,0 +1,101 @@
+---
+- name: Desktop Commander | Update Proxmox Background Agents
+  hosts: proxmox
+  gather_facts: true
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    desktop_commander_update_apply: false
+    desktop_commander_update_now: false
+    desktop_commander_update_offsets:
+      pve-03: "05"
+      pve-01: "25"
+      pve-04: "45"
+  tasks:
+    - name: Desktop Commander | Verify the exact approved hypervisor
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname in desktop_commander_update_offsets
+          - ansible_facts.hostname == inventory_hostname
+          - ansible_facts.fqdn == inventory_hostname + '.local.sinlessindustries.com'
+          - not (desktop_commander_update_now | bool) or (desktop_commander_update_apply | bool)
+
+    - name: Desktop Commander | Verify the existing background service
+      ansible.builtin.command: systemctl is-active desktop-commander.service
+      changed_when: false
+      check_mode: false
+
+    - name: Desktop Commander | Install updater and staggered release checks
+      when:
+        - desktop_commander_update_apply | bool
+        - not ansible_check_mode
+      block:
+        - name: Desktop Commander | Install release updater
+          ansible.builtin.copy:
+            src: ../files/proxmox/desktop-commander-update.py
+            dest: /usr/local/sbin/desktop-commander-update
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: Desktop Commander | Validate installed and published releases
+          ansible.builtin.command: /usr/local/sbin/desktop-commander-update --check
+          changed_when: false
+
+        - name: Desktop Commander | Install background update service
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/desktop-commander-update.service
+            owner: root
+            group: root
+            mode: "0644"
+            content: |
+              [Unit]
+              Description=Update and verify the Desktop Commander background process
+              Wants=network-online.target
+              After=network-online.target
+              [Service]
+              Type=oneshot
+              ExecStart=/usr/local/sbin/desktop-commander-update
+              TimeoutStartSec=14min
+
+        - name: Desktop Commander | Schedule hourly checks at a distinct UTC offset
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/desktop-commander-update.timer
+            owner: root
+            group: root
+            mode: "0644"
+            content: |
+              [Unit]
+              Description=Check the official Desktop Commander stable release
+              [Timer]
+              OnCalendar=*-*-* *:{{ desktop_commander_update_offsets[inventory_hostname] }}:00 UTC
+              AccuracySec=1s
+              Unit=desktop-commander-update.service
+              [Install]
+              WantedBy=timers.target
+
+        - name: Desktop Commander | Validate and enable the timer
+          ansible.builtin.command: systemd-analyze verify /etc/systemd/system/desktop-commander-update.service /etc/systemd/system/desktop-commander-update.timer
+          changed_when: false
+
+        - name: Desktop Commander | Enable automatic release checks
+          ansible.builtin.systemd_service:
+            name: desktop-commander-update.timer
+            enabled: true
+            state: started
+            daemon_reload: true
+
+        - name: Desktop Commander | Queue the first update after the management connection exits
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/systemd-run
+              - --unit=desktop-commander-first-update
+              - --on-active=30s
+              - --timer-property=AccuracySec=1s
+              - --collect
+              - /usr/bin/systemctl
+              - start
+              - desktop-commander-update.service
+          changed_when: true
+          when: desktop_commander_update_now | bool

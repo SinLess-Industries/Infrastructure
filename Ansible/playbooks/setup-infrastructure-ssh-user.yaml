@@ -1,0 +1,9 @@
+---
+- name: Infrastructure SSH | Create the Local SinLess777 Login Key
+  hosts: dev
+  connection: local
+  gather_facts: true
+  become: false
+  any_errors_fatal: true
+  roles:
+    - role: infrastructure-ssh-user

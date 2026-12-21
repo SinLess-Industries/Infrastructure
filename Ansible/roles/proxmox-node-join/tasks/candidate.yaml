@@ -1,0 +1,137 @@
+---
+- name: Proxmox | Join Node | Validate the explicit candidate and SSH identity settings
+  ansible.builtin.assert:
+    that:
+      - groups.get('pve_join_candidates', []) | length == 1
+      - inventory_hostname == groups.pve_join_candidates[0]
+      - inventory_hostname is match('^pve-[a-z0-9][a-z0-9-]*$')
+      - inventory_hostname not in proxmox_live_nodes
+      - proxmox_join_anchor == 'pve-03'
+      - ansible_user | default('') == 'root'
+      - ansible_host | default('') == proxmox_join_candidate_ip | default('')
+      - (ansible_ssh_common_args | default('')) is search('(?i)StrictHostKeyChecking=yes( |$)')
+      - not ((ansible_ssh_common_args | default('')) is search('(?i)StrictHostKeyChecking=(no|off|accept-new)'))
+      - (ansible_ssh_common_args | default('')) is search('(?i)UserKnownHostsFile=/[^ ]+')
+      - not ((ansible_ssh_common_args | default('')) is search('(?i)UserKnownHostsFile=/dev/null( |$)'))
+      - proxmox_join_candidate_ip | default('') is match('^10[.]42[.]0[.][0-9]{1,3}$')
+      - proxmox_join_candidate_ip not in (proxmox_live_nodes.values() | map(attribute='address') | list)
+      - proxmox_join_candidate_ip != proxmox_live_gateway
+    fail_msg: Wrong candidate selection, duplicate address, or missing strict controller SSH pin.
+
+- name: Proxmox | Join Node | Require candidate-specific confirmation for an apply
+  ansible.builtin.assert:
+    that:
+      - proxmox_join_confirm_node == inventory_hostname
+      - proxmox_join_accept_replace_config | bool
+      - proxmox_join_sops_file | length > 0
+    fail_msg: A real join overwrites the candidate's /etc/pve configuration. Supply the exact candidate name, explicit acceptance, and a controller-side SOPS credential.
+  when:
+    - proxmox_join_apply | bool
+    - not ansible_check_mode
+
+- name: Proxmox | Join Node | Read the actual candidate hostname
+  ansible.builtin.command:
+    argv: [hostname, --short]
+  register: proxmox_join_hostname
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Join Node | Read the candidate management bridge
+  ansible.builtin.command:
+    argv: [ip, -j, -4, address, show, dev, "{{ proxmox_live_bridge }}"]
+  register: proxmox_join_addresses
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Join Node | Check for existing local cluster configuration
+  ansible.builtin.stat:
+    path: /etc/pve/corosync.conf
+    follow: false
+  register: proxmox_join_corosync_file
+
+- name: Proxmox | Join Node | Check whether Corosync is running on the candidate
+  ansible.builtin.command:
+    argv: [systemctl, is-active, corosync.service]
+  register: proxmox_join_corosync_service
+  changed_when: false
+  failed_when: proxmox_join_corosync_service.rc not in [0, 3, 4]
+  check_mode: false
+
+- name: Proxmox | Join Node | Read standalone guest inventory
+  ansible.builtin.command:
+    argv: [pvesh, get, /cluster/resources, --type, vm, --output-format, json]
+  register: proxmox_join_guests
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Join Node | Look for any guest configuration omitted from the API
+  ansible.builtin.find:
+    paths: /etc/pve/nodes
+    recurse: true
+    file_type: file
+    patterns: ['*.conf']
+  register: proxmox_join_local_files
+
+- name: Proxmox | Join Node | Read candidate storage identifiers
+  ansible.builtin.command:
+    argv: [pvesh, get, /storage, --output-format, json]
+  register: proxmox_join_storage
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Join Node | Read candidate time synchronization state
+  ansible.builtin.command:
+    argv: [timedatectl, show, --property=NTPSynchronized, --value]
+  register: proxmox_join_clock
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Join Node | Read the installed Proxmox version
+  ansible.builtin.command:
+    argv: [pveversion]
+  register: proxmox_join_version
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Join Node | Read the anchor's installed Proxmox version
+  ansible.builtin.command:
+    argv: [pveversion]
+  delegate_to: "{{ proxmox_join_anchor }}"
+  register: proxmox_join_anchor_version
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Join Node | Refuse anything but an empty, synchronized, matching host
+  ansible.builtin.assert:
+    that:
+      - proxmox_join_hostname.stdout | trim == inventory_hostname
+      - not (proxmox_join_corosync_file.stat.exists | default(false))
+      - proxmox_join_corosync_service.stdout | trim in ['inactive', 'unknown']
+      - (proxmox_join_guests.stdout | from_json | length) == 0
+      - >-
+        (proxmox_join_local_files.files | map(attribute='path')
+         | select('search', '/(?:lxc|qemu-server)/') | list | length) == 0
+      - >-
+        ((proxmox_join_storage.stdout | from_json | map(attribute='storage') | list)
+         | difference(proxmox_join_expected_empty_storages) | length) == 0
+      - >-
+        ((proxmox_join_addresses.stdout | from_json)
+         | map(attribute='addr_info') | flatten
+         | selectattr('local', 'equalto', proxmox_join_candidate_ip)
+         | selectattr('prefixlen', 'equalto', proxmox_live_management_prefix) | list | length) == 1
+      - proxmox_join_clock.stdout | trim == 'yes'
+      - proxmox_join_version.stdout.split('/')[0] == 'pve-manager'
+      - proxmox_join_anchor_version.stdout.split('/')[0] == 'pve-manager'
+      - proxmox_join_version.stdout.split('/')[1] == proxmox_join_anchor_version.stdout.split('/')[1]
+    fail_msg: Candidate is not empty and standalone, or its name, management address, time sync, storage, or Proxmox version must be corrected.
+
+- name: Proxmox | Join Node | Mark the read-only candidate checks complete
+  ansible.builtin.set_fact:
+    proxmox_join_preflight_passed: true
+
+- name: Proxmox | Join Node | Show the planned join without revealing credentials
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }} ({{ proxmox_join_candidate_ip }}) passed preflight to join
+      {{ proxmox_live_cluster_name }} through {{ proxmox_join_anchor }}.
+      No join is performed in preview.
