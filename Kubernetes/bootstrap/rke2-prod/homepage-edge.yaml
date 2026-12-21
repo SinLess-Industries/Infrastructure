@@ -53,7 +53,7 @@ spec:
       labels:
         app: homepage-edge
       annotations:
-        sidecar.istio.io/inject: 'false'
+        sidecar.istio.io/inject: 'true'
         sinlessindustries.com/theme: neon-rain-violet-vault-1
     spec:
       automountServiceAccountToken: false
