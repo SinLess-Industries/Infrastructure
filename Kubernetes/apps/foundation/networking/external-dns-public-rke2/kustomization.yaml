@@ -4,3 +4,13 @@ resources:
   - namespace.yaml
   - cloudflare-token.sops.yaml
   - helmrelease.yaml
+patches:
+  - target:
+      kind: (HelmRelease|Secret|Namespace)
+    patch: |-
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: unused
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

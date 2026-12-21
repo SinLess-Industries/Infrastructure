@@ -17,7 +17,7 @@ metadata:
 spec:
   interval: 10m
   timeout: 3m
-  prune: false
+  prune: true
   path: ./Kubernetes/apps/foundation/networking/external-dns-private
   sourceRef:
     kind: GitRepository
