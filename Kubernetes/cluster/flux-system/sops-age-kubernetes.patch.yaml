@@ -1,0 +1,4 @@
+# Keep the private key in a bootstrap Secret, never in this repository.
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --sops-age-secret=sops-age-kubernetes
