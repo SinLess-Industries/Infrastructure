@@ -1,0 +1,29 @@
+apiVersion: apps.kubeblocks.io/v1
+kind: Cluster
+metadata:
+  name: grafana-mysql
+  namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  terminationPolicy: DoNotTerminate
+  componentSpecs:
+    - name: mysql
+      componentDef: mysql-8.0
+      serviceVersion: 8.0.44
+      replicas: 1
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 1Gi
+      volumeClaimTemplates:
+        - name: data
+          spec:
+            storageClassName: truenas-nfs
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 10Gi
