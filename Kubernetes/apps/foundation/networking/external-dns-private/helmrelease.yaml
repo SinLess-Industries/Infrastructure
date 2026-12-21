@@ -18,7 +18,7 @@ spec:
     fullnameOverride: external-dns-private
     namespaced: true
     sources: [crd]
-    policy: upsert-only
+    policy: sync
     registry: txt
     txtOwnerId: rke2-private-bind
     txtPrefix: external-dns-private-

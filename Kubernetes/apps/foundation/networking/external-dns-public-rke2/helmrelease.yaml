@@ -22,7 +22,7 @@ spec:
     fullnameOverride: external-dns-public
     namespaced: true
     sources: [crd]
-    policy: upsert-only
+    policy: sync
     registry: txt
     txtOwnerId: rke2-public-cloudflare
     txtPrefix: external-dns-public-
