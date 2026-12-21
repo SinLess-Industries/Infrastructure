@@ -1,0 +1,84 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: homepage-tunnel
+  namespace: istio-system
+spec:
+  selector:
+    istio: rke2-application-gateway
+  servers:
+    - port:
+        number: 80
+        name: http-homepage
+        protocol: HTTP
+      hosts: ["operations/homepage.${SINLESS_INDUSTRIES_DOMAIN}"]
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: homepage-via-istio
+  namespace: operations
+spec:
+  hosts: ["homepage.${SINLESS_INDUSTRIES_DOMAIN}"]
+  gateways: ["istio-system/homepage-tunnel"]
+  http:
+    - route:
+        - destination:
+            host: homepage-edge.operations.svc.cluster.local
+            port:
+              number: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: homepage-edge-from-istio-and-xds
+  namespace: operations
+spec:
+  podSelector:
+    matchLabels:
+      app: homepage-edge
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              istio: rke2-application-gateway
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflared-to-istio-application-gateway
+  namespace: tunnel-system
+spec:
+  podSelector:
+    matchLabels:
+      app: cloudflared
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              istio: rke2-application-gateway
+      ports:
+        - protocol: TCP
+          port: 8080

@@ -4,3 +4,4 @@ resources:
   - helmrelease.yaml
   - cni-helmrelease.yaml
   - networkpolicy.yaml
+  - homepage-route.yaml

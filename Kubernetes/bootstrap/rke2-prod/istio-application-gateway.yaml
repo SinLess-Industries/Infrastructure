@@ -18,3 +18,8 @@ spec:
       kind: HelmRelease
       name: istio-application-gateway
       namespace: istio-system
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+        optional: false
