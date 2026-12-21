@@ -3,4 +3,3 @@ kind: Kustomization
 resources:
   - bind-tsig.sops.yaml
   - helmrelease.yaml
-  - verification-record.yaml
