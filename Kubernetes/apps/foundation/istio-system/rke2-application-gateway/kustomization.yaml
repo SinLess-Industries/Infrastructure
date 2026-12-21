@@ -6,3 +6,4 @@ resources:
   - networkpolicy.yaml
   - homepage-route.yaml
   - grafana-route.yaml
+  - prometheus.yaml
