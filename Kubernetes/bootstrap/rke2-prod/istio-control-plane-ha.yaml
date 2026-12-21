@@ -64,7 +64,8 @@ spec:
       \ prod-stable\n        topologyKey: kubernetes.io/hostname\n- op: add\n  path:\
       \ /spec/values/rollingMaxSurge\n  value: 1\n- op: add\n  path: /spec/values/rollingMaxUnavailable\n\
       \  value: 0\n- op: add\n  path: /spec/upgrade\n  value:\n    remediation:\n\
-      \      retries: 1\n      strategy: rollback\n"
+      \      retries: 1\n      strategy: rollback\n- op: add\n  path: /spec/values/cni\n\
+      \  value:\n    enabled: true\n    provider: default\n"
     target:
       kind: HelmRelease
       name: istiod
