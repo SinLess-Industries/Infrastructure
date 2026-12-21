@@ -7,3 +7,4 @@ resources:
   - homepage-route.yaml
   - grafana-route.yaml
   - prometheus.yaml
+  - homepage-availability.yaml
