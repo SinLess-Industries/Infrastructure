@@ -93,7 +93,7 @@ spec:
     matchLabels:
       app: homepage-edge
   mtls:
-    mode: PERMISSIVE
+    mode: STRICT
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
@@ -106,3 +106,18 @@ spec:
       app.kubernetes.io/name: homepage
   mtls:
     mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: homepage-edge-gateway-only
+  namespace: operations
+spec:
+  selector:
+    matchLabels:
+      app: homepage-edge
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts: ["istio-system/istio-application-gateway"]
