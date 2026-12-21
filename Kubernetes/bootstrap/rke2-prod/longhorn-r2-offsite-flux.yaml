@@ -40,5 +40,3 @@ spec:
     name: infrastructure-longhorn-r2
   decryption:
     provider: sops
-    secretRef:
-      name: sops-age-longhorn-r2
