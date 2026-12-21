@@ -12,6 +12,9 @@ spec:
       componentDef: mysql-8.0
       serviceVersion: 8.0.44
       replicas: 1
+      schedulingPolicy:
+        nodeSelector:
+          kubernetes.io/hostname: rke2-prod-wk-01
       resources:
         requests:
           cpu: 250m
