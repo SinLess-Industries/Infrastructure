@@ -29,6 +29,8 @@ spec:
         name: grafana-community
         namespace: flux-system
   values:
+    podLabels:
+      istio.io/rev: prod-stable
     admin:
       existingSecret: grafana-admin
       userKey: admin-user

@@ -5,3 +5,4 @@ resources:
   - cni-helmrelease.yaml
   - networkpolicy.yaml
   - homepage-route.yaml
+  - grafana-route.yaml
