@@ -32,6 +32,8 @@ spec:
 
     !/Kubernetes/apps/foundation/istio-system/istiod/release/
 
+    !/Kubernetes/apps/foundation/istio-system/rke2-application-gateway/
+
     '
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
