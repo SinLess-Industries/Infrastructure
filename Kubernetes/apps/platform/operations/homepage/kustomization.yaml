@@ -15,3 +15,8 @@ spec:
   dependsOn:
   - name: istio-ingress
   wait: true
+  postBuild:
+    substituteFrom:
+    - kind: Secret
+      name: cluster-secrets
+      optional: false

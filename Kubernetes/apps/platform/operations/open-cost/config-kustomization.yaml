@@ -16,3 +16,8 @@ spec:
   - name: open-cost
   - name: istio-base
   wait: true
+  postBuild:
+    substituteFrom:
+    - kind: Secret
+      name: cluster-secrets
+      optional: false

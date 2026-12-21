@@ -15,7 +15,7 @@ metadata:
     security.sinlessgames.io/mtls: istio-strict
   annotations:
     security.sinlessgames.io/purpose: "Expose n8n through the shared Istio edge gateway."
-    security.sinlessgames.io/public-hostname: "n8n.sinlessgames.com"
+    security.sinlessgames.io/public-hostname: "n8n.${SINLESS_GAMES_DOMAIN}"
     security.sinlessgames.io/tls-termination: "istio-ingressgateway"
     security.sinlessgames.io/backend-mtls: "true"
 spec:
@@ -27,14 +27,14 @@ spec:
     - istio-system/shared-edge
 
   hosts:
-    - n8n.sinlessgames.com
+    - n8n.${SINLESS_GAMES_DOMAIN}
 
   http:
     - name: n8n-http-redirect
       match:
         - port: 80
           authority:
-            exact: n8n.sinlessgames.com
+            exact: n8n.${SINLESS_GAMES_DOMAIN}
           uri:
             prefix: /
       redirect:
@@ -45,14 +45,14 @@ spec:
       match:
         - port: 443
           authority:
-            exact: n8n.sinlessgames.com
+            exact: n8n.${SINLESS_GAMES_DOMAIN}
           uri:
             prefix: /
       headers:
         request:
           set:
             X-Forwarded-Proto: https
-            X-Forwarded-Host: n8n.sinlessgames.com
+            X-Forwarded-Host: n8n.${SINLESS_GAMES_DOMAIN}
         response:
           set:
             Strict-Transport-Security: "max-age=31536000; includeSubDomains"

@@ -5,7 +5,7 @@ metadata:
   namespace: monitoring
 spec:
   endpoints:
-  - dnsName: internal.sinlessgames.com
+  - dnsName: internal.${SINLESS_GAMES_DOMAIN}
     recordTTL: 60
     recordType: CNAME
     targets:

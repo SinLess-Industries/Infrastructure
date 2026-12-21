@@ -5,7 +5,7 @@ metadata:
   namespace: operations
 spec:
   endpoints:
-  - dnsName: homepage.sinlessgames.com
+  - dnsName: homepage.${SINLESS_GAMES_DOMAIN}
     recordTTL: 60
     recordType: CNAME
     targets:
