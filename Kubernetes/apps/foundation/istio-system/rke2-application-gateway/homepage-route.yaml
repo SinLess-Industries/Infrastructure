@@ -82,3 +82,27 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: homepage-edge-mesh-only
+  namespace: operations
+spec:
+  selector:
+    matchLabels:
+      app: homepage-edge
+  mtls:
+    mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: homepage-backend-mesh-only
+  namespace: operations
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homepage
+  mtls:
+    mode: STRICT
