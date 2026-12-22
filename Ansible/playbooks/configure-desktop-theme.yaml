@@ -1,0 +1,9 @@
+---
+- name: Apply the Sinless GNOME appearance
+  hosts: dev
+  connection: local
+  gather_facts: true
+  become: false
+  roles:
+    - role: sinless-desktop-theme
+      tags: [desktop-theme]

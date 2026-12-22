@@ -59,7 +59,6 @@ brew "pipx"          # Isolated Python CLI package installer
 # =============================================================================
 
 brew "hashicorp/tap/terraform" # Terraform IaC
-brew "tflint"                  # Terraform linting
 brew "terraform-docs"          # Terraform module documentation generator
 
 # =============================================================================
@@ -68,7 +67,6 @@ brew "terraform-docs"          # Terraform module documentation generator
 
 brew "sops"          # Encrypted YAML/JSON/env files
 brew "age"           # Modern file encryption used by SOPS
-brew "vault"         # HashiCorp Vault CLI
 
 # =============================================================================
 # Kubernetes / GitOps

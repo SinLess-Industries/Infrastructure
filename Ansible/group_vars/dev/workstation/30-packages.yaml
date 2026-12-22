@@ -1,0 +1,52 @@
+---
+# Use the explicit DNS utilities package instead of the transitional name.
+workstation_excluded_apt_packages:
+  - dnsutils
+workstation_extra_apt_packages:
+  - bind9-dnsutils
+  - starship
+
+  # Rust development.
+  - rustc
+  - cargo
+  - rustfmt
+  - rust-clippy
+
+  # Cloud development: Ubuntu ships AWS CLI v2.
+  - awscli
+
+  # Java development (use the project wrapper for Gradle when needed).
+  - openjdk-21-jdk
+  - maven
+
+  # Vulkan development and diagnostics.
+  - vulkan-tools
+  - libvulkan-dev
+  - glslang-tools
+  - spirv-tools
+
+  # CUDA development and GPU monitoring. Do not pin or replace the GPU driver.
+  - nvidia-cuda-toolkit
+  - nvtop
+
+  # Read-only disk and temperature visibility.
+  - smartmontools
+  - lm-sensors
+
+  # Manual encrypted project backup and restore tasks.
+  - restic
+
+# Development CLIs: Ubuntu supplies AWS CLI v2; upstream releases are pinned below.
+workstation_dev_cli:
+  minikube:
+    version: v1.39.0
+    url: https://github.com/kubernetes/minikube/releases/download/v1.39.0/minikube-linux-amd64
+    sha256: b738496da01be06bbaf80c688f57ce25acd3849fbb518155f3a88e03ef555aa4
+  gcloud:
+    version: '596.0.1'
+    url: https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-linux-x86_64.tar.gz
+    sha256: 77015f376a25d58a628cb6ccffd7f3341a62a09739d1a42689820a9e2c996eec
+  truenas:
+    version: "27.0.1"
+    # Official TS-27.0.1 tag, pinned to the immutable commit.
+    commit: 10edceb07a24c01156f89fb77b30f2635dd5f634

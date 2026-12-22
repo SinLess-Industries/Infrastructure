@@ -1,0 +1,26 @@
+---
+# =============================================================================
+# Backward-compatible top-level aliases
+# -----------------------------------------------------------------------------
+# These preserve compatibility with existing role tasks/templates that still
+# reference the older flat variables directly.
+# =============================================================================
+
+ssh_principals: "{{ ssh.principals }}"
+
+ssh_known_hosts_cert_authority_patterns: "{{ ssh.known_hosts.cert_authority_patterns }}"
+ssh_known_hosts_trusted_user_ca_keys: "{{ ssh.known_hosts.trusted_user_ca_keys }}"
+
+ssh_server_port: "{{ ssh.server.port }}"
+ssh_server_listen_addresses: "{{ ssh.server.listen_addresses }}"
+ssh_server_password_authentication: "{{ ssh.server.password_authentication }}"
+ssh_server_pubkey_authentication: "{{ ssh.server.pubkey_authentication }}"
+ssh_server_permit_root_login: "{{ ssh.server.permit_root_login }}"
+ssh_server_trusted_user_ca_keys: "{{ ssh.server.trusted_user_ca_keys }}"
+ssh_server_authorized_principals_file: "{{ ssh.server.authorized_principals_file }}"
+ssh_server_host_certificate_path: "{{ ssh.server.host_certificate_path }}"
+ssh_server_banner_path: "{{ ssh.server.banner_path }}"
+ssh_server_banner_content: "{{ ssh.server.banner_content }}"
+
+ssh_root_client_identity_file: "{{ ssh.root_client.identity_file }}"
+ssh_root_client_certificate_file: "{{ ssh.root_client.certificate_file }}"

@@ -1,0 +1,32 @@
+---
+# =============================================================================
+# Path constants
+# =============================================================================
+
+ssh_managed_paths:
+  ca_dir: /etc/ssh/ca
+  authorized_principals_dir: /etc/ssh/auth_principals
+  sshd_config_dir: /etc/ssh/sshd_config.d
+
+ssh_default_managed_files:
+  trusted_user_ca_keys: /etc/ssh/ca/ssh_ca.pub
+  authorized_principals_pattern: /etc/ssh/auth_principals/%u
+  managed_sshd_config: /etc/ssh/sshd_config.d/99-sinless-games.conf
+  banner: /etc/issue.net
+
+# =============================================================================
+# Role task phase names
+# -----------------------------------------------------------------------------
+# Useful if the role later supports phase-based execution.
+# =============================================================================
+
+ssh_role_supported_phases:
+  - validate
+  - ca
+  - user-materials
+  - certificates
+  - principals
+  - authorized-keys
+  - server
+  - client
+  - known-hosts

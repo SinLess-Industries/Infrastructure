@@ -1,0 +1,6 @@
+---
+# Opt out on workstations with a separately managed AppArmor setup.
+apparmor_manage: true
+apparmor_install_utils: true
+# Persist Ubuntu's unprivileged namespace and profile-transition guards.
+apparmor_manage_workstation_restrictions: true

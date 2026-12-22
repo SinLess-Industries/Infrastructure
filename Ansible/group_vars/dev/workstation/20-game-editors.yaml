@@ -1,0 +1,13 @@
+---
+# Vendor installers are only used with the opt-in game_dev profile.
+# Do not put Epic signed URLs, credentials, or proprietary archives in Git.
+workstation_game_editors:
+  unity:
+    version: "6000.3.30f1"
+    url: "https://download.unity3d.com/download_unity/2fdaaa454674/LinuxEditorInstaller/Unity-6000.3.30f1.tar.xz"
+    bytes: 4561933544
+    vendor_md5: "4fb6a61f745ded0a87a7c8469697c60f"
+  unreal:
+    version: "{{ lookup('ansible.builtin.env', 'UE_LINUX_VERSION') }}"
+    url: "{{ lookup('ansible.builtin.env', 'UE_LINUX_DOWNLOAD_URL') }}"
+    sha256: "{{ lookup('ansible.builtin.env', 'UE_LINUX_SHA256') }}"

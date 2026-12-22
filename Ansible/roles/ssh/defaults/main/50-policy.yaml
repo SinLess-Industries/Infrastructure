@@ -1,0 +1,45 @@
+---
+# =============================================================================
+# Validation / behavior flags
+# =============================================================================
+
+ssh_role_validate_inputs: true
+ssh_role_show_summary: true
+ssh_role_no_log: false
+
+ssh_role_restart_sshd: true
+ssh_role_reload_sshd: true
+
+ssh_sshd_service_name: ssh
+ssh_sshd_config_path: /etc/ssh/sshd_config
+ssh_sshd_config_dir: /etc/ssh/sshd_config.d
+ssh_sshd_managed_config_path: "{{ ssh_sshd_config_dir }}/99-sinless-games.conf"
+
+ssh_sshd_validate_command: "sshd -t -f %s"
+
+ssh_policy: "{{ ssh.policy | default({}) if ssh is defined else {} }}"
+
+ssh_policy_defaults:
+  require_ca_backed_auth: true
+  require_password_authentication_disabled: true
+  require_keyboard_interactive_disabled: true
+  require_root_password_login_disabled: true
+  require_banner: true
+  require_strict_host_key_checking: true
+
+  allowed_strict_host_key_checking_values:
+    - "yes"
+    - "accept-new"
+
+  protected_users:
+    - root
+    - sinless777
+    - ansible
+    - breakglass
+
+  managed_certificate_users:
+    - root
+    - sinless777
+    - ansible
+    - automation
+    - breakglass

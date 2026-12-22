@@ -1,0 +1,79 @@
+---
+# =============================================================================
+# User policy metadata
+# -----------------------------------------------------------------------------
+# Optional helper metadata for validation tasks.
+# =============================================================================
+
+users_policy:
+  require_unique_names: true
+  require_no_plaintext_passwords: true
+  require_snake_case_keys: true
+  require_explicit_state: true
+  require_explicit_shell: true
+  require_explicit_password_lock: true
+  require_explicit_sudo_policy: true
+
+  allowed_interactive_shells:
+    - /bin/bash
+    - /usr/bin/bash
+    - /bin/zsh
+    - /usr/bin/zsh
+
+  allowed_noninteractive_shells:
+    - /usr/sbin/nologin
+    - /sbin/nologin
+    - /bin/false
+    - /usr/bin/false
+
+  protected_users:
+    - root
+    - sinless777
+    - ansible
+    - breakglass
+
+  interactive_users:
+    - sinless777
+    - ansible
+    - breakglass
+
+  noninteractive_users:
+    - automation
+
+  sudo_users:
+    - sinless777
+    - ansible
+    - automation
+    - breakglass
+
+  passwordless_sudo_users:
+    - sinless777
+    - ansible
+    - automation
+
+  locked_by_default:
+    - ansible
+    - automation
+    - breakglass
+
+  ssh_certificate_users:
+    - root
+    - sinless777
+    - ansible
+    - automation
+    - breakglass
+
+  default_admin_groups:
+    - sudo
+    - adm
+
+  default_automation_groups:
+    - ansible
+    - automation
+    - gitops
+    - terraform
+
+  default_security_groups:
+    - security
+    - certs
+    - shared-certs

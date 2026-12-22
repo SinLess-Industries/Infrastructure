@@ -6,9 +6,24 @@
   become: false
 
   vars_files:
-    - ../group_vars/all/packages.yaml
-    - ../group_vars/all/zsh.yaml
-    - ../group_vars/dev/workstation.yaml
+    - ../group_vars/all/packages/10-runtimes.yaml
+    - ../group_vars/all/packages/20-apt-catalog.yaml
+    - ../group_vars/all/packages/30-profiles.yaml
+    - ../group_vars/all/packages/40-install-policy.yaml
+    - ../group_vars/all/zsh/10-account-and-install.yaml
+    - ../group_vars/all/zsh/20-plugins.yaml
+    - ../group_vars/all/zsh/30-prompt.yaml
+    - ../group_vars/all/zsh/40-interactive.yaml
+    - ../group_vars/all/zsh/50-environment.yaml
+    - ../group_vars/all/zsh/60-policy.yaml
+    - ../group_vars/dev/workstation/10-profiles.yaml
+    - ../group_vars/dev/workstation/20-game-editors.yaml
+    - ../group_vars/dev/workstation/30-packages.yaml
+    - ../group_vars/dev/workstation/40-backups.yaml
+    - ../group_vars/dev/workstation/50-shell.yaml
+    - ../group_vars/dev/workstation/60-desktop-workspaces.yaml
+    - ../group_vars/dev/workstation/65-desktop-dock.yaml
+    - ../group_vars/dev/workstation/70-desktop-login-sound.yaml
 
   vars:
     workstation_user: "{{ ansible_facts.user_id }}"
@@ -84,6 +99,60 @@
       when: ansible_check_mode
       tags: [workstation-preflight, packages]
 
+    - name: Validate selected editor download settings
+      ansible.builtin.assert:
+        that:
+          - (item.value.url | default('') | length == 0) or (item.value.version | default('') is match('^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'))
+          - (item.value.url | default('') | length == 0) or (item.value.url is match('^https://'))
+          - >-
+            (item.value.url | default('') | length == 0) or
+            (item.value.sha256 | default('') is match('^[A-Fa-f0-9]{64}$')) or
+            (item.key == 'unity' and item.value.vendor_md5 | default('') is match('^[A-Fa-f0-9]{32}$')
+             and item.value.bytes | default(0) | int > 0)
+        fail_msg: Configure an HTTPS vendor download, version, and verification data.
+      loop: "{{ workstation_game_editors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      no_log: true
+      when: "'game_dev' in workstation_profiles"
+      tags: [always, workstation-preflight]
+
+    - name: Report missing Unreal download authorization
+      ansible.builtin.debug:
+        msg: Unreal Editor will be skipped until its Epic download URL and SHA-256 are supplied.
+      when:
+        - "'game_dev' in workstation_profiles"
+        - workstation_game_editors.unreal.url | default('') | length == 0
+      tags: [workstation-preflight, game-dev]
+
+    - name: Pin a dotfile snapshot before applying workstation changes
+      ansible.builtin.command:
+        argv: >-
+          {{ [ansible_facts.python.executable, playbook_dir ~ '/../../scripts/workstation-dotfiles.py',
+              'snapshot', '--starship-file',
+              starship_config_file if (starship_enabled | bool and workstation_manage_starship_config | bool) else '']
+             + ([] if starship_enabled | bool else ['--native-prompt']) }}
+      environment:
+        HOME: "{{ ansible_facts.user_dir }}"
+      register: workstation_dotfile_snapshot
+      become: false
+      changed_when: workstation_dotfile_snapshot.stdout is match('^Created snapshot ')
+      when: not ansible_check_mode
+      tags: [shell, starship]
+
+    - name: Show the pinned dotfile snapshot ID
+      ansible.builtin.debug:
+        msg: "{{ workstation_dotfile_snapshot.stdout }}"
+      when:
+        - workstation_dotfile_snapshot is defined
+        - not ansible_check_mode
+      tags: [shell, starship]
+
+    - name: Install pinned workstation development CLIs
+      ansible.builtin.import_tasks: ../tasks/workstation-development-cli.yaml
+      become: false
+      tags: [packages, development-cli]
+
     - name: Install selected packages from configured Ubuntu repositories
       ansible.builtin.apt:
         name: "{{ workstation_apt_packages }}"
@@ -95,6 +164,13 @@
         lock_timeout: 120
       become: true
       tags: [packages]
+
+    - name: Install the TrueNAS API client for the desktop user
+      ansible.builtin.import_tasks: ../tasks/workstation-truenas-client.yaml
+      vars:
+        workstation_truenas_venv: "{{ ansible_facts.user_dir }}/.local/share/sinless-toolchain/truenas-{{ workstation_dev_cli.truenas.version }}"
+      become: false
+      tags: [packages, development-cli, truenas-client]
 
     - name: Check whether Zsh is present for shell configuration
       ansible.builtin.stat:
@@ -111,6 +187,27 @@
       tags: [shell]
 
   roles:
+    - role: sinless-desktop-theme
+      tags: [desktop-theme]
+
+    - role: desktop-workspaces
+      tags: [desktop-workspaces]
+
+    - role: desktop-dock
+      tags: [desktop-dock]
+
+    - role: desktop-login-sound
+      tags: [desktop-login-sound]
+
+    - role: apparmor
+      tags: [apparmor]
+
+    - role: clamav
+      tags: [clamav]
+
+    - role: workstation-security-observability
+      tags: [workstation-security-observability]
+
     - role: shell-config
       vars:
         shell_role_users: "{{ workstation_shell_users }}"
@@ -184,3 +281,74 @@
             - not (workstation_starship_file.stat.exists | default(false))
             - not (workstation_starship_file.stat.islnk | default(false))
             - not ansible_check_mode or (workstation_starship_parent.stat.exists | default(false))
+
+    - name: Download, verify, and install selected game editors as the desktop user
+      ansible.builtin.command:
+        argv: >-
+          {{ [ansible_facts.python.executable,
+              playbook_dir ~ '/../../scripts/install-workstation-game-editor.py',
+              item.key, '--version', item.value.version, '--download',
+              '--bytes', item.value.bytes | default(0) | string]
+             + (['--sha256', item.value.sha256] if item.value.sha256 | default('') | length > 0
+                else ['--vendor-md5', item.value.vendor_md5]) }}
+        stdin: "{{ item.value.url }}"
+      environment:
+        HOME: "{{ ansible_facts.user_dir }}"
+      register: workstation_editor_install
+      loop: "{{ workstation_game_editors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      no_log: true
+      become: false
+      changed_when: >-
+        'Installed ' in workstation_editor_install.stdout or
+        'Updated launcher' in workstation_editor_install.stdout
+      when:
+        - "'game_dev' in workstation_profiles"
+        - not ansible_check_mode
+        - item.value.url | default('') | length > 0
+      tags: [game-dev]
+
+    - name: Report available game editor launchers
+      ansible.builtin.debug:
+        msg: "{{ item }} is available in Show Apps."
+      loop: >-
+        {{ workstation_editor_install.results | default([]) | rejectattr('skipped', 'defined')
+           | map(attribute='item.key') | list }}
+      when:
+        - "'game_dev' in workstation_profiles"
+        - not ansible_check_mode
+      tags: [game-dev]
+
+    - name: Prepare private offsite backup configuration
+      ansible.builtin.command:
+        argv: >-
+          {{ [ansible_facts.python.executable, playbook_dir ~ '/../../scripts/workstation-backup.py',
+              'configure', '--sops-file', workstation_backup_sops_file]
+             + (['--check'] if ansible_check_mode else []) }}
+        stdin: >-
+          {{ {'source': workstation_backup_source,
+              'host': workstation_backup_host,
+              'account_id': workstation_backup_r2_account_id,
+              'access_key_id': workstation_backup_r2_access_key_id,
+              'secret_access_key': workstation_backup_r2_secret_access_key,
+              'session_token': workstation_backup_r2_session_token,
+              'password': workstation_backup_restic_password} | to_json }}
+      environment:
+        HOME: "{{ ansible_facts.user_dir }}"
+      register: workstation_offsite_backup_config
+      check_mode: false
+      become: false
+      no_log: true
+      diff: false
+      changed_when: (workstation_offsite_backup_config.stdout_lines | first | default('')) == 'CHANGED'
+      when: workstation_backup_manage | bool
+      tags: [workstation-backup-config]
+
+    - name: Report offsite backup configuration readiness
+      ansible.builtin.debug:
+        msg: "{{ workstation_offsite_backup_config.stdout_lines | last }}"
+      when:
+        - workstation_backup_manage | bool
+        - workstation_offsite_backup_config.stdout_lines is defined
+      tags: [workstation-backup-config]

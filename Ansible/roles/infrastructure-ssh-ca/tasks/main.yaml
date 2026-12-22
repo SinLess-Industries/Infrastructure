@@ -1,0 +1,52 @@
+---
+- name: Infrastructure SSH | CA Authorities | Confirm the local development account
+  ansible.builtin.assert:
+    that:
+      - ansible_play_hosts_all | length == 1
+      - (ansible_connection | default('')) == 'local'
+      - ansible_facts.user_id == 'sinless777'
+      - ansible_facts.hostname | lower == 'sinlessdesktop'
+      - ssh_infrastructure_ca_directory == ansible_facts.user_dir + '/.config/sinless-workstation/ssh-ca'
+    fail_msg: Run this role locally as sinless777 on SinLessDesktop, without sudo.
+
+- name: Infrastructure SSH | CA Authorities | Inspect key pairs without modifying them
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/files/ssh-cas.py"
+      - inspect
+      - --directory
+      - "{{ ssh_infrastructure_ca_directory }}"
+      - --hostnames
+      - "{{ ssh_infrastructure_ca_hostnames | to_json }}"
+  register: ssh_infrastructure_ca_inspection
+  changed_when: false
+  check_mode: false
+
+- name: Infrastructure SSH | CA Authorities | Report public fingerprints and pending work
+  ansible.builtin.debug:
+    msg: "{{ ssh_infrastructure_ca_inspection.stdout | from_json }}"
+
+- name: Infrastructure SSH | CA Authorities | Create missing keys from encrypted group vars
+  when:
+    - ssh_infrastructure_ca_apply | bool
+    - not ansible_check_mode
+  block:
+    - name: Infrastructure SSH | CA Authorities | Generate keys using SOPS without exposing passphrases
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ role_path }}/files/ssh-cas.py"
+          - create-from-sops
+          - --directory
+          - "{{ ssh_infrastructure_ca_directory }}"
+          - --hostnames
+          - "{{ ssh_infrastructure_ca_hostnames | to_json }}"
+          - --sops-file
+          - "{{ ssh_infrastructure_ca_passphrase_file }}"
+      register: ssh_infrastructure_ca_creation
+      changed_when: (ssh_infrastructure_ca_creation.stdout | from_json).changed
+
+    - name: Infrastructure SSH | CA Authorities | Show only the public results
+      ansible.builtin.debug:
+        msg: "{{ ssh_infrastructure_ca_creation.stdout | from_json }}"

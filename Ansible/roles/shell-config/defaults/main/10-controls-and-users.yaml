@@ -1,0 +1,48 @@
+---
+# =============================================================================
+# shell-config — defaults
+# -----------------------------------------------------------------------------
+# Default controls for configuring interactive shells on managed hosts.
+#
+# Expected user source:
+#   group_vars/all/identity/30-users.yaml
+#
+# Expected shell source:
+#   group_vars/all/zsh/
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Role controls
+# -----------------------------------------------------------------------------
+
+shell_config_enabled: true
+shell_config_validate_inputs: true
+shell_config_show_summary: true
+
+# Skip non-interactive/system users by default.
+shell_skip_system_users: "{{ zsh_skip_for_system_users | default(true) }}"
+shell_noninteractive_safe: "{{ zsh_noninteractive_safe | default(true) }}"
+
+shell_noninteractive_shells:
+  - /usr/sbin/nologin
+  - /sbin/nologin
+  - /bin/false
+  - /usr/bin/false
+
+# -----------------------------------------------------------------------------
+# User selection
+# -----------------------------------------------------------------------------
+
+shell_role_users: "{{ shell_config_users | default(users | default([]), true) }}"
+
+# -----------------------------------------------------------------------------
+# Default shell
+# -----------------------------------------------------------------------------
+
+shell_default: zsh
+shell_default_shell: "{{ zsh_default_shell | default('/usr/bin/zsh') }}"
+shell_set_default_shell: "{{ shell_set_default_shell | default(true) }}"
+
+shell_supported_shells:
+  - bash
+  - zsh

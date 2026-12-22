@@ -1,0 +1,57 @@
+---
+- name: Require the local non-root Ubuntu desktop user
+  ansible.builtin.assert:
+    that:
+      - ansible_play_hosts_all | length == 1
+      - (ansible_connection | default('local')) == 'local'
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_facts.user_id != 'root'
+
+- name: Install login audio and its GNOME autostart entry
+  when: workstation_login_sound_enabled | bool
+  block:
+    - name: Check for the standard PipeWire utilities
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: [/usr/bin/pw-play, /usr/bin/wpctl]
+      register: desktop_login_sound_tools
+
+    - name: Require the PipeWire playback tools
+      ansible.builtin.assert:
+        that: >-
+          desktop_login_sound_tools.results
+          | selectattr('stat.executable', 'defined')
+          | selectattr('stat.executable') | list | length == 2
+        fail_msg: Install pw-play and wpctl before enabling the desktop login sound.
+
+    - name: Create user login audio and autostart directories
+      ansible.builtin.file:
+        path: "{{ ansible_facts.user_dir }}/{{ item }}"
+        state: directory
+      loop:
+        - .local/share/sinless/sounds
+        - .config/autostart
+
+    - name: Install the approved Systems Online recording
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/sounds/systems-online.ogg"
+        dest: "{{ ansible_facts.user_dir }}/.local/share/sinless/sounds/systems-online.ogg"
+        mode: '0644'
+
+    - name: Install the login sound launcher
+      ansible.builtin.copy:
+        src: play-login-sound
+        dest: "{{ ansible_facts.user_dir }}/.local/share/sinless/sounds/play-login-sound"
+        mode: '0755'
+
+    - name: Register the sound for GNOME desktop login
+      ansible.builtin.template:
+        src: sinless-login-sound.desktop.j2
+        dest: "{{ ansible_facts.user_dir }}/.config/autostart/sinless-login-sound.desktop"
+        mode: '0644'
+
+- name: Disable automatic playback when the feature is turned off
+  ansible.builtin.file:
+    path: "{{ ansible_facts.user_dir }}/.config/autostart/sinless-login-sound.desktop"
+    state: absent
+  when: not workstation_login_sound_enabled | bool

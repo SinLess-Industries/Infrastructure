@@ -1,0 +1,38 @@
+---
+# -----------------------------------------------------------------------------
+# User-local bin commands
+# -----------------------------------------------------------------------------
+
+shell_bin_commands_enabled: true
+shell_bin_commands_src: "{{ playbook_dir }}/../files/bin_commands"
+shell_bin_commands_dest: "bin"
+shell_bin_commands_mode: "0755"
+
+# -----------------------------------------------------------------------------
+# File modes
+# -----------------------------------------------------------------------------
+
+shell_home_mode: "0750"
+shell_zshrc_mode: "0644"
+shell_prompt_mode: "0644"
+shell_starship_config_mode: "0644"
+shell_plugin_dir_mode: "0755"
+
+# -----------------------------------------------------------------------------
+# Git behavior for shell-managed repositories
+# -----------------------------------------------------------------------------
+
+shell_git_accept_hostkey: true
+shell_git_update: false
+shell_git_depth: 1
+
+# -----------------------------------------------------------------------------
+# Compatibility aliases
+# -----------------------------------------------------------------------------
+# Kept so older task files can continue working while newer task files use the
+# shell_* names above.
+# -----------------------------------------------------------------------------
+
+shell_install_ohmyzsh: "{{ shell_install_oh_my_zsh }}"
+shell_remove_starship_binary: "{{ shell_remove_starship }}"
+shell_config_users_effective: "{{ shell_role_users }}"

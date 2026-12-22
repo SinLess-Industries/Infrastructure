@@ -1,0 +1,68 @@
+---
+# =============================================================================
+# SSH Role Defaults
+# -----------------------------------------------------------------------------
+# Purpose:
+#   Default values for the SSH role.
+#
+# Responsibilities:
+#   - Generate user SSH key material on the controller.
+#   - Generate and manage the SSH user CA.
+#   - Sign user SSH certificates.
+#   - Install trusted user CA keys on managed hosts.
+#   - Render authorized principals files.
+#   - Harden sshd configuration.
+#   - Optionally render SSH client configuration.
+#
+# Security model:
+#   - CA-backed SSH authentication is preferred.
+#   - Password authentication is disabled by default.
+#   - Generated private material is written under .outputs/, which should remain
+#     gitignored.
+# =============================================================================
+
+# =============================================================================
+# Input sources
+# =============================================================================
+
+# User source fallback order:
+#   1. ssh.users
+#   2. users
+#   3. empty list
+ssh_role_users: "{{ ssh.users | default(users | default([]), true) }}"
+
+ssh_role_manage_user_materials: true
+ssh_role_manage_ca: true
+ssh_role_manage_certificates: true
+ssh_role_manage_server: true
+ssh_role_manage_client_config: true
+ssh_role_manage_known_hosts: true
+ssh_role_manage_authorized_keys_fallback: true
+ssh_role_manage_principals: true
+
+# =============================================================================
+# Controller / output paths
+# =============================================================================
+
+# Prefer an explicitly provided repo root from group_vars. Fall back to git.
+ssh_repo_root: >-
+  {{
+    ssh_controller_repo_root
+    | default(lookup('ansible.builtin.pipe', 'git rev-parse --show-toplevel') | trim)
+  }}
+
+ssh_output_root: "{{ ssh_controller_outputs_dir | default(ssh_repo_root ~ '/.outputs') }}"
+ssh_output_base: "{{ ssh_controller_ssh_output_dir | default(ssh_output_root ~ '/ssh') }}"
+ssh_ca_output_dir: "{{ ssh_ca_output_dir | default(ssh_output_root ~ '/ssh_ca') }}"
+
+ssh_user_materials_output_dir: "{{ ssh_output_base }}/users"
+ssh_host_materials_output_dir: "{{ ssh_output_base }}/hosts"
+ssh_root_materials_output_dir: "{{ ssh_controller_root_materials_dir | default(ssh_output_base ~ '/root') }}"
+
+ssh_controller_local_user: "{{ lookup('ansible.builtin.pipe', 'id -un') | trim }}"
+ssh_controller_local_group: "{{ lookup('ansible.builtin.pipe', 'id -gn') | trim }}"
+
+ssh_outputs_persist: true
+ssh_outputs_owner: "{{ ssh_controller_local_user }}"
+ssh_outputs_group: "{{ ssh_controller_local_group }}"
+ssh_outputs_dir_mode: "0700"

@@ -1,0 +1,51 @@
+---
+# =============================================================================
+# Package Policy Metadata
+# =============================================================================
+
+packages_policy:
+  require_known_groups: true
+  allow_empty_groups: false
+  install_recommends_default: false
+  update_cache_default: true
+  cache_valid_time_seconds: 3600
+
+  production_safe_groups:
+    - bootstrap
+    - production
+    - shell
+    - networking
+    - storage
+    - observability
+
+  heavy_groups:
+    - development
+    - containers
+    - docker_workstation
+    - virtualization
+    - fonts
+
+  optional_groups:
+    - devops_cli
+    - workstation_game_tools
+    - fonts
+
+  packages_managed_elsewhere:
+    python:
+      - ansible
+      - ansible-lint
+      - mkdocs
+      - mkdocs-material
+    homebrew:
+      - terraform
+      - kubectl
+      - helm
+      - k9s
+      - flux
+      - istioctl
+      - vault
+      - go-task
+    runtime_roles:
+      - nodejs
+      - golang
+      - python

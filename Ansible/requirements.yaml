@@ -11,9 +11,7 @@
 #   - Docker / container automation
 #   - Proxmox VE automation
 #   - RKE2 / Kubernetes management
-#   - Technitium DNS automation
 #   - Cloudflare DNS / tunnel automation
-#   - PostgreSQL automation
 #   - TLS / PKI workflows
 #
 # Install:
@@ -79,27 +77,13 @@ collections:
   #   - Docker network/volume helpers
   #
   # Used by:
-  #   - Technitium Docker deployment
   #   - Local service/container roles
   - name: community.docker
     version: "5.2.0"
 
-  # ---------------------------------------------------------------------------
-  # Databases
-  # ---------------------------------------------------------------------------
-
-  # PostgreSQL automation:
-  #   - databases
-  #   - users/roles
-  #   - privileges
-  #   - extensions
-  #
-  # Useful for:
-  #   - app databases
-  #   - platform service databases
-  #   - future Helix AI infrastructure
-  - name: community.postgresql
-    version: "4.2.0"
+  # Required by community.docker when using Ansible Core without the full bundle.
+  - name: community.library_inventory_filtering_v1
+    version: "1.1.5"
 
   # ---------------------------------------------------------------------------
   # Kubernetes / RKE2
@@ -115,22 +99,6 @@ collections:
   # Prefer this over the older community.kubernetes collection.
   - name: kubernetes.core
     version: "6.4.0"
-
-  # ---------------------------------------------------------------------------
-  # DNS Management - Technitium
-  # ---------------------------------------------------------------------------
-
-  # Technitium DNS Server management modules:
-  #   - authentication
-  #   - zones
-  #   - records
-  #   - cluster state
-  #   - server settings
-  #
-  # The custom role currently uses direct API calls, but this collection is kept
-  # available for future module-backed refactors.
-  - name: effectivelywild.technitium_dns
-    version: "1.1.2"
 
   # ---------------------------------------------------------------------------
   # Hypervisor / Proxmox
@@ -173,7 +141,6 @@ roles:
   #
   # Used for:
   #   - HA production RKE2 clusters
-  #   - staging clusters
   #   - Proxmox-backed Kubernetes VMs
   #
   # Notes:

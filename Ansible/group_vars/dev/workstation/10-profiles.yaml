@@ -1,0 +1,7 @@
+---
+# Local desktop overrides; shared catalogs and shell templates remain authoritative.
+# The base desktop is always included. Add any of: development,
+# infrastructure, game_dev. This adds packages; removing a profile does
+# not uninstall packages already present.
+workstation_profiles:
+  - game_dev

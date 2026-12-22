@@ -1,0 +1,13 @@
+---
+# =============================================================================
+# Shared Ansible and infrastructure defaults
+# =============================================================================
+
+infra_repo_root: "{{ lookup('ansible.builtin.pipe', 'git rev-parse --show-toplevel') | trim }}"
+infra_bootstrap_default_user: "sinless777"
+infra_bootstrap_ansible_user: "{{ infra_bootstrap_default_user }}"
+infra_bootstrap_ssh_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO5jGUWSRk4oxTDyqkbP8cfTbtqER/29w8tLntd9TLfw automation@sinlessgames"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHPanKC7fvxWDzI7auEU+4QGHaS4lv23A4tOyT99xkNe breakglass@sinlessgames"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPtmSC6SiSmvPi/WY4i7GQLVzU5iP6IGTr3ZPvCTp5X+ root@sinlessgames"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFEuW5hJOZnj7fojtnmT/je0+OQ4dud3WxcZyhex0VOj sinless777@sinlessgames"
