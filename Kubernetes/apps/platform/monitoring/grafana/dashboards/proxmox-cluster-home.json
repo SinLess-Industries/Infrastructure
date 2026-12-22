@@ -9,7 +9,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 41,
-  "version": 4,
+  "version": 8,
   "refresh": "10s",
   "time": {
     "from": "now-15m",
@@ -735,6 +735,598 @@
               }
             ]
           },
+          "max": 100
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "Proxmox quorum",
+      "type": "stat",
+      "description": "Quorum reported by the live Proxmox cluster scrape. No current scrape is Unknown.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "max(pve_cluster_info{job=\"proxmox-cluster\"} and on(instance,job) (up{job=\"proxmox-cluster\"} == 1)) - (max(pve_cluster_info{job=\"proxmox-cluster\",quorate=\"0\"}) or vector(0))",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No quorum",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Quorate",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "title": "Kubernetes etcd",
+      "type": "stat",
+      "description": "Authenticated etcd readiness through the Kubernetes API service. This checks the serving API\u2019s datastore access, not each etcd member. Unknown means the probe could not reach or authenticate.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 18,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "max(proxmox_home_etcd_ready{exported_instance=\"cluster\"}) or on() vector(2)",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "Kubernetes API"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Not ready",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Ready",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "Unknown",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "title": "Exporter freshness",
+      "type": "stat",
+      "description": "Seconds since Prometheus last received the Proxmox cluster inventory; a missing sample is Unknown.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 18,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "time() - max(timestamp(pve_cluster_info{job=\"proxmox-cluster\"}))",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 90,
+                "color": "orange"
+              },
+              {
+                "value": 150,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "title": "PBS verified backup",
+      "type": "stat",
+      "description": "Hours since the last verified PBS backup. Unknown until PBS verification metadata is available. Backup job completion does not count.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 18,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "((time() - max(proxmox_home_backup_verified_timestamp_seconds{backup=\"pbs\"})) / 3600) or on() vector(-1)",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 24,
+                "color": "orange"
+              },
+              {
+                "value": 48,
+                "color": "red"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 17,
+      "title": "R2 etcd verified backup",
+      "type": "stat",
+      "description": "Hours since the newest verified R2 snapshot marker with a matching snapshot object. Unknown after 12 hours without confirmation from the independent check.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 18,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "((time() - max(proxmox_home_backup_verified_timestamp_seconds{backup=\"r2_etcd\"})) / 3600) and on() (max(proxmox_home_backup_observed_timestamp_seconds{backup=\"r2_etcd\"}) > time() - 43200)",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 24,
+                "color": "orange"
+              },
+              {
+                "value": 30,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 18,
+      "title": "CPU utilization by host",
+      "type": "timeseries",
+      "description": "Actual CPU load reported by Proxmox, not assigned vCPUs.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "100 * pve_cpu_usage_ratio{job=\"proxmox-cluster\",id=~\"node/.*\"}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{id}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 19,
+      "title": "Disk I/O wait by host",
+      "type": "timeseries",
+      "description": "Percent of CPU time waiting on I/O, from each physical Proxmox host.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "100 * max by (host) (proxmox_home_host_iowait_ratio{host!=\"\"} or label_replace(proxmox_home_host_iowait_ratio{exported_instance!=\"\"},\"host\",\"$1\",\"exported_instance\",\"(.+)\"))",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{host}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          },
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 20,
+      "title": "Fullest datastores",
+      "type": "stat",
+      "description": "Top available datastore utilization. Unavailable stores are excluded and shared stores count once.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "proxmox-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "proxmox-prometheus"
+          },
+          "expr": "topk(5,(100 * pve_disk_usage_bytes{job=\"proxmox-cluster\",id=~\"storage/.*\"} / on(id) (pve_disk_size_bytes{job=\"proxmox-cluster\",id=~\"storage/.*\"} > 0)) and on(id) (pve_up{job=\"proxmox-cluster\",id=~\"storage/.*\"} == 1) and on(id) (pve_storage_shared{job=\"proxmox-cluster\"} == 0) or topk(5,max by (pool) (label_replace((100 * pve_disk_usage_bytes{job=\"proxmox-cluster\",id=~\"storage/.*\"} / on(id) (pve_disk_size_bytes{job=\"proxmox-cluster\",id=~\"storage/.*\"} > 0)) and on(id) (pve_storage_shared{job=\"proxmox-cluster\"} == 1) and on(id) (pve_up{job=\"proxmox-cluster\",id=~\"storage/.*\"} == 1),\"pool\",\"$1\",\"id\",\"storage/[^/]+/(.+)\"))))",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{id}}{{pool}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "auto",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "orange"
+              },
+              {
+                "value": 95,
+                "color": "red"
+              }
+            ]
+          },
+          "min": 0,
           "max": 100
         },
         "overrides": []
