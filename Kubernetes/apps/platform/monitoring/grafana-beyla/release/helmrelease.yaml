@@ -19,19 +19,10 @@ spec:
   values:
     config:
       data:
-        beyla-config.yml: |
-          log_level: INFO
-          discovery:
-            services:
-              - namespace: aerealith-ai
-              - namespace: sinless-games
-          attributes:
-            kubernetes:
-              enable: true
-          # The chart ServiceMonitor scrapes metrics without a separate collector.
-          prometheus_export:
-            port: 9090
-            path: /metrics
+        beyla-config.yml: "log_level: INFO\n\ndiscovery:\n  services:\n    - namespace:\
+          \ aerealith-ai\n    - namespace: sinless-games\n\nattributes:\n  kubernetes:\n\
+          \    enable: true\n\notel_metrics_export:\n  endpoint: http://otel-collector.monitoring.svc.cluster.local:4318\n\
+          \notel_traces_export:\n  endpoint: http://otel-collector.monitoring.svc.cluster.local:4318\n"
     daemonset:
       enabled: true
     serviceAccount:

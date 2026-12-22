@@ -42,8 +42,8 @@ This repository Makes use of [go-task](https://taskfile.dev/) for task managemen
 When you run the `task ansible:configure-localhost` task, it will set up several things the repo will need. The following things will be created for you.
 
 - SSH Certificate Authority and a certificate for localhost
-- SSH certificates for each proxmox host configured in `Ansible/group_vars/proxmox/certificate/`
-- SSH certificates for each user configured in `Ansible/group_vars/all/identity/30-users.yaml`
+- SSH certificates for each proxmox host configured in `Ansible/group_vars/all/proxmox.yaml`
+- SSH certificates for each user configured in `Ansible/group_vars/all/users.yaml`
 - Install the required packages for running the tasks in the repository, such as Ansible, Terraform, Packer, docker, and others.
 - It will setup the shell configuration for the user, The shell config will be consistent across all machines, and virtual Machines. The main packages setup are the following:- `zsh` as the default shell
   - `ohmyzsh` for managing zsh configuration
@@ -53,7 +53,7 @@ When you run the `task ansible:configure-localhost` task, it will set up several
   - `kubectl` for managing Kubernetes clusters
   - `k9s` for managing Kubernetes clusters in the terminal
   - `git` for version control
-  - and several others which can be found in the `Ansible/group_vars/all/packages/20-apt-catalog.yaml` file under `apt-packages.shell`
+  - and several others which can be found in the `Ansible/group_vars/all/packages.yaml` file under `apt-packages.shell`
 - Create a `.env` file in the root of the repository with the following content:
 
 ```bash

@@ -3,14 +3,6 @@
 # Kubernetes Production Cluster Deployment
 # =============================================================================
 
-- name: Stop the retired Terraform-based deployment before touching infrastructure
-  ansible.builtin.fail:
-    msg: >-
-      The legacy Kubernetes Terraform stack and Proxmox module have been retired.
-      A replacement provisioning path is required. Variable definitions and the
-      previous production inputs are preserved under Terraform.
-  tags: [always]
-
 - name: Ensure generated directories exist
   ansible.builtin.file:
     path: "{{ item }}"

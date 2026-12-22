@@ -54,15 +54,6 @@ spec:
         - name: Alertmanager
           orgId: 1
         datasources:
-        - name: Proxmox Prometheus
-          uid: proxmox-prometheus
-          type: prometheus
-          access: proxy
-          url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
-          isDefault: false
-          jsonData:
-            httpMethod: POST
-            timeInterval: 60s
         - name: Prometheus
           uid: prometheus
           type: prometheus
@@ -141,8 +132,8 @@ spec:
             implementation: prometheus
             handleGrafanaManagedAlerts: true
     env:
-      GF_SERVER_ROOT_URL: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}
-      GF_SERVER_DOMAIN: grafana.${SINLESS_INDUSTRIES_DOMAIN}
+      GF_SERVER_ROOT_URL: https://grafana.sinlessgames.com
+      GF_SERVER_DOMAIN: grafana.sinlessgames.com
       GF_SERVER_SERVE_FROM_SUB_PATH: 'false'
       GF_ANALYTICS_REPORTING_ENABLED: 'false'
       GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'

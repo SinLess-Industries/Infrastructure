@@ -5,7 +5,7 @@ metadata:
   namespace: data-services
 spec:
   endpoints:
-  - dnsName: s3.${SINLESS_GAMES_DOMAIN}
+  - dnsName: s3.sinlessgames.com
     recordTTL: 60
     recordType: CNAME
     targets:

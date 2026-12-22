@@ -15,7 +15,7 @@ metadata:
     security.sinlessgames.io/mtls: istio-strict
   annotations:
     security.sinlessgames.io/purpose: "Expose Homepage through the shared Istio edge gateway."
-    security.sinlessgames.io/public-hostname: "homepage.${SINLESS_GAMES_DOMAIN}"
+    security.sinlessgames.io/public-hostname: "homepage.sinlessgames.com"
     security.sinlessgames.io/tls-termination: "istio-ingressgateway"
     security.sinlessgames.io/backend-mtls: "true"
 spec:
@@ -27,14 +27,14 @@ spec:
     - istio-system/shared-edge
 
   hosts:
-    - homepage.${SINLESS_GAMES_DOMAIN}
+    - homepage.sinlessgames.com
 
   http:
     - name: homepage-http-redirect
       match:
         - port: 80
           authority:
-            exact: homepage.${SINLESS_GAMES_DOMAIN}
+            exact: homepage.sinlessgames.com
           uri:
             prefix: /
       redirect:
@@ -45,14 +45,14 @@ spec:
       match:
         - port: 443
           authority:
-            exact: homepage.${SINLESS_GAMES_DOMAIN}
+            exact: homepage.sinlessgames.com
           uri:
             prefix: /
       headers:
         request:
           set:
             X-Forwarded-Proto: https
-            X-Forwarded-Host: homepage.${SINLESS_GAMES_DOMAIN}
+            X-Forwarded-Host: homepage.sinlessgames.com
         response:
           set:
             Strict-Transport-Security: "max-age=31536000; includeSubDomains"

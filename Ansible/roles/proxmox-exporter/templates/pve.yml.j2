@@ -1,6 +1,0 @@
-# Managed by Ansible; read only by the dedicated exporter service account.
-default:
-  user: {{ proxmox_exporter_user | to_json }}
-  token_name: {{ proxmox_exporter_token_name | to_json }}
-  token_value: {{ proxmox_exporter_token_value | to_json }}
-  verify_ssl: true

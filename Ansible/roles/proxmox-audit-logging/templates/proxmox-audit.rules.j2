@@ -1,7 +1,0 @@
-# Proxmox host configuration watches; excludes /etc/pve (pmxcfs), guest data,
-# general command execution, and any global lock, panic or flush policy.
-{% for result in proxmox_audit_watch_stats.results %}
-{% if (result.stat.exists | default(false)) and not (result.stat.islnk | default(false)) %}
--w {{ result.watch.path }} -p wa -k proxmox_{{ result.watch.category }}
-{% endif %}
-{% endfor %}

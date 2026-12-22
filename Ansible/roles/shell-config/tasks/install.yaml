@@ -130,8 +130,8 @@
     owner: "{{ item.name }}"
     group: "{{ item.shell_config_group | default(item.primary_group |
       default(item.name)) }}"
-    # The checkout is already created as this user. Preserve tracked file modes.
     mode: "0755"
+    recurse: true
   become: true
   loop: "{{ shell__oh_my_zsh_users | default([]) }}"
   loop_control:

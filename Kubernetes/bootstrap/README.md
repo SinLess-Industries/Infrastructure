@@ -21,5 +21,3 @@ The `cluster-settings` ConfigMap records the cluster identity, pod and service C
 1. Confirm the intended Kubernetes context and install a compatible Flux controller release so the `flux-system` namespace and CRDs exist.
 2. From the trusted local checkout, create the bootstrap Secret with `kubectl create -f Kubernetes/cluster/sops-age.yaml`. This is a plaintext, Git-ignored file. Do not add it to any Git-synced Kustomization or force-add it to Git.
 3. Apply the sync manifests in this bootstrap directory. The root Flux Kustomization uses that Secret to decrypt `cluster-secrets.sops.yaml`. `flux-components` stays suspended until the cluster version and the pinned controller bundle are compatible.
-
-Domain-bearing bootstrap manifests that are applied outside Flux must be rendered first. Set `KUBE_CONTEXT` explicitly and use `Kubernetes/bootstrap/rke2-prod/render-domains.sh <manifest>`, then review the rendered resource before applying it. Flux-managed Kustomizations get the same values with `postBuild.substituteFrom`. Do not change qualified Kubernetes label or annotation keys when changing DNS domains.

@@ -13,7 +13,7 @@ metadata:
     security.sinlessgames.io/certificate-provider: letsencrypt
     topology.kubernetes.io/environment: prod
   annotations:
-    security.sinlessgames.io/description: "Wildcard TLS certificate for ${AEREALITH_DOMAIN} workloads."
+    security.sinlessgames.io/description: "Wildcard TLS certificate for aerealith.com workloads."
     security.sinlessgames.io/dns-provider: cloudflare
     security.sinlessgames.io/rotation-managed-by: cert-manager
 spec:
@@ -24,11 +24,11 @@ spec:
     kind: ClusterIssuer
     name: letsencrypt-cloudflare
 
-  commonName: ${AEREALITH_DOMAIN}
+  commonName: aerealith.com
 
   dnsNames:
-    - ${AEREALITH_DOMAIN}
-    - "*.${AEREALITH_DOMAIN}"
+    - aerealith.com
+    - "*.aerealith.com"
 
   duration: 2160h # 90 days
   renewBefore: 360h # 15 days
@@ -54,7 +54,7 @@ spec:
       security.sinlessgames.io/certificate-provider: letsencrypt
       topology.kubernetes.io/environment: prod
     annotations:
-      security.sinlessgames.io/description: "Wildcard TLS secret for ${AEREALITH_DOMAIN} workloads."
+      security.sinlessgames.io/description: "Wildcard TLS secret for aerealith.com workloads."
       security.sinlessgames.io/dns-provider: cloudflare
       security.sinlessgames.io/rotation-managed-by: cert-manager
       security.sinlessgames.io/secret-type: tls

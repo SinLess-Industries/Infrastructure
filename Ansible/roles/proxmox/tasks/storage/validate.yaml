@@ -4,7 +4,7 @@
 - name: Normalize storage role inputs
   ansible.builtin.set_fact:
     proxmox_storage_target_nodes: "{{ proxmox_storage_nodes | default(groups.get('proxmox', [])) | list }}"
-    proxmox_storage_clean_all_disks: "{{ proxmox_storage_clean_all_disks | default(false) | bool }}"
+    proxmox_storage_clean_all_disks: "{{ proxmox_storage_clean_all_disks | default(true) | bool }}"
     proxmox_storage_clean_disk_patterns: "{{ proxmox_storage_clean_disk_patterns | default(['/dev/sd[b-z]', '/dev/nvme[1-9]n1']) }}"
     proxmox_storage_pool_names_effective: >-
       {{

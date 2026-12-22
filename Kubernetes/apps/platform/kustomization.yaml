@@ -6,5 +6,4 @@ resources:
   - gitops
   - monitoring
   - operations
-  - private-docs
   - security

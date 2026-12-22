@@ -1,4 +1,0 @@
----
-- name: Proxmox | Configure least-privilege metrics exporter
-  ansible.builtin.import_tasks: exporter.yml
-  when: proxmox_exporter_enabled | bool

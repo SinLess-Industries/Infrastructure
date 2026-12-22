@@ -219,7 +219,6 @@
       - passwd
       - "{{ item.name }}"
   register: shell__default_shell_passwd_results
-  check_mode: false  # getent is read-only; previews also need the current shell.
   changed_when: false
   failed_when: false
   loop: "{{ shell__default_shell_jobs }}"
@@ -238,15 +237,12 @@
     that:
       - item.rc == 0
       - item.stdout.split(':') | length >= 7
-      - ansible_check_mode or item.stdout.split(':')[6] == item.item.shell
+      - item.stdout.split(':')[6] == item.item.shell
     fail_msg: >-
       Login shell was not applied for {{ item.item.name }}. Expected={{
       item.item.shell }}, actual={{ item.stdout.split(':')[6] if
       item.stdout.split(':') | length >= 7 else 'unknown' }}.
-    success_msg: >-
-      Login shell for {{ item.item.name }} is {{ item.stdout.split(':')[6] }}.{{
-      (' A normal run would set it to ' ~ item.item.shell ~ '.')
-      if ansible_check_mode and item.stdout.split(':')[6] != item.item.shell else '' }}
+    success_msg: "Login shell is correct for {{ item.item.name }}."
   loop: "{{ shell__default_shell_passwd_results.results | default([]) }}"
   loop_control:
     label: "{{ item.item.name }}"

@@ -26,7 +26,7 @@
 # Core Ansible
 # =============================================================================
 
-# Install only Core; Ansible Galaxy provides the explicitly pinned collections.
+ansible==13.6.0
 ansible-core==2.20.5
 
 # =============================================================================
@@ -150,6 +150,7 @@ rich==15.0.0
 # - Updated: 2026-05
 # - Upgrade Python dependencies together with:
 #     * ansible-core
+#     * ansible community package
 #     * Ansible Galaxy collections
 #     * kubernetes.core collection
 #     * community.docker collection

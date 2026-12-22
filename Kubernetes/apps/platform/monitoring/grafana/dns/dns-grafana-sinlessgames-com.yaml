@@ -5,7 +5,7 @@ metadata:
   namespace: monitoring
 spec:
   endpoints:
-  - dnsName: grafana.${SINLESS_INDUSTRIES_DOMAIN}
+  - dnsName: grafana.sinlessgames.com
     recordTTL: 60
     recordType: CNAME
     targets:

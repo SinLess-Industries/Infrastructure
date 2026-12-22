@@ -19,8 +19,3 @@ spec:
     kind: HelmRelease
     name: grafana
     namespace: monitoring
-  postBuild:
-    substituteFrom:
-    - kind: Secret
-      name: cluster-secrets
-      optional: false

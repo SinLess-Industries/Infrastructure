@@ -116,7 +116,12 @@ configure_cloud_init() {
 datasource_list: [ NoCloud, ConfigDrive ]
 EOF
 
-  rm -f /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+  cat > /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg <<'EOF'
+# Managed by Packer.
+# Let Proxmox cloud-init drive network configuration at clone time.
+network:
+  config: disabled
+EOF
 
   # Prevent cloned VMs from reusing installer/template machine identity.
   truncate -s 0 /etc/machine-id || true

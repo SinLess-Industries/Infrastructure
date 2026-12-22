@@ -76,7 +76,7 @@ spec:
               [s3_api]
               s3_region = "us-east-1"
               api_bind_addr = "[::]:3900"
-              root_domain = ".s3.${SINLESS_GAMES_DOMAIN}"
+              root_domain = ".s3.sinlessgames.com"
 
               [admin]
               api_bind_addr = "[::]:3903"

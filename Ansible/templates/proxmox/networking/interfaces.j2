@@ -5,7 +5,7 @@
 # Node: {{ inventory_hostname }}
 # 
 # Configuration template: roles/proxmox-networking/templates/interfaces.j2
-# Configuration variables: group_vars/proxmox/networking/
+# Configuration variables: group_vars/proxmox/networking.yaml
 #
 # Network parameters:
 #   Management Network: {{ proxmox_management_network }}
@@ -214,6 +214,6 @@ iface {{ bridge_name }} inet manual
 # Cluster CIDR:    {{ proxmox_cluster_network }}
 #
 # For more details, see:
-#   - group_vars/proxmox/networking/ (variable definitions)
+#   - group_vars/proxmox/networking.yaml (variable definitions)
 #   - Docs/Network/Layer_2-3_diagram.md (network topology)
 # ==============================================================================

@@ -23,8 +23,7 @@ spec:
       backupTarget: s3://k8s-prod-longhorn@us-east-1/
       backupTargetCredentialSecret: longhorn-backup-credentials
       backupstorePollInterval: 300
-      # Never create a replica disk on an unapproved node.
-      createDefaultDiskLabeledNodes: true
+      createDefaultDiskLabeledNodes: false
       storageOverProvisioningPercentage: 500
       storageMinimalAvailablePercentage: 5
       storageReservedPercentageForDefaultDisk: 5

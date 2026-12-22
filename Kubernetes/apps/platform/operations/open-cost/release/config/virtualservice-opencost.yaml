@@ -23,14 +23,14 @@ spec:
     - istio-system/shared-edge
 
   hosts:
-    - opencost.${SINLESS_INDUSTRIES_DOMAIN}
+    - opencost.sinlessgames.com
 
   http:
     - name: opencost-http-redirect
       match:
         - port: 80
           authority:
-            exact: opencost.${SINLESS_INDUSTRIES_DOMAIN}
+            exact: opencost.sinlessgames.com
           uri:
             prefix: /
       redirect:
@@ -41,14 +41,14 @@ spec:
       match:
         - port: 443
           authority:
-            exact: opencost.${SINLESS_INDUSTRIES_DOMAIN}
+            exact: opencost.sinlessgames.com
           uri:
             prefix: /
       headers:
         request:
           set:
             X-Forwarded-Proto: https
-            X-Forwarded-Host: opencost.${SINLESS_INDUSTRIES_DOMAIN}
+            X-Forwarded-Host: opencost.sinlessgames.com
         response:
           set:
             Strict-Transport-Security: "max-age=31536000; includeSubDomains"

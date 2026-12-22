@@ -1,8 +1,0 @@
----
-- name: Proxmox | Join Node | Verify the current cluster from every existing member
-  ansible.builtin.import_role:
-    name: proxmox-live
-    tasks_from: cluster-matrix.yaml
-
-- name: Proxmox | Join Node | Validate the candidate
-  ansible.builtin.import_tasks: candidate.yaml

@@ -19,8 +19,3 @@ spec:
     namespace: kube-system
   dependsOn:
   - name: istio-base
-  postBuild:
-    substituteFrom:
-    - kind: Secret
-      name: cluster-secrets
-      optional: false

@@ -16,16 +16,20 @@ data:
 
   proxmox.yaml: |
     - pve-01:
-        url: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+        url: https://pve-01.local.sinlessgames.com:8006
         node: pve-01
     - pve-03:
-        url: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+        url: https://pve-03.local.sinlessgames.com:8006
         node: pve-03
     - pve-04:
-        url: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+        url: https://pve-04.local.sinlessgames.com:8006
         node: pve-04
+    - pve-05:
+        url: https://pve-05.local.sinlessgames.com:8006
+        node: pve-05
+
   settings.yaml: |
-    title: SinLess Industries
+    title: SinLess Games
     showStats: true
     theme: dark
     color: slate
@@ -203,7 +207,7 @@ data:
               href: https://helixaibot.com/
         - Sinless Games:
             - abbr: SLG
-              href: https://${SINLESS_GAMES_DOMAIN}/
+              href: https://sinlessgames.com/
 
     - Personal:
         - Onedrive:
@@ -295,70 +299,78 @@ data:
 
   services.yaml: |
     - Platform:
-      - Homepage:
-          href: https://homepage.${SINLESS_INDUSTRIES_DOMAIN}
-          description: Central dashboard for SinLess Games
-          icon: homepage.png
-      - OpenCost:
-          href: https://opencost.${SINLESS_INDUSTRIES_DOMAIN}
-          description: Planned UI; not published
-          icon: opencost.png
+        - Homepage:
+            href: https://homepage.sinlessgames.com
+            description: Central dashboard for SinLess Games
+            icon: homepage.png
+        - OpenCost:
+            href: https://opencost.sinlessgames.com
+            description: Cluster cost visibility
+            icon: opencost.png
+
     - Infrastructure:
-      - Proxmox pve-01:
-          href: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
-          description: Proxmox VE node pve-01 - 10.10.10.14
-          icon: proxmox.png
-      - Proxmox pve-03:
-          href: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
-          description: Proxmox VE node pve-03 - 10.10.10.16
-          icon: proxmox.png
-      - Proxmox pve-04:
-          href: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
-          description: Proxmox VE node pve-04 - 10.10.10.17
-          icon: proxmox.png
+        - Proxmox pve-01:
+            href: https://pve-01.local.sinlessgames.com:8006
+            description: Proxmox VE node pve-01 - 10.10.10.14
+            icon: proxmox.png
+        - Proxmox pve-03:
+            href: https://pve-03.local.sinlessgames.com:8006
+            description: Proxmox VE node pve-03 - 10.10.10.16
+            icon: proxmox.png
+        - Proxmox pve-04:
+            href: https://pve-04.local.sinlessgames.com:8006
+            description: Proxmox VE node pve-04 - 10.10.10.17
+            icon: proxmox.png
+        - Proxmox pve-05:
+            href: https://pve-05.local.sinlessgames.com:8006
+            description: Proxmox VE node pve-05 - 10.10.10.18
+            icon: proxmox.png
+
     - Storage:
-      - TrueNAS:
-          href: https://truenas.local.${SINLESS_INDUSTRIES_DOMAIN}
-          description: NAS administration (LAN only)
-          icon: truenas.png
-      - Garage:
-          href: https://garage.${SINLESS_INDUSTRIES_DOMAIN}/ui/
-          description: Planned UI; not published
-          icon: si-garage
-      - Longhorn:
-          description: Private management UI; not published
-          icon: longhorn.png
+        - Garage:
+            href: https://s3.sinlessgames.com/ui/
+            description: Object storage and bucket administration
+            icon: si-garage
+        - Longhorn:
+            href: https://longhorn.sinlessgames.com
+            description: Persistent volume management
+            icon: longhorn.png
+
     - Observability:
-      - Grafana:
-          href: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}
-          description: Planned UI; not published
-          icon: grafana.png
-      - Prometheus:
-          href: https://prometheus.${SINLESS_INDUSTRIES_DOMAIN}
-          description: Planned UI; not published
-          icon: prometheus.png
-      - Alertmanager:
-          href: https://alert-manager.${SINLESS_INDUSTRIES_DOMAIN}
-          description: Planned UI; not published
-          icon: alertmanager.png
-      - Kiali:
-          href: https://kiali.${SINLESS_INDUSTRIES_DOMAIN}
-          description: Planned UI; not published
-          icon: kiali.png
-      - Loki:
-          description: Planned internal logging API; not published
-          icon: loki.png
-      - Tempo:
-          description: Planned internal tracing API; not published
-          icon: tempo.png
-      - Mimir:
-          description: Planned internal metrics API; not published
-          icon: si-grafana
+        - Grafana:
+            href: https://grafana.sinlessgames.com
+            description: Metrics, logs, traces, and profiles
+            icon: grafana.png
+        - Prometheus:
+            href: https://prometheus.sinlessgames.com
+            description: Cluster metrics and PromQL
+            icon: prometheus.png
+        - Alertmanager:
+            href: https://alert-manager.sinlessgames.com
+            description: Alert routing and silences
+            icon: alertmanager.png
+        - Kiali:
+            href: https://kiali.sinlessgames.com
+            description: Istio service mesh visibility
+            icon: kiali.png
+        - Loki:
+            href: https://loki.sinlessgames.com
+            description: Central log query interface
+            icon: loki.png
+        - Tempo:
+            href: https://tempo.sinlessgames.com
+            description: Distributed trace search
+            icon: tempo.png
+        - Mimir:
+            href: https://mimir.sinlessgames.com
+            description: Long-term metrics backend
+            icon: si-grafana
+
     - Automation:
-      - n8n:
-          href: https://n8n.${SINLESS_INDUSTRIES_DOMAIN}
-          description: Planned UI; not published
-          icon: n8n.png
+        - n8n:
+            href: https://n8n.sinlessgames.com
+            description: Workflow automation
+            icon: n8n.png
   widgets.yaml: |
     - datetime:
         text_size: xl
@@ -380,7 +392,7 @@ data:
           showLabel: false
 
     - longhorn:
-        url: https://longhorn.${SINLESS_GAMES_DOMAIN}
+        url: https://longhorn.sinlessgames.com
 
   custom.css: ""
 

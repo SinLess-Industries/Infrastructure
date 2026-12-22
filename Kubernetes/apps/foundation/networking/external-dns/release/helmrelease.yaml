@@ -31,7 +31,7 @@ spec:
     txtPrefix: external-dns-
     domainFilters:
     - ${SINLESS_INDUSTRIES_DOMAIN}
-    - ${SINLESS_GAMES_DOMAIN}
+    - sinlessgames.com
     - helixaibot.com
     sources:
     - crd

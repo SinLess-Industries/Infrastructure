@@ -11,20 +11,3 @@ These files split the official Flux v2.10.2 release installation bundle without 
 Upstream: https://github.com/fluxcd/flux2/releases/download/v2.10.2/install.yaml
 
 Upstream install.yaml SHA-256: 428a968ef6b2bcb3c2b9b99ec03add8cf2384374c2df3fedb2e8c32e3c8fc374
-
-## Kubernetes-only SOPS decryption
-
-Back up the Kubernetes-only age identity securely outside the cluster. Before
-installing the controller with this overlay, create its key Secret in
-`flux-system` from the protected local key file:
-
-```sh
-kubectl -n flux-system create secret generic sops-age-kubernetes \
-  --from-file=kubernetes.agekey="$HOME/.config/sops/age/flux-rke2-kubernetes.agekey" \
-  --dry-run=client -o yaml | kubectl apply --server-side -f -
-```
-
-Never commit the private key. Do not use the operator identity that can also
-decrypt Ansible and Terraform files. The global key is the default for the
-kustomize-controller; a Kustomization-specific decryption Secret takes
-precedence. Flux still needs a Git path that contains the protected manifest.

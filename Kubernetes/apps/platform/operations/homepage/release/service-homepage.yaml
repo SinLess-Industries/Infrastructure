@@ -18,7 +18,7 @@ metadata:
     gethomepage.dev/name: Homepage
     gethomepage.dev/icon: homepage.png
     gethomepage.dev/description: Platform dashboard
-    gethomepage.dev/href: https://homepage.${SINLESS_GAMES_DOMAIN}"
+    gethomepage.dev/href: https://homepage.sinlessgames.com"
 
     security.sinlessgames.io/purpose: "Internal ClusterIP Service for the Homepage dashboard."
     security.sinlessgames.io/public-exposure: "false"

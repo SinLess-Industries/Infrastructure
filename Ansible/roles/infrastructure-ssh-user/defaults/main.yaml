@@ -1,3 +1,0 @@
----
-ssh_infrastructure_user_key_apply: false
-ssh_infrastructure_user_key_enable_login_unlock: false

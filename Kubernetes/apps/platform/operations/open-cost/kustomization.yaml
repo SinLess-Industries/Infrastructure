@@ -19,8 +19,3 @@ spec:
     kind: HelmRelease
     name: open-cost
     namespace: sinless-games
-  postBuild:
-    substituteFrom:
-    - kind: Secret
-      name: cluster-secrets
-      optional: false

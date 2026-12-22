@@ -1,8 +1,0 @@
----
-# No supported upstream CLI-only installer was verified. Supply a reviewed
-# relocatable artifact explicitly before opting into this role.
-proxmox_proxmenux_cli_enabled: false
-proxmox_proxmenux_version: ""
-proxmox_proxmenux_source_commit: ""
-proxmox_proxmenux_cli_artifact: ""
-proxmox_proxmenux_cli_sha256: ""

@@ -283,8 +283,8 @@
     state: directory
     owner: "{{ item.user }}"
     group: "{{ item.group }}"
-    # Manage the checkout root, not files owned by Git or the plugin.
     mode: "{{ shell_plugin_dir_mode | default('0755') }}"
+    recurse: true
   become: true
   loop: "{{ shell__plugin_install_jobs | default([]) }}"
   loop_control:

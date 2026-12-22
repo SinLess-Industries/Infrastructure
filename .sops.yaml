@@ -3,26 +3,7 @@
 # When both are listed on this rule, either private key can recover the file.
 # Keep the PGP private key offline and never commit private keys.
 creation_rules:
-  # Fully encrypt the localhost SSH CA passphrases.
-  - path_regex: '^Ansible/group_vars/all/ssh/\.ssh-ca-passphrases\.sops\.json$'
-    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m
-  # The Longhorn R2 Secret is readable by the operator and scoped Flux identity.
-  - path_regex: '^Kubernetes/apps/platform/storage/longhorn/secrets/longhorn-r2-offsite[.]sops[.]yaml$'
-    encrypted_regex: '^(data|stringData)$'
-    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m,age1lglxjcqttf0nf54twd0ul8mgj3nf7e5u85xwneq6u0jzftlrhgysgkcmpg,age190cr9wpug9a8yrntper4r4n2pqw2slscv8cehpgqun9ulddlp9cq56g393
-
   - path_regex: '^Kubernetes/.*\.sops\.ya?ml$'
     encrypted_regex: '^(data|stringData)$'
-    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m,age190cr9wpug9a8yrntper4r4n2pqw2slscv8cehpgqun9ulddlp9cq56g393
+    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m
     # pgp: YOUR_PUBLIC_PGP_FINGERPRINT
-  # Fully encrypt the Terraform provider credentials.
-  - path_regex: '^Terraform/tfvars\.sops\.yaml$'
-    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m
-
-  # Fully encrypt BIND transfer and Kubernetes update credentials.
-  - path_regex: '^Ansible/group_vars/dns-bind-secrets\.sops\.json$'
-    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m
-
-  # Dedicated PVE04 TrueNAS credentials.
-  - path_regex: '^Terraform/stacks/pve04-truenas/credentials\.sops\.yaml$'
-    age: age176thw7c2crqcfk4qggktntgerlny2cswamqzwcjz7lg9dfzw2skqlve26m

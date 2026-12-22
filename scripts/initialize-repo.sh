@@ -591,8 +591,7 @@ initialize_ansible_direct() {
   [[ -f "$ANSIBLE_REQUIREMENTS_YAML" ]] || log_fatal "Missing Ansible Galaxy requirements: ${ANSIBLE_REQUIREMENTS_YAML}."
   ensure_ansible_venv
 
-  # The workstation shell defaults PIP_USER=1, which pip rejects in a virtualenv.
-  PIP_USER=0 "$ANSIBLE_VENV/bin/python" -m pip --disable-pip-version-check install \
+  "$ANSIBLE_VENV/bin/python" -m pip --disable-pip-version-check install \
     -r "$ANSIBLE_REQUIREMENTS_TXT"
 
   mkdir -p "$ANSIBLE_COLLECTIONS_DIR" "$ANSIBLE_ROLES_DIR"
@@ -622,7 +621,7 @@ run_tasks() {
   log_info "Running task ansible:init."
   (
     cd "$REPO_ROOT"
-    PIP_USER=0 task ansible:init
+    task ansible:init
   )
   log_success "task ansible:init completed."
 }

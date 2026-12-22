@@ -1,9 +1,0 @@
----
-# =============================================================================
-# Networking Behavior
-# =============================================================================
-
-proxmox_networking_restart_required: false
-
-proxmox_management_network: "10.10.10.0/24"
-proxmox_cluster_network: "10.10.10.0/24"

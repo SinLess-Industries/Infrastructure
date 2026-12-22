@@ -1,3 +1,0 @@
----
-proxmox_config_backup_recipient: ""
-proxmox_config_backup_directory: "{{ playbook_dir }}/../../.outputs/proxmox-config-backups"

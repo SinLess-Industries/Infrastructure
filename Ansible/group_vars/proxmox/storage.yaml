@@ -3,9 +3,9 @@
 # Storage Configuration for Proxmox Nodes
 # =============================================================================
 
-proxmox_storage_enabled: false
-proxmox_storage_auto_discover_disks: false
-proxmox_storage_clean_all_disks: false
+proxmox_storage_enabled: true
+proxmox_storage_auto_discover_disks: true
+proxmox_storage_clean_all_disks: true
 proxmox_storage_clean_disk_patterns:
   - "/dev/sd[b-z]"
   - "/dev/nvme[0-9]n1"
@@ -22,6 +22,7 @@ proxmox_storage_nodes:
   - pve-01
   - pve-03
   - pve-04
+  - pve-05
 
 # List of pools to create.
 proxmox_storage_pool_names:

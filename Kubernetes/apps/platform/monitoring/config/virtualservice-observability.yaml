@@ -18,28 +18,28 @@ spec:
     - istio-system/shared-edge
 
   hosts:
-    - grafana.${SINLESS_INDUSTRIES_DOMAIN}
-    - kiali.${SINLESS_INDUSTRIES_DOMAIN}
-    - internal.${SINLESS_GAMES_DOMAIN}
-    - prometheus.${SINLESS_INDUSTRIES_DOMAIN}
-    - alert-manager.${SINLESS_INDUSTRIES_DOMAIN}
-    - loki.${SINLESS_GAMES_DOMAIN}
-    - tempo.${SINLESS_GAMES_DOMAIN}
-    - mimir.${SINLESS_GAMES_DOMAIN}
-    - vault.${SINLESS_GAMES_DOMAIN}
+    - grafana.sinlessgames.com
+    - kiali.sinlessgames.com
+    - internal.sinlessgames.com
+    - prometheus.sinlessgames.com
+    - alert-manager.sinlessgames.com
+    - loki.sinlessgames.com
+    - tempo.sinlessgames.com
+    - mimir.sinlessgames.com
+    - vault.sinlessgames.com
 
   http:
     - name: grafana
       match:
         - authority:
-            exact: grafana.${SINLESS_INDUSTRIES_DOMAIN}
+            exact: grafana.sinlessgames.com
         - authority:
-            exact: internal.${SINLESS_GAMES_DOMAIN}
+            exact: internal.sinlessgames.com
       headers:
         request:
           set:
             X-Forwarded-Proto: "https"
-            X-Forwarded-Host: "grafana.${SINLESS_INDUSTRIES_DOMAIN}"
+            X-Forwarded-Host: "grafana.sinlessgames.com"
         response:
           set:
             X-Frame-Options: "DENY"
@@ -60,7 +60,7 @@ spec:
     - name: kiali-root
       match:
         - authority:
-            exact: kiali.${SINLESS_INDUSTRIES_DOMAIN}
+            exact: kiali.sinlessgames.com
           uri:
             exact: /
       rewrite:
@@ -81,7 +81,7 @@ spec:
     - name: kiali
       match:
         - authority:
-            exact: kiali.${SINLESS_INDUSTRIES_DOMAIN}
+            exact: kiali.sinlessgames.com
           uri:
             prefix: /kiali
       headers:
@@ -100,7 +100,7 @@ spec:
     - name: prometheus
       match:
         - authority:
-            exact: prometheus.${SINLESS_INDUSTRIES_DOMAIN}
+            exact: prometheus.sinlessgames.com
       headers:
         response:
           set:
@@ -117,7 +117,7 @@ spec:
     - name: alertmanager
       match:
         - authority:
-            exact: alert-manager.${SINLESS_INDUSTRIES_DOMAIN}
+            exact: alert-manager.sinlessgames.com
       headers:
         response:
           set:
@@ -134,7 +134,7 @@ spec:
     - name: loki
       match:
         - authority:
-            exact: loki.${SINLESS_GAMES_DOMAIN}
+            exact: loki.sinlessgames.com
       headers:
         response:
           set:
@@ -151,7 +151,7 @@ spec:
     - name: tempo
       match:
         - authority:
-            exact: tempo.${SINLESS_GAMES_DOMAIN}
+            exact: tempo.sinlessgames.com
       headers:
         response:
           set:
@@ -168,7 +168,7 @@ spec:
     - name: mimir
       match:
         - authority:
-            exact: mimir.${SINLESS_GAMES_DOMAIN}
+            exact: mimir.sinlessgames.com
       headers:
         response:
           set:
@@ -185,7 +185,7 @@ spec:
     - name: vault
       match:
         - authority:
-            exact: vault.${SINLESS_GAMES_DOMAIN}
+            exact: vault.sinlessgames.com
       headers:
         response:
           set:

@@ -34,7 +34,7 @@ spec:
       grafana:
         enabled: true
         in_cluster_url: http://grafana.monitoring.svc.cluster.local
-        url: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}
+        url: https://grafana.sinlessgames.com
       tracing:
         enabled: true
         provider: tempo
