@@ -1,0 +1,25 @@
+# Optional example; not included in the kustomization. Use only with a dedicated
+# authenticated connector and verify the actual namespace and pod labels first.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: private-docs-from-dedicated-connector
+  namespace: private-docs
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: private-docs
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: networking
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudflared
+              app.kubernetes.io/instance: private-docs
+      ports:
+        - protocol: TCP
+          port: 8080

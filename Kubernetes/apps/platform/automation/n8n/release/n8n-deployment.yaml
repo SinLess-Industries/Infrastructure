@@ -100,15 +100,15 @@ spec:
               value: production
 
             - name: N8N_HOST
-              value: n8n.sinlessgames.com
+              value: n8n.sinlessindustries.com
             - name: N8N_PORT
               value: "5678"
             - name: N8N_PROTOCOL
               value: https
             - name: N8N_EDITOR_BASE_URL
-              value: https://n8n.sinlessgames.com
+              value: https://n8n.sinlessindustries.com
             - name: WEBHOOK_URL
-              value: https://n8n.sinlessgames.com/
+              value: https://n8n.sinlessindustries.com/
 
             - name: TZ
               value: America/Boise
@@ -164,7 +164,7 @@ spec:
               port: http
               httpHeaders:
                 - name: Host
-                  value: n8n.sinlessgames.com
+                  value: n8n.sinlessindustries.com
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -176,7 +176,7 @@ spec:
               port: http
               httpHeaders:
                 - name: Host
-                  value: n8n.sinlessgames.com
+                  value: n8n.sinlessindustries.com
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -188,7 +188,7 @@ spec:
               port: http
               httpHeaders:
                 - name: Host
-                  value: n8n.sinlessgames.com
+                  value: n8n.sinlessindustries.com
             initialDelaySeconds: 30
             periodSeconds: 20
             timeoutSeconds: 5
@@ -265,7 +265,7 @@ metadata:
     gethomepage.dev/name: n8n
     gethomepage.dev/icon: si-n8n
     gethomepage.dev/description: Workflow automation
-    gethomepage.dev/href: https://n8n.sinlessgames.com
+    gethomepage.dev/href: https://n8n.sinlessindustries.com
     security.sinlessgames.io/purpose: "Internal ClusterIP Service for n8n."
     security.sinlessgames.io/public-exposure: "false"
     security.sinlessgames.io/ingress-required: "istio-gateway"

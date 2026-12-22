@@ -5,7 +5,7 @@ metadata:
   namespace: automation
 spec:
   endpoints:
-  - dnsName: n8n.sinlessgames.com
+  - dnsName: n8n.sinlessindustries.com
     recordTTL: 60
     recordType: CNAME
     targets:
