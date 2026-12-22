@@ -239,6 +239,7 @@
     - name: Download ISO locally for {{ distro_item.name }}
       ansible.builtin.get_url:
         url: "{{ distro_item.iso_url }}"
+        checksum: "sha256:{{ distro_item.iso_checksum }}"
         dest: "{{ packer_local_iso_path }}"
         mode: "0644"
         force: false

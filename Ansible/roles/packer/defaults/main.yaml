@@ -4,7 +4,7 @@
 # Defaults for Ansible role `packer`.
 #
 # These values are intentionally safe defaults. Override them in:
-#   Ansible/group_vars/packer/main.yaml
+#   Ansible/group_vars/packer/40-image-catalog.yaml
 
 # Root Packer output directory.
 # Generated Packer projects should live at the repository root:
@@ -21,11 +21,11 @@ packer_generated_vars_dir: "{{ playbook_dir }}/../generated/packer"
 packer_vm_id_base: 9000
 
 # Nodes to deploy templates to.
-# Override in Ansible/group_vars/packer/main.yaml.
+# Override in Ansible/group_vars/packer/40-image-catalog.yaml.
 packer_target_nodes: []
 
 # Distro list.
-# Override in Ansible/group_vars/packer/main.yaml.
+# Override in Ansible/group_vars/packer/40-image-catalog.yaml.
 packer_distros: []
 
 # Template name pattern.

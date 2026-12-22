@@ -128,7 +128,7 @@
       Missing required packer role variables. Define packer_distros,
       packer_target_nodes, packer_vm_id_base, packer_root_dir,
       packer_generated_vars_dir, and packer_proxmox_api_token_file
-      in Ansible/group_vars/packer/main.yaml.
+      in Ansible/group_vars/packer/40-image-catalog.yaml.
 
 - name: Validate configured Packer distros
   ansible.builtin.assert:
@@ -142,6 +142,7 @@
       - distro_item.installer_type is defined
       - distro_item.installer_type in ["preseed", "autoinstall"]
       - distro_item.iso_url is defined
+      - distro_item.iso_checksum | default("") is match("^[a-fA-F0-9]{64}$")
       - distro_item.iso_url is match("^https?://")
     fail_msg: >-
       Invalid distro entry in packer_distros. Each distro must define:
