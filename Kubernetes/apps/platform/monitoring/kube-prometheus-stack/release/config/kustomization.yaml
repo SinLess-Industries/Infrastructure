@@ -10,3 +10,7 @@ resources:
   - proxmox-ve.yaml
   - redis-exporter.yaml
   - self-monitoring.yaml
+
+  - proxmox-scrape.yaml
+  - proxmox-exporter.yaml
+  - proxmox-exporter-credentials.sops.yaml
