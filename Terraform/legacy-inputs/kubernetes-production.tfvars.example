@@ -1,5 +1,7 @@
-module "kubernetes_prod_control_plane" {
-  source = "./modules/proxmox-vm-cluster"
+# Historical module inputs, retained for reference only.
+# These expressions are not active root Terraform variables. Do not pass this to Terraform.
+
+kubernetes_prod_control_plane = {
 
   cluster_name = "rke2-prod"
   environment  = "prod"
@@ -82,8 +84,7 @@ module "kubernetes_prod_control_plane" {
   force_create                  = true
 }
 
-module "kubernetes_prod_workers" {
-  source = "./modules/proxmox-vm-cluster"
+kubernetes_prod_workers = {
 
   cluster_name = "rke2-prod"
   environment  = "prod"

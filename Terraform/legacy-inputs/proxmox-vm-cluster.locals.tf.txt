@@ -1,0 +1,26 @@
+locals {
+  node_details = [
+    for idx, node in var.nodes : {
+      index                   = idx + 1
+      name                    = node.name
+      vmid                    = node.vmid
+      target_node             = node.target_node
+      clone_template          = try(node.clone_template, null)
+      ip_address              = node.ip_address
+      hostname                = try(node.hostname, node.name)
+      fqdn                    = try(node.fqdn, null)
+      storage                 = try(node.storage, null)
+      gpu_passthrough_devices = try(node.gpu_passthrough_devices, [])
+    }
+  ]
+
+  auto_tags = distinct(compact(concat(
+    var.tags,
+    [
+      var.service_name != "" ? var.service_name : null,
+      "env-${var.environment}",
+      "cluster-${var.cluster_name}",
+      var.node_role != "" ? "role-${var.node_role}" : null
+    ]
+  )))
+}

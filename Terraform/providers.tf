@@ -1,49 +1,35 @@
 terraform {
-  required_version = ">= 1.4"
+  required_version = ">= 1.10"
 
- 
-
-  # Commented local backend for fallback/testing
-  backend "local" {
-    path = "terraform.tfstate"
-  }
 
   required_providers {
     # Proxmox provider for managing Proxmox resources
     proxmox = {
-      source = "Telmate/proxmox"
-      version = "3.0.2-rc07"
+      source  = "Telmate/proxmox"
+      version = "3.0.2-rc10"
     }
 
     # Cloudflare provider for DNS management
     cloudflare = {
-      source = "cloudflare/cloudflare"
-      version = "5.16.0"
+      source  = "cloudflare/cloudflare"
+      version = "5.30.0"
     }
 
     # Google Cloud provider for managing GCP resources
     google = {
-      source = "hashicorp/google"
-      version = "7.18.0"
+      source  = "hashicorp/google"
+      version = "8.12.0"
     }
 
     # AWS provider for managing AWS resources
     aws = {
-      source = "hashicorp/aws"
-      version = "6.31.0"
+      source  = "hashicorp/aws"
+      version = "6.75.0"
     }
 
     # Azure provider for managing Azure resources
-    azurerm = {
-      source = "hashicorp/azurerm"
-      version = "4.58.0"
-    }
 
     # Linode provider for managing Linode resources
-    linode = {
-      source = "linode/linode"
-      version = "3.8.0"
-    }
   }
 }
 
@@ -62,3 +48,12 @@ provider "proxmox" {
   pm_log_file   = "../.logs/terraform-plugin-proxmox.log"
   pm_debug      = true
 }
+
+# Credentials come from CLOUDFLARE_API_TOKEN, not from Terraform source.
+provider "cloudflare" {}
+
+# Uses the standard AWS credential and region resolution chain.
+provider "aws" {}
+
+# Uses Application Default Credentials and Google environment settings.
+provider "google" {}
