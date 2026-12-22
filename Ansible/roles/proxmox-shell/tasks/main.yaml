@@ -1,0 +1,153 @@
+---
+- name: Proxmox | Root shell | Require a reviewed Oh My Zsh revision
+  ansible.builtin.assert:
+    that:
+      - proxmox_shell_omz_commit is match('^[a-f0-9]{40}$')
+      - proxmox_shell_omz_path == '/usr/local/share/proxmox-oh-my-zsh'
+    fail_msg: Pin Oh My Zsh to a full upstream commit and use the fixed root-owned path.
+
+- name: Proxmox | Root shell | Discover the root account without changing it
+  ansible.builtin.getent:
+    database: passwd
+    key: root
+
+- name: Proxmox | Root shell | Validate the expected root UID and home
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.getent_passwd.root[1] | int == 0
+      - ansible_facts.getent_passwd.root[4] == '/root'
+
+- name: Proxmox | Root shell | Load shared Starship appearance variables
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/../../group_vars/dev/workstation/50-shell.yaml"
+    name: proxmox_shell_shared_appearance
+
+- name: Proxmox | Root shell | Inspect root's profile directories and dotfiles
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: false
+    get_checksum: false
+    get_mime: false
+  loop:
+    - /root
+    - /root/.config
+    - /root/.config/starship.toml
+    - /root/.cache
+    - /root/.cache/oh-my-zsh
+    - /root/.zshrc
+    - /root/.zsh_aliases
+    - /usr/local/share
+    - "{{ proxmox_shell_omz_path }}"
+  register: proxmox_shell_paths
+
+- name: Proxmox | Root shell | Refuse symlinked or unsafe destinations
+  ansible.builtin.assert:
+    that:
+      - not (item.stat.islnk | default(false))
+      - item.stat.uid | default(0) == 0
+      - not (item.stat.wgrp | default(false))
+      - not (item.stat.woth | default(false))
+      - >-
+        (not item.stat.exists) or
+        ((item.stat.isdir | default(false)) if item.item in
+         ['/root','/root/.config','/root/.cache','/root/.cache/oh-my-zsh',
+          '/usr/local/share',proxmox_shell_omz_path] else
+         (item.stat.isreg | default(false)))
+    fail_msg: "Refusing to modify an unexpected or unsafe root shell path: {{ item.item }}"
+  loop: "{{ proxmox_shell_paths.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Proxmox | Root shell | Ensure supported Debian shell packages are present
+  ansible.builtin.apt:
+    name: "{{ proxmox_shell_packages }}"
+    state: present
+    update_cache: false
+    auto_install_module_deps: false
+    install_recommends: false
+    lock_timeout: 120
+
+- name: Proxmox | Root shell | Check for Git after the package phase
+  ansible.builtin.stat:
+    path: /usr/bin/git
+    get_checksum: false
+  register: proxmox_shell_git
+
+- name: Proxmox | Root shell | Checkout Oh My Zsh at the reviewed commit
+  ansible.builtin.git:
+    repo: https://github.com/ohmyzsh/ohmyzsh.git
+    dest: "{{ proxmox_shell_omz_path }}"
+    version: "{{ proxmox_shell_omz_commit }}"
+    executable: /usr/bin/git
+    recursive: false
+    update: true
+    force: false
+  when: not ansible_check_mode or proxmox_shell_git.stat.exists
+
+- name: Proxmox | Root shell | Create root's configuration directory if missing
+  ansible.builtin.file:
+    path: /root/.config
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  when: not proxmox_shell_paths.results[1].stat.exists
+
+- name: Proxmox | Root shell | Install the existing shared aliases verbatim
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../templates/zsh/aliases.zsh.j2"
+    dest: /root/.zsh_aliases
+    owner: root
+    group: root
+    mode: '0600'
+    backup: true
+    validate: /usr/bin/zsh -fn %s
+
+- name: Proxmox | Root shell | Render the shared Starship appearance without workstation integrations
+  ansible.builtin.template:
+    src: "{{ role_path }}/../../templates/zsh/starship.toml.j2"
+    dest: /root/.config/starship.toml
+    owner: root
+    group: root
+    mode: '0600'
+    backup: true
+  vars:
+    workstation_starship_directory_depth: "{{ proxmox_shell_shared_appearance.workstation_starship_directory_depth }}"
+    workstation_starship_kubernetes_enabled: false
+    workstation_starship_kubernetes_files: []
+    workstation_starship_kubernetes_folders: []
+    workstation_starship_kubernetes_env: []
+  when: not ansible_check_mode or proxmox_shell_paths.results[1].stat.exists
+
+- name: Proxmox | Root shell | Render root's interactive server profile
+  ansible.builtin.template:
+    src: root-zshrc.j2
+    dest: /root/.zshrc
+    owner: root
+    group: root
+    mode: '0600'
+    backup: true
+    validate: /usr/bin/zsh -fn %s
+
+- name: Proxmox | Root shell | Check for Zsh before an explicitly selected login shell change
+  ansible.builtin.stat:
+    path: /usr/bin/zsh
+    get_checksum: false
+  register: proxmox_shell_zsh
+  when: proxmox_shell_set_login_shell | bool
+
+- name: Proxmox | Root shell | Report a planned shell switch when preview cannot validate the binary
+  ansible.builtin.debug:
+    msg: Root would switch to /usr/bin/zsh only after the Zsh package is installed and verified.
+  when:
+    - proxmox_shell_set_login_shell | bool
+    - ansible_check_mode
+    - not proxmox_shell_zsh.stat.exists
+
+- name: Proxmox | Root shell | Change the login shell only when expressly selected
+  ansible.builtin.user:
+    name: root
+    shell: /usr/bin/zsh
+  when:
+    - proxmox_shell_set_login_shell | bool
+    - not ansible_check_mode or proxmox_shell_zsh.stat.exists

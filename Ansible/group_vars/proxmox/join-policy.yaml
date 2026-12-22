@@ -1,0 +1,7 @@
+---
+proxmox_join_anchor: pve-03
+proxmox_join_apply: false
+proxmox_join_confirm_node: ""
+proxmox_join_accept_replace_config: false
+proxmox_join_sops_file: ""
+proxmox_join_expected_empty_storages: [local, local-lvm, local-zfs]

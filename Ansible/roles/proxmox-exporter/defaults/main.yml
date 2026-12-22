@@ -1,0 +1,13 @@
+---
+# Opt in after DNS/TLS, firewall and a read-only credential have been verified.
+proxmox_exporter_enabled: false
+proxmox_exporter_listen_address: "{{ (proxmox_live_nodes[inventory_hostname] | default({})).address | default('') }}"
+proxmox_exporter_api_hostname: "{{ ansible_host }}"
+proxmox_exporter_allowed_scraper_cidrs: []
+# One host serves /pve/cluster. All three serve /pve/node.
+proxmox_exporter_cluster_scrape_node: pve-03
+proxmox_exporter_user: prometheus@pve
+proxmox_exporter_token_name: ""
+# Supply from an encrypted source; never set a literal secret in this role.
+proxmox_exporter_token_value: "{{ lookup('ansible.builtin.env', 'PVE_EXPORTER_TOKEN_VALUE') }}"
+proxmox_exporter_remote_ca_bundle: ""

@@ -1,0 +1,18 @@
+---
+proxmox_audit_logging_apply: false
+# Configure these only for a reviewed, authenticated off-cluster TLS receiver.
+proxmox_audit_remote_apply: false
+proxmox_audit_remote_receiver: ""
+proxmox_audit_remote_port: 6514
+proxmox_audit_remote_external_verified: false
+proxmox_audit_remote_ca_file: /etc/ssl/certs/ca-certificates.crt
+proxmox_audit_paths:
+  - {path: /etc/passwd, category: identity}
+  - {path: /etc/group, category: identity}
+  - {path: /etc/shadow, category: identity}
+  - {path: /etc/gshadow, category: identity}
+  - {path: /etc/sudoers, category: privilege}
+  - {path: /etc/sudoers.d, category: privilege}
+  - {path: /etc/ssh/sshd_config, category: ssh}
+  - {path: /etc/ssh/sshd_config.d, category: ssh}
+  - {path: /etc/systemd/system, category: services}

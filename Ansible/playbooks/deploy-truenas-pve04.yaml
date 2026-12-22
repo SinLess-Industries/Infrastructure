@@ -1,0 +1,245 @@
+---
+- name: Review the exact TrueNAS VM and storage layout
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  vars_files: [../group_vars/truenas-pve04.yaml]
+  vars:
+    truenas_mode: "{{ truenas_phase | default('inventory') }}"
+  tasks:
+    - name: Enforce the single PVE04 VM and four explicitly reviewed volumes
+      ansible.builtin.assert:
+        that:
+          - truenas_mode in ['inventory', 'audit', 'prepare', 'plan', 'apply']
+          - truenas_mode != 'apply' or not ansible_check_mode
+          - truenas_pve04.node == 'pve-04'
+          - truenas_pve04.vmid == 9304
+          - truenas_pve04.name == 'truenas-pve04'
+          - truenas_pve04.disks | length == 4
+          - (truenas_pve04.disks | map(attribute='id') | unique | length) == 4
+          - truenas_pve04.iso_sha256 is match('^[0-9a-f]{64}$')
+          - truenas_pve04.iso is match('^local:iso/TrueNAS-[0-9.]+[.]iso$')
+
+    - name: Require a specific reviewed create plan and storage approval before mutation
+      ansible.builtin.assert:
+        that:
+          - truenas_apply_approved | default(false) | bool
+          - truenas_perc_logical_volumes_accepted | default(false) | bool
+          - truenas_approved_plan_dir is defined
+          - truenas_approved_plan_sha256 is defined
+      when: truenas_mode == 'apply'
+
+    - name: Show the exact selection without touching Proxmox
+      ansible.builtin.debug:
+        msg:
+          mode: "{{ truenas_mode }}"
+          vm: "{{ truenas_pve04.name }}"
+          data_volumes: "{{ truenas_pve04.disks }}"
+          stopped: true
+
+- name: Audit PVE04 and optionally stage the verified ISO
+  hosts: pve-04
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../group_vars/truenas-pve04.yaml]
+  vars:
+    truenas_mode: "{{ truenas_phase | default('inventory') }}"
+  tasks:
+    - ansible.builtin.meta: end_play
+      when: truenas_mode == 'inventory'
+
+    - name: Audit all four devices with read-only probes and reject competing use
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, -c, "{{ lookup('file', playbook_dir + '/../files/audit-truenas-pve04-disks.py') }}"]
+        stdin: "{{ {'disks': truenas_pve04.disks} | to_json }}"
+      changed_when: false
+      check_mode: false
+      register: truenas_disk_audit
+
+    - name: Verify the new VMID is unused cluster-wide
+      ansible.builtin.command:
+        argv: [pvesh, get, /cluster/nextid, --vmid, "{{ truenas_pve04.vmid | string }}"]
+      changed_when: false
+      when: truenas_mode in ['plan','apply']
+
+    - name: Locate the ISO on PVE04 local storage without guessing a host path
+      ansible.builtin.command:
+        argv: [pvesm, path, "{{ truenas_pve04.iso }}"]
+      changed_when: false
+      register: truenas_iso_path
+      when: truenas_mode in ['prepare','plan','apply']
+
+    - name: Require the known local ISO directory
+      ansible.builtin.assert:
+        that:
+          - (truenas_iso_path.stdout | trim) is match('^/var/lib/vz/template/iso/TrueNAS-[0-9.]+[.]iso$')
+          - truenas_pve04.iso_url is match('^https://download[.]truenas[.]com/')
+      when: truenas_mode in ['prepare','plan','apply']
+
+    - name: Stage only the vendor ISO when preparation is explicitly selected
+      ansible.builtin.get_url:
+        url: "{{ truenas_pve04.iso_url }}"
+        dest: "{{ truenas_iso_path.stdout | trim }}"
+        checksum: "sha256:{{ truenas_pve04.iso_sha256 }}"
+        mode: '0644'
+        owner: root
+        group: root
+        validate_certs: true
+        timeout: 120
+      when: truenas_mode == 'prepare'
+
+    - name: Hash the ISO already on PVE04
+      ansible.builtin.stat:
+        path: "{{ truenas_iso_path.stdout | trim }}"
+        follow: false
+        checksum_algorithm: sha256
+      register: truenas_iso_stat
+      when: truenas_mode in ['prepare','plan','apply']
+
+    - name: Require a regular ISO and exact vendor checksum
+      ansible.builtin.assert:
+        that:
+          - truenas_iso_stat.stat.isreg | default(false)
+          - truenas_iso_stat.stat.checksum | default('') == truenas_pve04.iso_sha256
+      when: truenas_mode in ['prepare','plan','apply']
+
+- name: Plan or apply the stopped TrueNAS VM on the controller
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  vars_files: [../group_vars/truenas-pve04.yaml]
+  vars:
+    truenas_mode: "{{ truenas_phase | default('inventory') }}"
+    truenas_wrapper: "{{ playbook_dir }}/../../Terraform/run-with-sops.py"
+    truenas_cache: "{{ lookup('env','HOME') }}/.cache/sinless-truenas-pve04"
+    truenas_tf_values: "{{ truenas_pve04 | dict2items | rejectattr('key','in',['iso_sha256','iso_url']) | list | items2dict }}"
+  tasks:
+    - ansible.builtin.meta: end_play
+      when: truenas_mode not in ['plan','apply']
+
+    - name: Require a successful direct PVE04 audit and ISO check from this run
+      ansible.builtin.assert:
+        that:
+          - hostvars['pve-04'].truenas_disk_audit is defined
+          - hostvars['pve-04'].truenas_disk_audit.rc == 0
+          - (hostvars['pve-04'].truenas_disk_audit.stdout | from_json | map(attribute='id') | sort) == (truenas_pve04.disks | map(attribute='id') | sort)
+          - hostvars['pve-04'].truenas_iso_stat.stat.checksum == truenas_pve04.iso_sha256
+
+    - name: Build a reviewed plan without creating anything
+      when: truenas_mode == 'plan'
+      block:
+        - ansible.builtin.file:
+            path: "{{ truenas_cache }}"
+            state: directory
+            mode: '0700'
+        - ansible.builtin.tempfile:
+            state: directory
+            path: "{{ truenas_cache }}"
+            prefix: plan-
+          register: truenas_plan_work
+        - ansible.builtin.copy:
+            dest: "{{ truenas_plan_work.path }}/truenas.tfvars.json"
+            mode: '0600'
+            content: "{{ {'vm': truenas_tf_values} | to_nice_json }}"
+        - ansible.builtin.command:
+            argv: ["{{ ansible_playbook_python }}", "{{ truenas_wrapper }}", --stack=pve04-truenas, init, -input=false, -reconfigure, -lockfile=readonly]
+          environment:
+            TF_DATA_DIR: "{{ truenas_plan_work.path }}/terraform-data"
+        - ansible.builtin.command:
+            argv: ["{{ ansible_playbook_python }}", "{{ truenas_wrapper }}", --stack=pve04-truenas, plan, -input=false, -lock-timeout=2m, "-var-file={{ truenas_plan_work.path }}/truenas.tfvars.json", "-out={{ truenas_plan_work.path }}/proposed.tfplan"]
+          environment:
+            TF_DATA_DIR: "{{ truenas_plan_work.path }}/terraform-data"
+          changed_when: false
+          no_log: true
+        - ansible.builtin.file:
+            path: "{{ truenas_plan_work.path }}/proposed.tfplan"
+            mode: '0600'
+        - ansible.builtin.stat:
+            path: "{{ truenas_plan_work.path }}/proposed.tfplan"
+            checksum_algorithm: sha256
+          register: truenas_plan_hash
+        - ansible.builtin.debug:
+            msg:
+              reviewed_plan_dir: "{{ truenas_plan_work.path }}"
+              reviewed_plan_sha256: "{{ truenas_plan_hash.stat.checksum }}"
+
+    - name: Apply only the exact create-only plan for the stopped and protected VM
+      ansible.builtin.command:
+        argv: ["{{ ansible_playbook_python }}", "{{ playbook_dir }}/../files/apply-truenas-pve04-plan.py", "{{ truenas_approved_plan_dir }}", "{{ truenas_approved_plan_sha256 }}", "{{ truenas_wrapper }}"]
+        stdin: "{{ truenas_tf_values | to_json }}"
+      register: truenas_vm_apply
+      when: truenas_mode == 'apply'
+
+- name: Attach only the reviewed data volumes to the stopped new VM
+  hosts: pve-04
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../group_vars/truenas-pve04.yaml]
+  tasks:
+    - ansible.builtin.meta: end_play
+      when: (truenas_phase | default('inventory')) != 'apply'
+
+    - name: Require the exact successful Terraform create from this run
+      ansible.builtin.assert:
+        that:
+          - hostvars['localhost'].truenas_vm_apply is defined
+          - hostvars['localhost'].truenas_vm_apply.rc == 0
+          - truenas_apply_approved | default(false) | bool
+
+    - name: Review VM identity, stopped state and empty destination slots
+      block:
+        - ansible.builtin.command:
+            argv: [qm, status, '9304']
+          register: truenas_state
+          changed_when: false
+          failed_when: 'truenas_state.stdout != "status: stopped"'
+        - ansible.builtin.command:
+            argv: [qm, config, '9304']
+          changed_when: false
+          register: truenas_config_before
+        - ansible.builtin.assert:
+            that:
+              - "'name: truenas-pve04' in truenas_config_before.stdout_lines"
+              - "'protection: 1' in truenas_config_before.stdout_lines"
+              - "'onboot: 0' in truenas_config_before.stdout_lines or 'onboot:' not in truenas_config_before.stdout"
+              - truenas_config_before.stdout is not search('(?m)^scsi[1-4]:')
+              - truenas_config_before.stdout is not search('(?m)^hostpci[0-9]+:')
+
+    - name: Reaudit the host volumes immediately before attachment
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, -c, "{{ lookup('file', playbook_dir + '/../files/audit-truenas-pve04-disks.py') }}"]
+        stdin: "{{ {'disks': truenas_pve04.disks} | to_json }}"
+      register: truenas_fresh_audit
+      changed_when: false
+
+    - name: Set all four reviewed by-ID slots, with backup and replication disabled
+      ansible.builtin.command:
+        argv: >-
+          {%- set a=['qm','set','9304'] -%}
+          {%- for d in (truenas_fresh_audit.stdout | from_json) -%}
+            {%- set _=a.extend(['--' ~ d.slot, '/dev/disk/by-id/' ~ d.id ~ ',backup=0,replicate=0,cache=none']) -%}
+          {%- endfor -%}
+          {{ a }}
+
+    - name: Verify the exact attached slots
+      ansible.builtin.command:
+        argv: [qm, config, '9304']
+      changed_when: false
+      register: truenas_config_after
+    - ansible.builtin.assert:
+        that:
+          - >-
+            truenas_config_after.stdout is search('(?m)^' ~ item.slot ~ ': /dev/disk/by-id/' ~ item.id ~ '(,|$)')
+      loop: "{{ truenas_pve04.disks }}"
+    - name: Verify the TrueNAS installer has not been started
+      ansible.builtin.command:
+        argv: [qm, status, '9304']
+      changed_when: false
+      register: truenas_final
+      failed_when: 'truenas_final.stdout != "status: stopped"'

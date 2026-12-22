@@ -1,0 +1,22 @@
+---
+# Live-state contract, not provisioning inputs.
+proxmox_live_cluster_name: SinLess-Indust
+proxmox_live_bridge: vmbr0
+proxmox_live_management_prefix: 24
+proxmox_live_gateway: 10.42.0.1
+
+proxmox_live_common_storage:
+  - local
+  - local-lvm
+  - homelab-pbs
+
+proxmox_live_nodes:
+  pve-01:
+    address: 10.42.0.63
+    storage: [vms]
+  pve-03:
+    address: 10.42.0.65
+    storage: [Disk_1, Disk_2, Disk_3, Disk_4]
+  pve-04:
+    address: 10.42.0.49
+    storage: [Cal]

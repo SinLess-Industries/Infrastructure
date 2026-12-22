@@ -1,0 +1,28 @@
+---
+- name: Proxmox | Certificates | Select only the approved ACME account and DNS slot
+  ansible.builtin.command:
+    argv: >-
+      {{ ['pvenode', 'config', 'set', '--acme', proxmox_certificates_expected_account,
+          '--acmedomain0', proxmox_certificates_expected_domain]
+         + (['--digest', proxmox_certificates_current_config.digest]
+            if proxmox_certificates_current_config.digest is defined else []) }}
+  when: not (proxmox_certificates_domain_matches and proxmox_certificates_account_matches)
+  register: proxmox_certificates_node_change
+
+- name: Proxmox | Certificates | Order only an explicitly approved initial or replacement certificate
+  ansible.builtin.command:
+    argv: >-
+      {{ ['pvenode', 'acme', 'cert', 'order']
+         + (['--force', '1'] if proxmox_certificates_custom_cert.stat.exists else []) }}
+  when:
+    - proxmox_certificates_issue | bool
+    - not proxmox_certificates_custom_cert.stat.exists or
+      (proxmox_certificates_allow_replace_existing | bool and proxmox_certificates_node_change.changed | default(false))
+  no_log: true
+
+- name: Proxmox | Certificates | Explain availability and renewal behavior
+  ansible.builtin.debug:
+    msg: >-
+      Proxmox handles renewal of successfully issued certificates. Direct management
+      access stays private; DNS-01 requires only the public challenge TXT record.
+      Unchanged existing certificates are not reissued by this role.

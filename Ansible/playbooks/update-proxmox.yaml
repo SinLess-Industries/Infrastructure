@@ -1,0 +1,32 @@
+---
+- name: Proxmox | Guarded Updates
+  hosts: pve_nodes
+  serial: 1
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  vars_files:
+    - ../group_vars/proxmox/live-cluster.yaml
+  pre_tasks:
+    - name: Proxmox | Guarded Updates | Require a single explicitly selected node to apply
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+        fail_msg: Use --limit with exactly one Proxmox node. The default unprivileged operation is a preview.
+      when:
+        - proxmox_updates_apply | default(false) | bool
+        - not ansible_check_mode
+    - name: Proxmox | Live Cluster Audit | Stop applies when cluster views disagree
+      ansible.builtin.include_role:
+        name: proxmox-live
+        tasks_from: cluster-matrix.yaml
+        apply:
+          tags: [always]
+      when:
+        - proxmox_updates_apply | default(false) | bool
+        - not ansible_check_mode
+      tags: [always]
+
+  roles:
+    - role: proxmox-live
+    - role: proxmox-updates

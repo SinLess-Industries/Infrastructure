@@ -103,8 +103,8 @@ proxmox_node_bonds: {}
 proxmox_node_bridges: {}
 proxmox_bridges: {}
 
-proxmox_storage_enabled: true
-proxmox_storage_auto_discover_disks: true
+proxmox_storage_enabled: false
+proxmox_storage_auto_discover_disks: false
 proxmox_storage_clean_all_disks: false
 proxmox_storage_clean_disk_patterns:
   - "/dev/sd[b-z]"

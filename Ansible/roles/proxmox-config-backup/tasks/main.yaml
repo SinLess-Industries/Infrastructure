@@ -1,0 +1,112 @@
+---
+- name: Proxmox | Configuration Backup | Require an external recovery recipient
+  ansible.builtin.assert:
+    that:
+      - proxmox_config_backup_recipient is match('^age1[0-9a-z]{58}$')
+      - proxmox_config_backup_directory is not search('(?i)/recovery(/|$)')
+    fail_msg: Supply an age public recovery recipient; never put its private identity or the archive on Recovery.
+  when: not ansible_check_mode
+
+- name: Proxmox | Configuration Backup | Explain preview behavior
+  ansible.builtin.debug:
+    msg: Apply requires an age public recipient and the age executable on the node; preview does not read or export host files.
+  when: ansible_check_mode
+
+- name: Proxmox | Configuration Backup | Save a controller-side encrypted copy
+  when: not ansible_check_mode
+  block:
+    - name: Proxmox | Configuration Backup | Verify the node has age
+      ansible.builtin.stat:
+        path: /usr/bin/age
+      register: proxmox_backup_age
+    - name: Proxmox | Configuration Backup | Fail closed if encryption is unavailable
+      ansible.builtin.assert:
+        that:
+          - proxmox_backup_age.stat.executable | default(false)
+        fail_msg: The node needs age installed before configuration can be changed.
+    - name: Proxmox | Configuration Backup | Resolve the repository root on the controller
+      ansible.builtin.command:
+        argv: [/usr/bin/realpath, --, "{{ playbook_dir }}/../.."]
+      register: proxmox_backup_controller_root
+      changed_when: false
+      delegate_to: localhost
+      become: false
+    - name: Proxmox | Configuration Backup | Resolve the intended local output path
+      ansible.builtin.command:
+        argv: [/usr/bin/realpath, -m, --, "{{ proxmox_config_backup_directory }}"]
+      register: proxmox_backup_actual_destination
+      changed_when: false
+      delegate_to: localhost
+      become: false
+    - name: Proxmox | Configuration Backup | Restrict output to the repository's private output directory
+      ansible.builtin.assert:
+        that:
+          - >-
+            proxmox_backup_actual_destination.stdout ==
+            proxmox_backup_controller_root.stdout + '/.outputs/proxmox-config-backups'
+        fail_msg: Refusing an output path outside the expected private controller directory.
+    - name: Proxmox | Configuration Backup | Check the controller destination
+      ansible.builtin.stat:
+        path: "{{ proxmox_config_backup_directory }}"
+        follow: false
+      register: proxmox_backup_destination
+      delegate_to: localhost
+      become: false
+    - name: Proxmox | Configuration Backup | Refuse a symlinked output directory
+      ansible.builtin.assert:
+        that:
+          - not (proxmox_backup_destination.stat.islnk | default(false))
+    - name: Proxmox | Configuration Backup | Prepare a private controller directory
+      ansible.builtin.file:
+        path: "{{ proxmox_config_backup_directory }}"
+        state: directory
+        mode: '0700'
+      delegate_to: localhost
+      become: false
+    - name: Proxmox | Configuration Backup | Reserve a unique temporary path
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: proxmox-config-
+      register: proxmox_backup_scratch
+    - name: Proxmox | Configuration Backup | Stream config directly into encryption
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          set -euo pipefail
+          umask 077
+          paths=(etc/pve/corosync.conf etc/pve/user.cfg etc/pve/storage.cfg etc/network/interfaces)
+          for item in "${paths[@]}"; do test -r "/$item"; done
+          for item in etc/pve/priv etc/pve/datacenter.cfg etc/pve/domains.cfg etc/pve/firewall \
+            "etc/pve/nodes/$PVE_BACKUP_NODE" etc/hosts etc/resolv.conf etc/network/interfaces.d \
+            etc/ssh/sshd_config etc/ssh/sshd_config.d etc/chrony etc/sysctl.d etc/audit/rules.d \
+            etc/clamav etc/systemd/system root/.zshenv root/.zshrc root/.zsh_aliases root/.config/starship.toml; do
+            if [[ -e "/$item" || -L "/$item" ]]; then paths+=("$item"); fi
+          done
+          /usr/bin/tar -C / -cf - -- "${paths[@]}" | \
+            /usr/bin/age --encrypt --recipient "$PVE_BACKUP_RECIPIENT" -o "$PVE_BACKUP_ARCHIVE"
+          test -s "$PVE_BACKUP_ARCHIVE"
+      environment:
+        PVE_BACKUP_NODE: "{{ inventory_hostname }}"
+        PVE_BACKUP_RECIPIENT: "{{ proxmox_config_backup_recipient }}"
+        PVE_BACKUP_ARCHIVE: "{{ proxmox_backup_scratch.path }}/host-config.tar.age"
+      no_log: true
+    - name: Proxmox | Configuration Backup | Fetch only encrypted bytes
+      ansible.builtin.fetch:
+        src: "{{ proxmox_backup_scratch.path }}/host-config.tar.age"
+        dest: "{{ proxmox_config_backup_directory }}/{{ inventory_hostname }}-{{ proxmox_backup_scratch.path | basename }}.tar.age"
+        flat: true
+        validate_checksum: true
+        fail_on_missing: true
+      register: proxmox_backup_fetched
+    - name: Proxmox | Configuration Backup | Restrict archive permissions
+      ansible.builtin.file:
+        path: "{{ proxmox_backup_fetched.dest }}"
+        mode: '0600'
+      delegate_to: localhost
+      become: false
+  always:
+    - name: Proxmox | Configuration Backup | Remove temporary ciphertext from the node
+      ansible.builtin.file:
+        path: "{{ proxmox_backup_scratch.path }}"
+        state: absent
+      when: proxmox_backup_scratch is defined and proxmox_backup_scratch.path is defined

@@ -1,0 +1,52 @@
+---
+# Install only the client, not secrets, trust overrides, or any NAS configuration.
+- name: Validate the pinned TrueNAS API client release
+  ansible.builtin.assert:
+    that:
+      - workstation_dev_cli.truenas.version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+      - workstation_dev_cli.truenas.commit is match('^[0-9a-f]{40}$')
+
+- name: Ensure the user-local client parent directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+    - "{{ ansible_facts.user_dir }}/.local/share/sinless-toolchain"
+    - "{{ ansible_facts.user_dir }}/.local/bin"
+
+- name: Check the installed TrueNAS client source revision
+  ansible.builtin.command:
+    argv:
+      - "{{ workstation_truenas_venv }}/bin/python"
+      - -c
+      - "import importlib.metadata as m, json, sys; d=json.loads(m.distribution('truenas-api-client').read_text('direct_url.json') or '{}'); sys.exit(d.get('url') != 'https://github.com/truenas/api_client.git' or d.get('vcs_info', {}).get('commit_id') != sys.argv[1])"
+      - "{{ workstation_dev_cli.truenas.commit }}"
+  register: workstation_truenas_pin
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install the pinned TrueNAS API client in an isolated venv
+  ansible.builtin.pip:
+    name: "truenas-api-client @ git+https://github.com/truenas/api_client.git@{{ workstation_dev_cli.truenas.commit }}"
+    virtualenv: "{{ workstation_truenas_venv }}"
+    virtualenv_command: /usr/bin/python3 -m venv
+    extra_args: --force-reinstall
+  when:
+    - not ansible_check_mode
+    - workstation_truenas_pin.rc != 0
+
+- name: Install the midclt symlink without overwriting an unrelated file
+  ansible.builtin.file:
+    src: "{{ workstation_truenas_venv }}/bin/midclt"
+    dest: "{{ ansible_facts.user_dir }}/.local/bin/midclt"
+    state: link
+  when: not ansible_check_mode or workstation_truenas_pin.rc == 0
+
+- name: Verify the TrueNAS CLI without connecting to the NAS
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts.user_dir }}/.local/bin/midclt"
+      - --help
+  changed_when: false
+  when: not ansible_check_mode

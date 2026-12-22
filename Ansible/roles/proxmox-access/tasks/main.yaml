@@ -1,0 +1,100 @@
+---
+- name: Proxmox | Access | Require the selected inventory to include the ACL writer
+  ansible.builtin.assert:
+    that:
+      - proxmox_access_writer in groups.get('pve_nodes', [])
+      - proxmox_access_writer in ansible_play_hosts_all
+    fail_msg: Include the designated Proxmox writer when selecting the access phase.
+  run_once: true
+
+- name: Proxmox | Access | Reconcile only explicitly selected Proxmox identities
+  when: inventory_hostname == proxmox_access_writer
+  block:
+    - name: Proxmox | Access | Read the shared user catalog
+      ansible.builtin.include_vars:
+        file: "{{ role_path }}/../../group_vars/all/identity/30-users.yaml"
+        name: proxmox_access_identity_catalog
+      no_log: true
+
+    - name: Proxmox | Access | Read the existing Proxmox role catalog
+      ansible.builtin.include_vars:
+        file: "{{ role_path }}/../../group_vars/proxmox/roles.yaml"
+        name: proxmox_access_role_catalog
+
+    - name: Proxmox | Access | Read the existing Proxmox group catalog
+      ansible.builtin.include_vars:
+        file: "{{ role_path }}/../../group_vars/proxmox/groups.yaml"
+        name: proxmox_access_group_catalog
+
+    - name: Proxmox | Access | Read the existing Proxmox service user catalog
+      ansible.builtin.include_vars:
+        file: "{{ role_path }}/../../group_vars/proxmox/users.yaml"
+        name: proxmox_access_service_catalog
+      no_log: true
+
+    - name: Proxmox | Access | Validate opt-in selectors and operator identity
+      ansible.builtin.assert:
+        that:
+          - proxmox_access_operator == 'sinless777'
+          - >-
+            (proxmox_access_identity_catalog.users | selectattr('name', 'equalto', proxmox_access_operator)
+             | selectattr('state', 'equalto', 'present') | list | length) == 1
+          - proxmox_access_role_names is sequence and proxmox_access_role_names is not string and proxmox_access_role_names is not mapping
+          - proxmox_access_group_names is sequence and proxmox_access_group_names is not string and proxmox_access_group_names is not mapping
+          - proxmox_access_service_user_names is sequence and proxmox_access_service_user_names is not string and proxmox_access_service_user_names is not mapping
+          - proxmox_access_role_names | difference(proxmox_access_role_catalog.proxmox_roles.keys() | list) | length == 0
+          - proxmox_access_group_names | difference(proxmox_access_group_catalog.proxmox_groups.keys() | list) | length == 0
+          - proxmox_access_service_user_names | difference(proxmox_access_service_catalog.proxmox_users.keys() | list) | length == 0
+        fail_msg: Select existing Proxmox entries explicitly; the designated operator must exist in the shared catalog.
+
+    - name: Proxmox | Access | Prepare only non-secret authorized account fields
+      ansible.builtin.set_fact:
+        proxmox_access_request:
+          operator: "{{ proxmox_access_operator }}"
+          operator_comment: >-
+            {{ (proxmox_access_identity_catalog.users |
+                selectattr('name', 'equalto', proxmox_access_operator) | first).comment |
+                default('Infrastructure operator') }}
+          writer: "{{ proxmox_access_writer }}"
+          roles: >-
+            {%- set out = {} -%}
+            {%- for name in proxmox_access_role_names -%}
+            {%- set _ = out.update({name: proxmox_access_role_catalog.proxmox_roles[name].privileges}) -%}
+            {%- endfor -%}
+            {{ out }}
+          groups: >-
+            {%- set out = {} -%}
+            {%- for name in proxmox_access_group_names -%}
+            {%- set _ = out.update({name: proxmox_access_group_catalog.proxmox_groups[name].comment | default('')}) -%}
+            {%- endfor -%}
+            {{ out }}
+          service_users: >-
+            {%- set out = {} -%}
+            {%- for name in proxmox_access_service_user_names -%}
+            {%- set item = proxmox_access_service_catalog.proxmox_users[name] -%}
+            {%- set _ = out.update({name: {'realm': item.realm | default('pve'), 'groups': item.groups | default([]),
+                  'roles': item.roles | default([]), 'acl_path': item.acl_path | default('/'),
+                  'comment': item.description | default('')}}) -%}
+            {%- endfor -%}
+            {{ out }}
+      no_log: true
+
+    - name: Proxmox | Access | Compare cluster permissions and apply only missing grants
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -c
+          - "{{ lookup('ansible.builtin.file', role_path ~ '/files/reconcile.py') }}"
+          - "{{ 'preview' if ansible_check_mode else 'apply' }}"
+        stdin: "{{ proxmox_access_request | to_json }}"
+      register: proxmox_access_reconcile
+      check_mode: false
+      changed_when: >-
+        proxmox_access_reconcile.rc == 0 and
+        (proxmox_access_reconcile.stdout | from_json).changes | length > 0
+
+    - name: Proxmox | Access | Report approved changes or current state
+      ansible.builtin.debug:
+        msg:
+          mode: "{{ 'preview' if ansible_check_mode else 'applied' }}"
+          changes: "{{ (proxmox_access_reconcile.stdout | from_json).changes }}"

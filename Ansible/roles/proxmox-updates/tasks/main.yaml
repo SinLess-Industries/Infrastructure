@@ -1,0 +1,170 @@
+---
+- name: Proxmox | Guarded Updates | Read current node tasks
+  ansible.builtin.command:
+    argv: [pvenode, task, list, --source, active, --output-format, json]
+  register: proxmox_update_active
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Guarded Updates | Refuse an active maintenance or storage operation
+  ansible.builtin.assert:
+    that:
+      - >-
+        (proxmox_update_active.stdout | from_json
+         | selectattr('type', 'defined')
+         | selectattr('type', 'search', '(?i)vzdump|backup|migrat|replic|restore|aptupdate|upgrade')
+         | list | length) == 0
+    fail_msg: A competing backup, migration, restore, replication, or update is active.
+
+- name: Proxmox | Guarded Updates | Simulate without refreshing or installing packages
+  ansible.builtin.script:
+    cmd: update_plan.py
+    executable: /usr/bin/python3
+  environment:
+    LC_ALL: C
+  register: proxmox_update_simulation
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Guarded Updates | Read the planned packages and digest
+  ansible.builtin.set_fact:
+    proxmox_update_plan: "{{ proxmox_update_simulation.stdout | trim | from_json }}"
+
+- name: Proxmox | Guarded Updates | Show the exact package plan for approval
+  ansible.builtin.debug:
+    var: proxmox_update_plan
+
+- name: Proxmox | Guarded Updates | Apply a reviewed plan for one node
+  when:
+    - proxmox_updates_apply | bool
+    - not ansible_check_mode
+    - proxmox_update_plan.changes | length > 0
+  block:
+    - name: Proxmox | Guarded Updates | Require one node and the current plan digest
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - proxmox_updates_approved_digest == proxmox_update_plan.sha256
+          - proxmox_updates_verified_snapshots is sequence
+          - proxmox_updates_verified_snapshots is not string
+          - proxmox_updates_verified_snapshots is not mapping
+        fail_msg: Limit the run to one node and approve the exact digest from its preview.
+
+    - name: Proxmox | Guarded Updates | Read current guest inventory
+      ansible.builtin.command:
+        argv: [pvesh, get, /cluster/resources, --type, vm, --output-format, json]
+      register: proxmox_update_guests
+      changed_when: false
+
+    - name: Proxmox | Guarded Updates | Read the backup catalog
+      ansible.builtin.command:
+        argv:
+          - pvesh
+          - get
+          - "/nodes/{{ inventory_hostname }}/storage/{{ proxmox_updates_backup_storage }}/content"
+          - --content
+          - backup
+          - --output-format
+          - json
+      register: proxmox_update_backup_catalog
+      changed_when: false
+      no_log: true
+
+    - name: Proxmox | Guarded Updates | Read the current epoch time
+      ansible.builtin.command:
+        argv: [/usr/bin/date, +%s]
+      register: proxmox_update_now
+      changed_when: false
+
+    - name: Proxmox | Guarded Updates | Require a recent explicitly verified backup per guest
+      ansible.builtin.assert:
+        that:
+          - >-
+            (proxmox_update_backup_catalog.stdout | from_json
+             | selectattr('vmid', 'defined') | selectattr('vmid', 'equalto', item.vmid)
+             | selectattr('ctime', 'defined') | selectattr('ctime', 'ge', proxmox_update_backup_cutoff | int)
+             | selectattr('volid', 'defined') | selectattr('volid', 'in', proxmox_updates_verified_snapshots)
+             | list | length) > 0
+        fail_msg: "No recent operator-verified backup snapshot was found for guest {{ item.vmid }}."
+      vars:
+        proxmox_update_backup_cutoff: "{{ (proxmox_update_now.stdout | int) - ((proxmox_updates_backup_max_age_hours | int) * 3600) }}"
+      loop: >-
+        {{ proxmox_update_guests.stdout | from_json
+           | selectattr('node', 'equalto', inventory_hostname) | list }}
+      loop_control:
+        label: "{{ item.vmid }}"
+
+    - name: Proxmox | Guarded Updates | Require working LAN DNS before applying
+      ansible.builtin.import_tasks: verify-dns.yaml
+
+    - name: Proxmox | Guarded Updates | Capture encrypted config before changes
+      ansible.builtin.include_role:
+        name: proxmox-config-backup
+
+    - name: Proxmox | Guarded Updates | Recheck the package plan immediately before applying
+      ansible.builtin.script:
+        cmd: update_plan.py
+        executable: /usr/bin/python3
+      environment:
+        LC_ALL: C
+      register: proxmox_update_final_plan
+      changed_when: false
+
+    - name: Proxmox | Guarded Updates | Refuse a changed package plan
+      ansible.builtin.assert:
+        that:
+          - (proxmox_update_final_plan.stdout | trim | from_json).sha256 == proxmox_updates_approved_digest
+
+    - name: Proxmox | Guarded Updates | Apply without removals or config replacement
+      ansible.builtin.command:
+        argv:
+          - apt-get
+          - -y
+          - --no-remove
+          - --with-new-pkgs
+          - -o
+          - Dpkg::Options::=--force-confold
+          - upgrade
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+        LC_ALL: C
+
+    - name: Proxmox | Guarded Updates | Recheck cluster, network, and storage
+      ansible.builtin.include_role:
+        name: proxmox-live
+
+    - name: Proxmox | Guarded Updates | Verify LAN DNS after applying
+      ansible.builtin.import_tasks: verify-dns.yaml
+
+    - name: Proxmox | Guarded Updates | Recheck guest status
+      ansible.builtin.command:
+        argv: [pvesh, get, /cluster/resources, --type, vm, --output-format, json]
+      register: proxmox_update_guests_after
+      changed_when: false
+
+    - name: Proxmox | Guarded Updates | Stop if a previously running local guest changed state
+      ansible.builtin.assert:
+        that:
+          - >-
+            (proxmox_update_guests_after.stdout | from_json
+             | selectattr('vmid', 'equalto', item.vmid)
+             | selectattr('status', 'equalto', 'running') | list | length) == 1
+        fail_msg: "Previously running guest {{ item.vmid }} is no longer running."
+      loop: >-
+        {{ proxmox_update_guests.stdout | from_json
+           | selectattr('node', 'equalto', inventory_hostname)
+           | selectattr('status', 'equalto', 'running') | list }}
+      loop_control:
+        label: "{{ item.vmid }}"
+
+- name: Proxmox | Guarded Updates | Check whether the OS marked a reboot as required
+  ansible.builtin.stat:
+    path: /run/reboot-required
+  register: proxmox_update_reboot_required
+
+- name: Proxmox | Guarded Updates | Report reboot status without rebooting
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'The OS marks a reboot as required. Schedule and approve it separately.'
+         if proxmox_update_reboot_required.stat.exists
+         else 'No OS reboot marker; check the running kernel separately. This play never reboots.' }}

@@ -1,0 +1,5 @@
+---
+proxmox_exporter_release: "3.12.0"
+proxmox_exporter_venv: "/opt/proxmox-pve-exporter/{{ proxmox_exporter_release }}"
+proxmox_exporter_backend_port: 9222
+proxmox_exporter_management_port: 9221

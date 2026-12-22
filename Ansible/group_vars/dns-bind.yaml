@@ -1,0 +1,6 @@
+---
+bind_lan_cidr: 10.42.0.0/24
+bind_primary_ip: 10.42.0.253
+bind_secondary_ip: 10.42.0.254
+bind_host_zone: local.sinlessindustries.com
+bind_app_zone: apps.local.sinlessindustries.com

@@ -1,0 +1,75 @@
+---
+- name: Compile Ansible-owned Kubernetes values and optionally run a Terraform plan
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  vars_files:
+    - ../group_vars/kubernetes/defaults/20-versions-and-network.yaml
+    - ../group_vars/kubernetes/proxmox-stack.yaml
+  vars:
+    kubernetes_proxmox_phase: validate
+    kubernetes_proxmox_effective: "{{ kubernetes_proxmox | combine(kubernetes_proxmox_override | default({}), recursive=true) }}"
+    kubernetes_proxmox_root: "{{ playbook_dir }}/../../Terraform"
+    kubernetes_proxmox_state: "{{ lookup('ansible.builtin.env', 'HOME') }}/.cache/sinless-kubernetes-proxmox"
+    kubernetes_proxmox_wrapper: "{{ kubernetes_proxmox_root }}/run-with-sops.py"
+  tasks:
+    - name: Require an explicit plan phase; this entrypoint never applies
+      ansible.builtin.assert:
+        that:
+          - kubernetes_proxmox_phase in ['validate', 'plan']
+          - not (ansible_check_mode and kubernetes_proxmox_phase == 'plan')
+    - name: Validate and compile Kubernetes variables without contacting Proxmox
+      ansible.builtin.command:
+        argv: ["{{ ansible_playbook_python }}", "{{ playbook_dir }}/../files/kubernetes-proxmox-inputs.py"]
+        stdin: "{{ {'cluster': kubernetes_proxmox_effective, 'network': kubernetes_network_defaults, 'phase': kubernetes_proxmox_phase} | to_json }}"
+      check_mode: false
+      changed_when: false
+      register: kubernetes_proxmox_compiled
+    - name: Show selected Kubernetes networks and planned VM names
+      ansible.builtin.debug:
+        msg:
+          - "Pod network: {{ (kubernetes_proxmox_compiled.stdout | from_json).pod_cidr }}"
+          - "Service network: {{ (kubernetes_proxmox_compiled.stdout | from_json).service_cidr }}"
+          - "Nodes: {{ (kubernetes_proxmox_compiled.stdout | from_json).terraform.nodes.keys() | list }}"
+    - name: Create a private, disposable plan workspace
+      when: kubernetes_proxmox_phase == 'plan'
+      block:
+        - name: Keep generated inputs and plans outside the Git repository
+          ansible.builtin.file:
+            path: "{{ kubernetes_proxmox_state }}"
+            state: directory
+            mode: "0700"
+        - name: Create a private directory for this plan
+          ansible.builtin.tempfile:
+            state: directory
+            path: "{{ kubernetes_proxmox_state }}"
+            prefix: plan-
+          register: kubernetes_proxmox_plan_dir
+        - name: Write generated Terraform inputs without credentials
+          ansible.builtin.copy:
+            content: "{{ (kubernetes_proxmox_compiled.stdout | from_json).terraform | to_nice_json }}{{ '\n' }}"
+            dest: "{{ kubernetes_proxmox_plan_dir.path }}/cluster.tfvars.json"
+            mode: "0600"
+        - name: Initialize the dedicated Kubernetes R2 state without migration
+          ansible.builtin.command:
+            argv: ["{{ ansible_playbook_python }}", "{{ kubernetes_proxmox_wrapper }}", "--stack=kubernetes-proxmox", "init", "-input=false", "-reconfigure", "-lockfile=readonly", "-no-color"]
+          environment:
+            TF_DATA_DIR: "{{ kubernetes_proxmox_plan_dir.path }}/terraform-data"
+          changed_when: false
+        - name: Generate a locked plan without applying it
+          ansible.builtin.command:
+            argv: ["{{ ansible_playbook_python }}", "{{ kubernetes_proxmox_wrapper }}", "--stack=kubernetes-proxmox", "plan", "-input=false", "-no-color", "-lock-timeout=2m", "-var-file={{ kubernetes_proxmox_plan_dir.path }}/cluster.tfvars.json", "-out={{ kubernetes_proxmox_plan_dir.path }}/proposed.tfplan"]
+          environment:
+            TF_DATA_DIR: "{{ kubernetes_proxmox_plan_dir.path }}/terraform-data"
+          register: kubernetes_proxmox_plan
+          no_log: true
+          changed_when: false
+        - name: Restrict the saved plan file
+          ansible.builtin.file:
+            path: "{{ kubernetes_proxmox_plan_dir.path }}/proposed.tfplan"
+            mode: "0600"
+        - name: Report the reviewable plan location
+          ansible.builtin.debug:
+            msg: "Plan saved privately at {{ kubernetes_proxmox_plan_dir.path }}. Nothing was applied."

@@ -3,7 +3,7 @@
 # Proxmox Networking Configuration Tasks
 # =============================================================================
 # Configures network interfaces, bonds, and VLAN bridges using the complete
-# variable structure defined in group_vars/proxmox/networking.yaml
+# variable structure defined in group_vars/proxmox/networking/
 #
 # Variables consumed:
 #   - proxmox_node_interfaces: Management IPs per node

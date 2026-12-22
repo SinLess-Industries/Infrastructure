@@ -3,30 +3,20 @@ proxmox:
   vars:
     ansible_user: root
     ansible_python_interpreter: /usr/bin/python3
-    ansible_ssh_private_key_file: /home/sinless777/Projects/Infrastructure/.outputs/ssh/root/id_ed25519
     ansible_ssh_common_args: >-
-      -o StrictHostKeyChecking=no
-      -o UserKnownHostsFile=/dev/null
-      -o HostKeyAlgorithms=+ssh-rsa
-      -o PubkeyAcceptedAlgorithms=+ssh-rsa
-      -o CertificateFile=/home/sinless777/Projects/Infrastructure/.outputs/ssh/root/id_ed25519-cert.pub
-      -o IdentitiesOnly=yes
-      -o IdentityAgent=none
-    proxmox_cluster_name: Sinless-Games
-    proxmox_cluster_network: 10.10.10.0/24
+      -o StrictHostKeyChecking=yes
+      -o 'UserKnownHostsFile={{ inventory_dir }}/../files/proxmox/known_hosts {{ ssh_infrastructure_host_ca_known_hosts | default("~/.config/sinless-workstation/ssh-ca/known_hosts.infrastructure-ca") }}'
+      -o HostKeyAlgorithms={{ ssh_infrastructure_host_key_algorithms | default(["ssh-ed25519-cert-v01@openssh.com", "ssh-ed25519"]) | join(",") }}
+      -o BatchMode=yes
   children:
     pve_nodes:
       hosts:
         pve-01:
-          ansible_host: 10.10.10.14
-        # pve-02:
-        #   ansible_host: 10.10.10.15
+          ansible_host: pve-01.local.sinlessindustries.com
         pve-03:
-          ansible_host: 10.10.10.16
+          ansible_host: pve-03.local.sinlessindustries.com
         pve-04:
-          ansible_host: 10.10.10.17
-        pve-05:
-          ansible_host: 10.10.10.18
+          ansible_host: pve-04.local.sinlessindustries.com
 
     pve_bootstrap:
       hosts:
@@ -34,7 +24,5 @@ proxmox:
 
     pve_cluster_members:
       hosts:
-        # pve-02:
         pve-03:
         pve-04:
-        pve-05:

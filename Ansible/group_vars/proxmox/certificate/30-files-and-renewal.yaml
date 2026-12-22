@@ -1,0 +1,46 @@
+---
+# =============================================================================
+# Manual Certificate Configuration
+# =============================================================================
+
+# Use manually provided certificates
+proxmox_cert_manual: false
+
+# Path to manual certificate file (PEM format)
+# proxmox_cert_manual_path: "/path/to/cert.pem"
+
+# Path to manual private key file
+# proxmox_cert_manual_key_path: "/path/to/key.pem"
+
+# =============================================================================
+# Certificate Management
+# =============================================================================
+
+# Automatically renew certificates before expiration
+proxmox_cert_auto_renew: true
+
+# Days before expiration to trigger renewal
+proxmox_cert_renewal_threshold: 30
+
+# Certificate backup before replacement
+proxmox_cert_backup: true
+
+# Backup retention (number of old certificate versions to keep)
+proxmox_cert_backup_retention: 5
+
+# Restart Proxmox services after certificate update
+proxmox_cert_restart_services: true
+
+# =============================================================================
+# Certificate Locations (Read-only, for reference)
+# =============================================================================
+
+# Proxmox certificate storage directory
+proxmox_certs_base_dir: /etc/pve/nodes
+
+# Proxmox certificate file naming
+proxmox_cert_filename: "pve-ssl.pem"
+proxmox_key_filename: "pve-ssl.key"
+
+# Backup directory
+proxmox_cert_backup_dir: "/var/backups/proxmox-certs"

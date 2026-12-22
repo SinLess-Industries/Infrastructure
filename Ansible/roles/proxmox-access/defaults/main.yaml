@@ -1,0 +1,7 @@
+---
+# These selectors choose from existing group_vars, not a duplicate catalog.
+proxmox_access_writer: pve-01
+proxmox_access_operator: sinless777
+proxmox_access_role_names: []
+proxmox_access_group_names: []
+proxmox_access_service_user_names: []

@@ -1,0 +1,107 @@
+---
+- name: Proxmox | Certificates | Validate the requested phase and scope
+  ansible.builtin.assert:
+    that:
+      - inventory_hostname in proxmox_certificates_nodes
+      - ansible_host == proxmox_certificates_nodes[inventory_hostname]
+      - proxmox_certificates_environment in ['staging', 'production']
+      - proxmox_certificates_cluster_writer == 'pve-01'
+      - proxmox_certificates_plugin_id is match('^[a-zA-Z][a-zA-Z0-9_-]{1,31}$')
+      - proxmox_certificates_dns_delay | int >= 30
+      - proxmox_certificates_dns_delay | int <= 900
+      - not (proxmox_certificates_apply | bool) or proxmox_certificates_cluster_writer in ansible_play_hosts_all
+      - not (proxmox_certificates_issue | bool) or (proxmox_certificates_apply | bool)
+      - not (proxmox_certificates_apply | bool) or proxmox_certificates_environment != 'production' or (proxmox_certificates_allow_production | bool)
+      - not (proxmox_certificates_issue | bool) or proxmox_certificates_environment != 'staging' or (proxmox_certificates_allow_staging_install | bool)
+    fail_msg: >-
+      Verify the inventory and explicit ACME apply/issue settings. Include pve-01
+      when applying. Staging issuance installs an untrusted certificate and
+      requires separate opt-in; production changes require explicit approval.
+
+- name: Proxmox | Certificates | Compute deterministic ACME identifiers
+  ansible.builtin.set_fact:
+    proxmox_certificates_expected_fqdn: "{{ proxmox_certificates_nodes[inventory_hostname] }}"
+    proxmox_certificates_account: "sinlessindustries-{{ proxmox_certificates_environment }}"
+    proxmox_certificates_directory: >-
+      {{ 'https://acme-staging-v02.api.letsencrypt.org/directory'
+         if proxmox_certificates_environment == 'staging'
+         else 'https://acme-v02.api.letsencrypt.org/directory' }}
+
+- name: Proxmox | Certificates | Read node settings without making changes
+  ansible.builtin.command:
+    argv: [pvesh, get, "/nodes/{{ inventory_hostname }}/config", --output-format, json]
+  register: proxmox_certificates_node_config_result
+  changed_when: false
+  check_mode: false
+
+- name: Proxmox | Certificates | Check for an installed custom certificate
+  ansible.builtin.stat:
+    path: /etc/pve/local/pveproxy-ssl.pem
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  register: proxmox_certificates_custom_cert
+
+- name: Proxmox | Certificates | Parse existing ACME configuration
+  ansible.builtin.set_fact:
+    proxmox_certificates_current_config: "{{ proxmox_certificates_node_config_result.stdout | from_json }}"
+    proxmox_certificates_expected_domain: "{{ proxmox_certificates_expected_fqdn }},plugin={{ proxmox_certificates_plugin_id }}"
+    proxmox_certificates_expected_account: "account={{ proxmox_certificates_account }}"
+
+- name: Proxmox | Certificates | Calculate node configuration drift
+  ansible.builtin.set_fact:
+    proxmox_certificates_domain_matches: >-
+      {{ proxmox_certificates_current_config.get('acmedomain0', '') in
+         [proxmox_certificates_expected_domain, 'domain=' + proxmox_certificates_expected_domain] }}
+    proxmox_certificates_account_matches: >-
+      {{ proxmox_certificates_current_config.get('acme', '') == proxmox_certificates_expected_account }}
+    proxmox_certificates_extra_domains: >-
+      {{ proxmox_certificates_current_config.keys() | list
+         | select('match', '^acmedomain[1-5]$') | list }}
+
+- name: Proxmox | Certificates | Report certificate actions without credential access
+  ansible.builtin.debug:
+    msg:
+      fqdn: "{{ proxmox_certificates_expected_fqdn }}"
+      validation: Cloudflare DNS-01
+      endpoint: "{{ proxmox_certificates_environment }}"
+      account: "{{ proxmox_certificates_account }}"
+      plugin: "{{ proxmox_certificates_plugin_id }}"
+      change_settings: "{{ not (proxmox_certificates_domain_matches and proxmox_certificates_account_matches) }}"
+      installed_custom_certificate: "{{ proxmox_certificates_custom_cert.stat.exists }}"
+      existing_additional_domains: "{{ proxmox_certificates_extra_domains }}"
+      order_requested: "{{ proxmox_certificates_issue | bool }}"
+      live_changes_enabled: "{{ proxmox_certificates_apply | bool and not ansible_check_mode }}"
+
+- name: Proxmox | Certificates | Protect existing certificates and unrelated domains
+  ansible.builtin.assert:
+    that:
+      - proxmox_certificates_extra_domains | length == 0
+      - "'domains=' not in proxmox_certificates_current_config.get('acme', '')"
+      - >-
+        (proxmox_certificates_account_matches and proxmox_certificates_domain_matches)
+        or not ((proxmox_certificates_current_config.get('acme', '') | length > 0)
+                or (proxmox_certificates_current_config.get('acmedomain0', '') | length > 0)
+                or proxmox_certificates_custom_cert.stat.exists)
+        or (proxmox_certificates_allow_replace_existing | bool)
+    fail_msg: >-
+      Existing ACME settings or a custom certificate differ from the plan.
+      No implicit takeover is allowed. Review the existing configuration first;
+      multi-domain and legacy domain lists are deliberately not replaced by this role.
+  when: proxmox_certificates_apply | bool
+
+- name: Proxmox | Certificates | Prepare the cluster ACME account and DNS plugin
+  ansible.builtin.include_tasks:
+    file: cluster.yaml
+    apply:
+      delegate_to: "{{ proxmox_certificates_cluster_writer }}"
+  run_once: true
+  when:
+    - proxmox_certificates_apply | bool
+    - not ansible_check_mode
+
+- name: Proxmox | Certificates | Apply the reviewed per-node settings and certificate
+  ansible.builtin.include_tasks: node.yaml
+  when:
+    - proxmox_certificates_apply | bool
+    - not ansible_check_mode

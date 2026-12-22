@@ -1,82 +1,76 @@
 ---
-# =============================================================================
-# Playbook: configure-proxmox-node.yaml
-# -----------------------------------------------------------------------------
-# Purpose:
-#   Apply baseline configuration AND cluster orchestration to Proxmox VE nodes
-#   in a safe, deterministic order.
-#
-# Design guarantees:
-#   - Node hardening always runs first
-#   - Cluster bootstrap happens once
-#   - Join operations are serialized (REQUIRED by Proxmox)
-#   - Safe to re-run at any point
-# =============================================================================
-
-- name: Configure Proxmox VE nodes and cluster
-  hosts: proxmox
-  become: true
+- name: Proxmox | Existing Cluster Maintenance
+  hosts: pve_nodes
+  serial: 1
   gather_facts: false
-  timeout: 7200
-
-  vars:
-    proxmox_node_playbook: true
-    proxmox_join_only: false
-    ssh_role_manage_user_materials: false
-    # Permissions role defaults (normally from role defaults/main.yaml)
-    proxmox_permissions_enabled: true
-    proxmox_permissions_dev_mode: false
-    proxmox_api_token_output_dir: "{{ playbook_dir }}/../../.outputs/api-tokens"
-
+  become: false
+  any_errors_fatal: true
   vars_files:
-    - ../group_vars/all/ntp.yaml
-    - ../group_vars/all/chrony.yaml
-    - ../group_vars/proxmox/proxmox.yaml
-    - ../group_vars/proxmox/dns.yaml
-    - ../group_vars/proxmox/cluster.yaml
-    - ../group_vars/proxmox/certificate.yaml
-    - ../group_vars/proxmox/vault-certs.yaml
-    - ../group_vars/proxmox/networking.yaml
-    - ../group_vars/proxmox/storage.yaml
-    - ../group_vars/proxmox/sdn.yaml
-    - ../group_vars/all/ssh.yaml
-    - ../group_vars/all/users.yaml
-    - ../group_vars/proxmox/roles.yaml
-    - ../group_vars/proxmox/groups.yaml
-    - ../group_vars/proxmox/pools.yaml
-    - ../group_vars/proxmox/users.yaml
-    - ../group_vars/proxmox/vault-users.yaml
-
-  vars_prompt:
-    - name: proxmox_cluster_join_password
-      prompt: "Enter Proxmox cluster join password"
-      private: true
-      confirm: true
+    - ../group_vars/proxmox/live-cluster.yaml
+  vars:
+    proxmox_maintenance_apply: false
+    proxmox_phases: []
+    proxmox_maintenance_roles:
+      - {phase: time, role: proxmox-time, label: Time Synchronization}
+      - {phase: access, role: proxmox-access, label: Cluster Access}
+      - {phase: root-shell, role: proxmox-shell, label: Root Shell}
+      - {phase: certificates, role: proxmox-certificates, label: Management Certificates}
+      - {phase: proxmenux, role: proxmox-proxmenux, label: ProxMenux Console}
+      - {phase: exporter, role: proxmox-exporter, label: Prometheus Exporter}
+      - {phase: firewall, role: proxmox-firewall, label: Firewall}
+      - {phase: audit-logging, role: proxmox-audit-logging, label: Audit Logging}
 
   pre_tasks:
-    - name: Gather facts early with visible output
-      ansible.builtin.setup:
-        gather_timeout: 30
+    - name: Proxmox | Existing Cluster Maintenance | Validate the requested phases
+      ansible.builtin.assert:
+        that:
+          - proxmox_phases is sequence
+          - proxmox_phases is not string
+          - proxmox_phases is not mapping
+          - >-
+            (proxmox_phases | difference(
+              (proxmox_maintenance_roles | map(attribute='phase') | list) + ['config-backup']
+            ) | length) == 0
+          - (proxmox_phases | length == 0) or ansible_check_mode or (proxmox_maintenance_apply | bool)
+          - not (proxmox_maintenance_apply | bool) or (proxmox_phases | length > 0)
+          - "'access' not in proxmox_phases or 'pve-01' in ansible_play_hosts_all"
+        fail_msg: >-
+          Select named phases explicitly. Preview with --check. Apply only with
+          proxmox_maintenance_apply=true and a phase list. Access requires pve-01.
+      tags: [always]
+
+    - name: Proxmox | Live Cluster Audit | Stop applies when cluster views disagree
+      ansible.builtin.include_role:
+        name: proxmox-live
+        tasks_from: cluster-matrix.yaml
+        apply:
+          tags: [always]
+      when:
+        - proxmox_maintenance_apply | bool
+        - not ansible_check_mode
+      tags: [always]
 
   roles:
-    # -------------------------------------------------------------------------
-    # Phase 0: Gather facts early with timeout
-    # -------------------------------------------------------------------------
-    - role: ssh
-      when: not (proxmox_join_only | bool)
-      tags: [ssh, common]
-
-    - role: proxmox
-      vars:
-        proxmox_role_phases: "{{ ['cluster'] if (proxmox_join_only | bool) else ['node', 'cluster', 'hardware', 'certs', 'networking', 'storage', 'permissions'] }}"
-      tags: [proxmox]
+    - role: proxmox-live
+      tags: [always]
 
   tasks:
+    - name: Proxmox | Configuration Backup | Protect the node before any selected apply
+      ansible.builtin.include_role:
+        name: proxmox-config-backup
+      when: >-
+        'config-backup' in proxmox_phases or
+        ((proxmox_maintenance_apply | bool) and not ansible_check_mode)
+      tags: [always]
 
-    # - name: reboot Proxmox VE node if required
-    #   ansible.builtin.reboot:
-    #     msg: "Rebooting to apply Proxmox VE configuration changes"
-    #     pre_reboot_delay: 5
-    #     reboot_timeout: 6000
-    #     test_command: whoami
-    #   tags: [proxmox, node, reboot]
+    - name: "Proxmox | {{ proxmox_maintenance_phase.label }}"
+      ansible.builtin.include_role:
+        name: "{{ proxmox_maintenance_phase.role }}"
+        apply:
+          tags: [always]
+      loop: "{{ proxmox_maintenance_roles }}"
+      loop_control:
+        loop_var: proxmox_maintenance_phase
+        label: "{{ proxmox_maintenance_phase.label }}"
+      when: proxmox_maintenance_phase.phase in proxmox_phases
+      tags: [always]

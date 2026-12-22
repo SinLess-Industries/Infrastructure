@@ -1,0 +1,34 @@
+---
+- name: Render the private BIND pair for review only
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../group_vars/dns-bind.yaml
+  vars:
+    bind_listen_port: 1053
+  tasks:
+    - name: Create a private output directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: sinless-bind-stage-
+      register: bind_stage
+      changed_when: false
+      check_mode: false
+
+    - name: Render primary and secondary configurations
+      ansible.builtin.template:
+        src: ../templates/dns/bind-named.conf.j2
+        dest: "{{ bind_stage.path }}/{{ item.role }}.conf"
+        mode: "0600"
+      loop:
+        - {role: primary, address: "{{ bind_primary_ip }}"}
+        - {role: secondary, address: "{{ bind_secondary_ip }}"}
+      vars:
+        bind_server_role: "{{ item.role }}"
+        bind_server_ip: "{{ item.address }}"
+      check_mode: false
+
+    - name: Print the private staging directory
+      ansible.builtin.debug:
+        msg: "{{ bind_stage.path }}"
