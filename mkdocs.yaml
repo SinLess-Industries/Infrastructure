@@ -41,6 +41,8 @@ exclude_docs: |
   Dockerfile
   nginx.conf
   requirements.txt
+  sinless-desktop-checklist.md
+  infrastructure-audit-checklist.md
 
 # ------------------------------------------------------------------------------
 # Theme
