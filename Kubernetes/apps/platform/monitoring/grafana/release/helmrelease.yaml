@@ -54,6 +54,15 @@ spec:
         - name: Alertmanager
           orgId: 1
         datasources:
+        - name: Proxmox Prometheus
+          uid: proxmox-prometheus
+          type: prometheus
+          access: proxy
+          url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+          isDefault: false
+          jsonData:
+            httpMethod: POST
+            timeInterval: 60s
         - name: Prometheus
           uid: prometheus
           type: prometheus
