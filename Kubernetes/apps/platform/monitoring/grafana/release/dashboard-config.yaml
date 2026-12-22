@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-config
+  namespace: monitoring
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    dashboardProviders:
+      dashboardproviders.yaml:
+        apiVersion: 1
+        providers:
+        - name: sidecarProvider
+          orgId: 1
+          folder: ''
+          type: file
+          disableDeletion: false
+          allowUiUpdates: false
+          updateIntervalSeconds: 30
+          options:
+            path: /dashboards
+            foldersFromFilesStructure: true
+    sidecar:
+      dashboards:
+        enabled: true
+        searchNamespace: monitoring
+        label: grafana_dashboard
+        labelValue: '1'
+        folder: /dashboards
+        folderAnnotation: grafana_folder
+        provider:
+          name: sidecarProvider
+          orgid: 1
+          folder: ''
+          disableDelete: false
+          allowUiUpdates: false
+          foldersFromFilesStructure: true

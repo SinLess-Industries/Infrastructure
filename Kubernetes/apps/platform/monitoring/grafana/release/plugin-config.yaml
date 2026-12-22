@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-plugin-config
+  namespace: monitoring
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    env:
+      # Built in: Gauge visualization and PostgreSQL data source.
+      # These pins target the running Grafana 13.4, not the legacy chart's image.
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_ON_STARTUP: "true"
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-llm-app@1.3.0
+      GF_PLUGINS_PREINSTALL: >-
+        grafana-azure-monitor-datasource@13.2.0,
+        elasticsearch@12.10.0,
+        stackdriver@12.7.0,
+        grafana-postgresql-datasource@14.1.0,
+        grafana-github-datasource@2.13.0,
+        blackcowmoo-googleanalytics-datasource@0.3.2,
+        grafana-assistant-app@2.2.6,
+        nluecke-n8n-datasource@1.0.7,
+        ridgelinetechnologies-proxmoxve-datasource@1.0.9,
+        redis-datasource@2.2.0,
+        grafana-googlesheets-datasource,
+        marcusolsson-calendar-panel
+    envValueFrom:
+      GRAFANA_LLM_API_KEY:
+        secretKeyRef:
+          name: grafana-llm-credentials
+          key: GRAFANA_LLM_API_KEY

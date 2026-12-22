@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource-config
+  namespace: monitoring
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        deleteDatasources:
+        - name: Prometheus
+          orgId: 1
+        - name: Loki
+          orgId: 1
+        - name: Tempo
+          orgId: 1
+        - name: Pyroscope
+          orgId: 1
+        - name: Mimir
+          orgId: 1
+        - name: Alertmanager
+          orgId: 1
+        datasources:
+        - name: Proxmox Prometheus
+          uid: proxmox-prometheus
+          type: prometheus
+          access: proxy
+          url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+          isDefault: false
+          jsonData:
+            httpMethod: POST
+            timeInterval: 60s
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+          access: proxy
+          isDefault: true
+          editable: false
+          jsonData:
+            httpMethod: POST
+            manageAlerts: true
+            timeInterval: 30s
+        - name: Loki
+          uid: loki
+          type: loki
+          url: http://loki-read.monitoring.svc.cluster.local:3100
+          access: proxy
+          editable: false
+          jsonData:
+            maxLines: 1000
+            derivedFields:
+            - name: TraceID
+              matcherRegex: '"traceid":"([a-fA-F0-9]+)"'
+              datasourceUid: tempo
+              url: $${__value.raw}
+        - name: Tempo
+          uid: tempo
+          type: tempo
+          url: http://tempo-query-frontend.monitoring.svc.cluster.local:3100
+          access: proxy
+          editable: false
+          jsonData:
+            serviceMap:
+              datasourceUid: mimir
+            tracesToLogsV2:
+              datasourceUid: loki
+              spanStartTimeShift: -5m
+              spanEndTimeShift: 5m
+              filterByTraceID: true
+            tracesToMetrics:
+              datasourceUid: mimir
+              spanStartTimeShift: -5m
+              spanEndTimeShift: 5m
+            tracesToProfiles:
+              datasourceUid: pyroscope
+              profileTypeId: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+            search:
+              hide: false
+            nodeGraph:
+              enabled: true
+        - name: Pyroscope
+          uid: pyroscope
+          type: grafana-pyroscope-datasource
+          url: http://pyroscope.monitoring.svc.cluster.local:4040
+          access: proxy
+          editable: false
+        - name: Mimir
+          uid: mimir
+          type: prometheus
+          url: http://mimir-nginx.monitoring.svc.cluster.local/prometheus
+          access: proxy
+          editable: false
+          jsonData:
+            httpMethod: POST
+            manageAlerts: false
+            timeInterval: 30s
+            exemplarTraceIdDestinations:
+            - datasourceUid: tempo
+              name: trace_id
+        - name: Alertmanager
+          uid: alertmanager
+          type: alertmanager
+          url: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
+          access: proxy
+          editable: false
+          jsonData:
+            implementation: prometheus
+            handleGrafanaManagedAlerts: true
