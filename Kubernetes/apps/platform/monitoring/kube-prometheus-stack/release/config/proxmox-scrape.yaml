@@ -1,0 +1,51 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: proxmox-nodes
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: proxmox-nodes
+  metricsPath: /pve
+  scrapeInterval: 60s
+  scrapeTimeout: 15s
+  params:
+    cluster: ["0"]
+    node: ["1"]
+  staticConfigs:
+    - targets: ["pve-01.local.sinlessindustries.com"]
+      labels: {instance: pve-01}
+    - targets: ["pve-03.local.sinlessindustries.com"]
+      labels: {instance: pve-03}
+    - targets: ["pve-04.local.sinlessindustries.com"]
+      labels: {instance: pve-04}
+  relabelings:
+    - sourceLabels: [__address__]
+      targetLabel: __param_target
+    - targetLabel: __address__
+      replacement: proxmox-pve-exporter.monitoring.svc.cluster.local:9221
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: proxmox-cluster
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: proxmox-cluster
+  metricsPath: /pve
+  scrapeInterval: 60s
+  scrapeTimeout: 15s
+  params:
+    cluster: ["1"]
+    node: ["0"]
+  staticConfigs:
+    - targets: ["pve-03.local.sinlessindustries.com"]
+      labels: {instance: proxmox-cluster}
+  relabelings:
+    - sourceLabels: [__address__]
+      targetLabel: __param_target
+    - targetLabel: __address__
+      replacement: proxmox-pve-exporter.monitoring.svc.cluster.local:9221

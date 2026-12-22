@@ -18,11 +18,11 @@ spec:
     - istio-system/shared-edge
 
   hosts:
-    - grafana.sinlessgames.com
-    - kiali.sinlessgames.com
+    - grafana.sinlessindustries.com
+    - kiali.sinlessindustries.com
     - internal.sinlessgames.com
-    - prometheus.sinlessgames.com
-    - alert-manager.sinlessgames.com
+    - prometheus.sinlessindustries.com
+    - alert-manager.sinlessindustries.com
     - loki.sinlessgames.com
     - tempo.sinlessgames.com
     - mimir.sinlessgames.com
@@ -32,14 +32,14 @@ spec:
     - name: grafana
       match:
         - authority:
-            exact: grafana.sinlessgames.com
+            exact: grafana.sinlessindustries.com
         - authority:
             exact: internal.sinlessgames.com
       headers:
         request:
           set:
             X-Forwarded-Proto: "https"
-            X-Forwarded-Host: "grafana.sinlessgames.com"
+            X-Forwarded-Host: "grafana.sinlessindustries.com"
         response:
           set:
             X-Frame-Options: "DENY"
@@ -60,7 +60,7 @@ spec:
     - name: kiali-root
       match:
         - authority:
-            exact: kiali.sinlessgames.com
+            exact: kiali.sinlessindustries.com
           uri:
             exact: /
       rewrite:
@@ -81,7 +81,7 @@ spec:
     - name: kiali
       match:
         - authority:
-            exact: kiali.sinlessgames.com
+            exact: kiali.sinlessindustries.com
           uri:
             prefix: /kiali
       headers:
@@ -100,7 +100,7 @@ spec:
     - name: prometheus
       match:
         - authority:
-            exact: prometheus.sinlessgames.com
+            exact: prometheus.sinlessindustries.com
       headers:
         response:
           set:
@@ -117,7 +117,7 @@ spec:
     - name: alertmanager
       match:
         - authority:
-            exact: alert-manager.sinlessgames.com
+            exact: alert-manager.sinlessindustries.com
       headers:
         response:
           set:

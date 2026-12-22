@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxmox-pve-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: proxmox-pve-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: proxmox-pve-exporter
+      annotations:
+        sidecar.istio.io/inject: "false"
+    spec:
+      automountServiceAccountToken: false
+      hostAliases:
+        - ip: "10.42.0.63"
+          hostnames: [pve-01.local.sinlessindustries.com]
+        - ip: "10.42.0.65"
+          hostnames: [pve-03.local.sinlessindustries.com]
+        - ip: "10.42.0.49"
+          hostnames: [pve-04.local.sinlessindustries.com]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Mi
+      containers:
+        - name: exporter
+          image: docker.io/prompve/prometheus-pve-exporter:3.12.0@sha256:e49466559449074596e762dd09c9a76c9be9b6a1ffacf7bc8ceb827169cb180e
+          args: ["--web.listen-address=0.0.0.0:9221"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          envFrom:
+            - secretRef:
+                name: proxmox-exporter-credentials
+          env:
+            - name: PVE_VERIFY_SSL
+              value: "true"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - name: metrics
+              containerPort: 9221
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxmox-pve-exporter
+  namespace: monitoring
+spec:
+  selector:
+    app.kubernetes.io/name: proxmox-pve-exporter
+  ports:
+    - name: metrics
+      port: 9221
+      targetPort: metrics
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: proxmox-pve-exporter
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: proxmox-pve-exporter
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              prometheus: kube-prometheus-stack-prometheus
+      ports:
+        - protocol: TCP
+          port: 9221
+  egress:
+    - to:
+        - ipBlock: {cidr: 10.42.0.63/32}
+        - ipBlock: {cidr: 10.42.0.65/32}
+        - ipBlock: {cidr: 10.42.0.49/32}
+      ports:
+        - protocol: TCP
+          port: 8006

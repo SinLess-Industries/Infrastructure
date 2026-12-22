@@ -1,0 +1,181 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alloy-config
+  namespace: monitoring
+data:
+  config.alloy: |
+    // Discover pods in the foundation namespaces only.
+    discovery.kubernetes "foundation" {
+      role = "pod"
+      namespaces {
+        names = ["kube-system", "istio-system", "networking", "tunnel-system", "longhorn-system"]
+      }
+    }
+
+    // Attach namespace, pod, and container labels to log streams.
+    discovery.relabel "foundation" {
+      targets = discovery.kubernetes.foundation.targets
+      rule {
+        target_label = "layer"
+        replacement  = "foundation"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label = "container"
+      }
+    }
+
+    // Tail pod logs through the Kubernetes API; no host log mount.
+    loki.source.kubernetes "foundation" {
+      targets = discovery.relabel.foundation.output
+      forward_to = [loki.process.foundation.receiver]
+    }
+
+    // Drop potentially sensitive lines and avoid replaying older logs.
+    loki.process "foundation" {
+      stage.drop {
+        expression = "(?i)(authorization|api[_-]?key|access[_-]?token|password|credential|bearer)"
+        drop_counter_reason = "potential_secret"
+      }
+      stage.drop {
+        older_than = "15m"
+        drop_counter_reason = "older_than_cutover_window"
+      }
+      forward_to = [loki.write.private.receiver]
+    }
+
+    // Platform workloads, including their current runtime namespaces.
+    // Missing namespaces are picked up when they are created.
+    discovery.kubernetes "platform" {
+      role = "pod"
+      namespaces {
+        names = [
+          "automation",
+          "data-services",
+          "flux-system",
+          "gitops",
+          "monitoring",
+          "observability-r2",
+          "operations",
+          "private-docs",
+          "security",
+          "storage",
+          "velero",
+        ]
+      }
+    }
+
+    // Attach namespace, pod, and container labels to log streams.
+    discovery.relabel "platform" {
+      targets = discovery.kubernetes.platform.targets
+      rule {
+        target_label = "layer"
+        replacement  = "platform"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label = "container"
+      }
+    }
+
+    // Tail pod logs through the Kubernetes API; no host log mount.
+    loki.source.kubernetes "platform" {
+      targets = discovery.relabel.platform.output
+      forward_to = [loki.process.platform.receiver]
+    }
+
+    // Drop potentially sensitive lines and avoid replaying older logs.
+    loki.process "platform" {
+      stage.drop {
+        expression = "(?i)(authorization|api[_-]?key|access[_-]?token|password|credential|bearer)"
+        drop_counter_reason = "potential_secret"
+      }
+      stage.drop {
+        older_than = "15m"
+        drop_counter_reason = "older_than_cutover_window"
+      }
+      forward_to = [loki.write.private.receiver]
+    }
+
+    // Send logs to the private Loki service under the production tenant.
+    loki.write "private" {
+      endpoint {
+        url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+        tenant_id = "sinless-prod"
+      }
+    }
+
+    // Scrape known platform endpoints without scraping Kubernetes targets twice.
+    prometheus.scrape "platform" {
+      scrape_interval = "30s"
+      scrape_timeout  = "10s"
+      targets = [
+        {"__address__" = "grafana.monitoring.svc.cluster.local:80", "job" = "platform-grafana", "namespace" = "monitoring", "layer" = "platform"},
+        {"__address__" = "loki.monitoring.svc.cluster.local:3100", "job" = "platform-loki", "namespace" = "monitoring", "layer" = "platform"},
+        {"__address__" = "tempo.monitoring.svc.cluster.local:3200", "job" = "platform-tempo", "namespace" = "monitoring", "layer" = "platform"},
+        {"__address__" = "mimir.monitoring.svc.cluster.local:9009", "job" = "platform-mimir", "namespace" = "monitoring", "layer" = "platform"},
+        {"__address__" = "grafana-mysql-10g-mysql-headless.monitoring.svc.cluster.local:9104", "job" = "platform-mysql", "namespace" = "monitoring", "layer" = "platform"},
+        {"__address__" = "velero.velero.svc.cluster.local:8085", "job" = "platform-velero", "namespace" = "velero", "layer" = "platform"},
+      ]
+      forward_to = [prometheus.remote_write.platform.receiver]
+    }
+
+    // Tag and scrape Flux and KubeBlocks pods on their named metrics ports.
+    discovery.relabel "platform_exporters" {
+      targets = discovery.kubernetes.platform.targets
+      rule {
+        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_container_port_name"]
+        regex         = "flux-system;http-prom|data-services;metrics"
+        action        = "keep"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        regex         = "(.*)"
+        replacement   = "platform-$1"
+        target_label  = "job"
+      }
+      rule {
+        target_label = "layer"
+        replacement  = "platform"
+      }
+    }
+
+    prometheus.scrape "platform_exporters" {
+      scrape_interval = "30s"
+      scrape_timeout  = "10s"
+      targets         = discovery.relabel.platform_exporters.output
+      forward_to      = [prometheus.remote_write.platform.receiver]
+    }
+
+    prometheus.remote_write "platform" {
+      endpoint {
+        url     = "http://mimir.monitoring.svc.cluster.local:9009/api/v1/push"
+        // Keep platform exporters from exhausting the main tenant series budget.
+        headers = {"X-Scope-OrgID" = "sinless-platform"}
+      }
+    }
