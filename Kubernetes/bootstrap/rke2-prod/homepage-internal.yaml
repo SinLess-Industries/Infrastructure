@@ -1,0 +1,496 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: operations
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    istio-injection: disabled
+    topology.kubernetes.io/environment: prod
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: homepage-internal
+  namespace: flux-system
+spec:
+  interval: 10m
+  timeout: 5m
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: infrastructure
+  path: ./Kubernetes/apps/platform/operations/homepage/release
+  healthChecks:
+  - apiVersion: apps/v1
+    kind: Deployment
+    name: homepage
+    namespace: operations
+  patches:
+  - target:
+      kind: VirtualService
+      name: homepage
+    patch: "$patch: delete\napiVersion: networking.istio.io/v1\nkind: VirtualService\n\
+      metadata:\n  name: homepage\n  namespace: operations"
+  - target:
+      kind: DestinationRule
+      name: homepage
+    patch: "$patch: delete\napiVersion: networking.istio.io/v1\nkind: DestinationRule\n\
+      metadata:\n  name: homepage\n  namespace: operations"
+  - target:
+      kind: PeerAuthentication
+      name: homepage-strict-mtls
+    patch: "$patch: delete\napiVersion: security.istio.io/v1\nkind: PeerAuthentication\n\
+      metadata:\n  name: homepage-strict-mtls\n  namespace: operations"
+  - target:
+      kind: Deployment
+      name: homepage
+      namespace: operations
+    patch: |
+             apiVersion: apps/v1
+             kind: Deployment
+             metadata:
+               name: homepage
+               namespace: operations
+             spec:
+               template:
+                 metadata:
+                   annotations:
+                     sidecar.istio.io/inject: 'false'
+                     sinlessindustries.com/dashboard-theme: neon-rain-1
+                     sinlessindustries.com/branding: sinless-industries-2
+                     sinlessindustries.com/service-tiles: 0c244421fe75
+                 spec:
+                   containers:
+                   - name: homepage
+                     image: ghcr.io/gethomepage/homepage@sha256:4bc3722255a9265326a963ec0897fd4281a3431f7506e0b4f72dd51187f2242f
+                     env:
+                     - name: HOMEPAGE_AUTH_ENABLED
+                       value: 'true'
+                     - name: HOMEPAGE_EXTERNAL_URL
+                       value: https://homepage.${SINLESS_INDUSTRIES_DOMAIN}
+                     - name: HOMEPAGE_ALLOWED_HOSTS
+                       value: homepage.${SINLESS_INDUSTRIES_DOMAIN},homepage.operations.svc,homepage.operations.svc.cluster.local
+                     - name: HOMEPAGE_AUTH_PASSWORD
+                       valueFrom:
+                         secretKeyRef:
+                           name: homepage-native-auth
+                           key: HOMEPAGE_AUTH_PASSWORD
+                     - name: HOMEPAGE_AUTH_SECRET
+                       valueFrom:
+                         secretKeyRef:
+                           name: homepage-native-auth
+                           key: HOMEPAGE_AUTH_SECRET
+                     - name: HOMEPAGE_VAR_PVE_USER
+                       valueFrom:
+                         secretKeyRef:
+                           name: homepage-proxmox-widget
+                           key: HOMEPAGE_VAR_PVE_USER
+                     - name: HOMEPAGE_VAR_PVE_TOKEN
+                       valueFrom:
+                         secretKeyRef:
+                           name: homepage-proxmox-widget
+                           key: HOMEPAGE_VAR_PVE_TOKEN
+  - target:
+      kind: ConfigMap
+      name: homepage-config
+      namespace: operations
+    patch: |
+             apiVersion: v1
+             kind: ConfigMap
+             metadata:
+               name: homepage-config
+               namespace: operations
+             data:
+               settings.yaml: |
+                 title: SinLess Industries
+                 showStats: true
+                 theme: dark
+                 color: slate
+                 cardBlur: md
+                 groupsInitiallyCollapsed: false
+                 headerStyle: boxed
+                 background:
+                   image: /_theme/neon-rain.webp
+                   brightness: 60
+                   opacity: 32
+                 layout:
+                   Storage & Backups:
+                     style: row
+                     columns: 3
+                     initiallyCollapsed: false
+                   Virtualization:
+                     style: row
+                     columns: 3
+                     initiallyCollapsed: false
+                   Monitoring:
+                     style: row
+                     columns: 3
+                     initiallyCollapsed: false
+                   Logs & Traces:
+                     style: row
+                     columns: 3
+                     initiallyCollapsed: false
+                   Dashboard & Automation:
+                     style: row
+                     columns: 2
+                     initiallyCollapsed: false
+                   My Websites:
+                     initiallyCollapsed: true
+                   Developer:
+                     initiallyCollapsed: true
+                   Documentation:
+                     initiallyCollapsed: true
+                   Cloud:
+                     initiallyCollapsed: true
+                   Tools:
+                     initiallyCollapsed: true
+                   Ai:
+                     initiallyCollapsed: true
+                   Work:
+                     initiallyCollapsed: true
+                   School & Education:
+                     initiallyCollapsed: true
+                   Calculators:
+                     initiallyCollapsed: true
+                   Personal:
+                     initiallyCollapsed: true
+                   Social:
+                     initiallyCollapsed: true
+                   Entertainment:
+                     initiallyCollapsed: true
+                   Anime:
+                     initiallyCollapsed: true
+                   Manga:
+                     initiallyCollapsed: true
+                 quicklaunch:
+                   searchDescriptions: true
+                   hideInternetSearch: false
+                   showSearchSuggestions: true
+                   hideVisitURL: false
+                   provider: google
+                   hideVersion: true
+                 providers:
+                   longhorn:
+                     url: http://longhorn-frontend.kube-system.svc.cluster.local
+                 useEqualHeights: true
+                 maxGroupColumns: 4
+               services.yaml: |
+                 - Storage & Backups:
+                   - TrueNAS:
+                       href: https://truenas.local.${SINLESS_INDUSTRIES_DOMAIN}
+                       description: NAS administration (LAN only)
+                       icon: truenas.png
+                   - Longhorn:
+                       description: Private management UI; not published
+                       icon: longhorn.png
+                   - Garage:
+                       href: https://garage.${SINLESS_INDUSTRIES_DOMAIN}/ui/
+                       description: Planned UI; not published
+                       icon: si-garage
+                 - Virtualization:
+                   - Proxmox pve-01:
+                       href: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                       description: Proxmox VE node pve-01 - 10.10.10.14
+                       icon: proxmox.png
+                       widget:
+                         type: proxmox
+                         url: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                         username: '{{HOMEPAGE_VAR_PVE_USER}}'
+                         password: '{{HOMEPAGE_VAR_PVE_TOKEN}}'
+                         node: pve-01
+                   - Proxmox pve-03:
+                       href: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                       description: Proxmox VE node pve-03 - 10.10.10.16
+                       icon: proxmox.png
+                       widget:
+                         type: proxmox
+                         url: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                         username: '{{HOMEPAGE_VAR_PVE_USER}}'
+                         password: '{{HOMEPAGE_VAR_PVE_TOKEN}}'
+                         node: pve-03
+                   - Proxmox pve-04:
+                       href: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                       description: Proxmox VE node pve-04 - 10.10.10.17
+                       icon: proxmox.png
+                       widget:
+                         type: proxmox
+                         url: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                         username: '{{HOMEPAGE_VAR_PVE_USER}}'
+                         password: '{{HOMEPAGE_VAR_PVE_TOKEN}}'
+                         node: pve-04
+                 - Monitoring:
+                   - Grafana:
+                       href: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}
+                       description: Public HTTPS; sign-in required
+                       icon: grafana.png
+                   - Prometheus:
+                       href: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}/explore
+                       description: Private metrics via Grafana Explore
+                       icon: prometheus.png
+                   - Alertmanager:
+                       href: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}/alerting/list
+                       description: Private alerts via Grafana Alerting
+                       icon: alertmanager.png
+                   - OpenCost:
+                       href: https://opencost.${SINLESS_INDUSTRIES_DOMAIN}
+                       description: Planned UI; not published
+                       icon: opencost.png
+                   - Kiali:
+                       href: https://kiali.${SINLESS_INDUSTRIES_DOMAIN}
+                       description: Planned UI; not published
+                       icon: kiali.png
+                 - Logs & Traces:
+                   - Loki:
+                       href: 'https://grafana.${SINLESS_INDUSTRIES_DOMAIN}/explore?schemaVersion=1&panes=%7B%22obs%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D'
+                       description: Private logs via Grafana Explore
+                       icon: loki.png
+                   - Tempo:
+                       href: 'https://grafana.${SINLESS_INDUSTRIES_DOMAIN}/explore?schemaVersion=1&panes=%7B%22obs%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D'
+                       description: Private traces via Grafana Explore
+                       icon: tempo.png
+                   - Mimir:
+                       href: 'https://grafana.${SINLESS_INDUSTRIES_DOMAIN}/explore?schemaVersion=1&panes=%7B%22obs%22%3A%7B%22datasource%22%3A%22mimir%22%2C%22queries%22%3A%5B%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D'
+                       description: Private metrics via Grafana Explore
+                       icon: si-grafana
+                 - Dashboard & Automation:
+                   - Homepage:
+                       href: https://homepage.${SINLESS_INDUSTRIES_DOMAIN}
+                       description: Central dashboard for SinLess Games
+                       icon: homepage.png
+                   - n8n:
+                       href: https://n8n.${SINLESS_INDUSTRIES_DOMAIN}
+                       description: Planned UI; not published
+                       icon: n8n.png
+               proxmox.yaml: |-
+                 - pve-01:
+                     url: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                     node: pve-01
+                 - pve-03:
+                     url: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                     node: pve-03
+                 - pve-04:
+                     url: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
+                     node: pve-04
+               bookmarks.yaml: |
+                 - My Websites:
+                   - Helix Ai:
+                     - abbr: Helix
+                       href: https://helixaibot.com/
+                   - Sinless Games:
+                     - abbr: SLG
+                       href: https://${SINLESS_GAMES_DOMAIN}/
+                 - Developer:
+                   - Github:
+                     - icon: si-github
+                       href: https://github.com/
+                   - Personal-Github:
+                     - icon: si-github
+                       href: https://github.com/Sinless777?tab=repositories
+                   - SinLess-Games-Github:
+                     - icon: si-github
+                       href: https://github.com/orgs/SinLess-Games/repositories
+                   - SinLess-Games-Enterprise-Github:
+                     - icon: si-github
+                       href: https://github.com/enterprises/sinlessgamesllc
+                   - GitLab:
+                     - icon: gitlab.svg
+                       href: https://gitlab.sinlessgamesllc.com/
+                   - Bitbucket:
+                     - icon: si-bitbucket-#0052CC
+                       href: https://bitbucket.org/
+                 - Documentation:
+                   - Awesome-Prometheus-Rules:
+                     - href: https://samber.github.io/awesome-prometheus-alerts/
+                       icon: prometheus.svg
+                   - Proxmox Helper Scripts:
+                     - href: https://community-scripts.github.io/ProxmoxVE/
+                       icon: proxmox.svg
+                 - Cloud:
+                   - Cloudflare:
+                     - icon: cloudflare.svg
+                       href: https://dash.cloudflare.com/
+                   - Cloudflare-Dash:
+                     - icon: cloudflare.svg
+                       href: https://dash.cloudflare.com/
+                   - Cloudflare-Zero-Trust:
+                     - icon: cloudflare-zero-trust.svg
+                       href: https://one.dash.cloudflare.com/9517bf561f1f713ab87d1523193c7cc5/home
+                   - AWS:
+                     - icon: aws.svg
+                       href: https://aws.amazon.com/
+                   - GCP:
+                     - icon: google-cloud-platform.svg
+                       href: https://cloud.google.com/
+                   - Azure:
+                     - icon: microsoft-azure.svg
+                       href: https://azure.microsoft.com/
+                   - Linode:
+                     - icon: linode.svg
+                       href: https://www.linode.com/
+                   - DigitalOcean:
+                     - icon: digital-ocean.svg
+                       href: https://www.digitalocean.com/
+                   - Vercel:
+                     - icon: vercel.svg
+                       href: https://vercel.com/sinlessgames-projects/helix/
+                 - Tools:
+                   - Desktop Commander:
+                     - href: https://mcp.desktopcommander.app/
+                       abbr: DC
+                       description: Remote desktop tools
+                   - Docker:
+                     - icon: docker.svg
+                       href: https://www.docker.com/
+                   - Kubernetes:
+                     - icon: kubernetes.svg
+                       href: https://kubernetes.io/
+                   - Terraform:
+                     - icon: terraform.svg
+                       href: https://www.terraform.io/
+                   - Ansible:
+                     - icon: ansible.svg
+                       href: https://www.ansible.com/
+                   - Helm:
+                     - icon: helm.svg
+                       href: https://helm.sh/
+                 - Ai:
+                   - ChatGPT:
+                     - abbr: GPT
+                       href: https://chat.openai.com/
+                   - CrushOn AI:
+                     - abbr: COAI
+                       href: https://crushon.ai/
+                   - OniiChat:
+                     - abbr: OC
+                       href: https://oniichat.com/
+                 - Work:
+                   - Nuclino:
+                     - abbr: NUC
+                       href: https://app.nuclino.com/
+                   - Stackoverflow:
+                     - icon: si-stackoverflow-#F58025
+                       href: https://stackoverflow.com
+                 - School & Education:
+                   - Fullsail One:
+                     - abbr: FS1
+                       href: https://one.fullsail.edu/
+                   - Fullsail Class:
+                     - abbr: FSC
+                       href: https://online.fullsail.edu/
+                   - Software Downloads:
+                     - abbr: FS-SD
+                       href: https://portal.azure.com/?Microsoft_Azure_Education_correlationId=7ab8c7ce-1069-49da-92be-45f349b1e5ba#view/Microsoft_Azure_Education/EducationMenuBlade/~/overview
+                   - Github Learning:
+                     - abbr: GH-L
+                       href: https://education.github.com/learner/learn
+                   - Linkedin Learning:
+                     - abbr: LL
+                       href: https://www.linkedin.com/learning/
+                   - Packt Classes Owned:
+                     - abbr: PKT
+                       href: https://subscription.packtpub.com/owned
+                   - HackTheBox:
+                     - abbr: HTB
+                       href: https://account.hackthebox.com/dashboard
+                   - HackTheBox Academy:
+                     - abbr: HTB-A
+                       href: https://academy.hackthebox.com/dashboard
+                 - Calculators:
+                   - Desmos:
+                     - icon: desmos.svg
+                       href: https://www.desmos.com/calculator
+                   - WolframAlpha:
+                     - icon: wolframalpha.svg
+                       href: https://www.wolframalpha.com/
+                 - Personal:
+                   - Onedrive:
+                     - icon: sh-microsoft-onedrive
+                       href: https://onedrive.live.com/?id=root&cid=3EFDE119CBC03E98/
+                   - Google Drive:
+                     - icon: google-drive.svg
+                       href: https://drive.google.com/drive/home
+                   - Ascend Mental Health:
+                     - abbr: AMH
+                       href: https://www.valant.io/myio/AscendLLC/home
+                 - Social:
+                   - Reddit:
+                     - icon: reddit.svg
+                       href: https://reddit.com/
+                   - Twitter:
+                     - icon: twitter.svg
+                       href: https://twitter.com/
+                   - Facebook:
+                     - icon: facebook.svg
+                       href: https://facebook.com/
+                   - LinkedIn:
+                     - icon: linkedin.svg
+                       href: https://www.linkedin.com/
+                   - Threads:
+                     - abbr: TRD
+                       href: https://www.threads.net/
+                   - Instagram:
+                     - abbr: INS
+                       href: https://instagram.com
+                   - The Cage:
+                     - abbr: TC
+                       href: https://thecage.co/
+                   - Tumblr:
+                     - abbr: TMBR
+                       href: https://www.tumblr.com/
+                 - Entertainment:
+                   - YouTube:
+                     - icon: youtube.svg
+                       href: https://youtube.com/
+                   - YouTube-Music:
+                     - icon: youtube-music.svg
+                       href: https://music.youtube.com/
+                   - Netflix:
+                     - icon: netflix.svg
+                       href: https://www.netflix.com/
+                   - Hulu:
+                     - icon: sh-hulu
+                       href: https://www.hulu.com/
+                   - Spotify:
+                     - icon: spotify.svg
+                       href: https://spotify.com/
+                   - Apple-Music:
+                     - icon: si-applemusic-#FA243C
+                       href: https://music.apple.com/
+                   - F2 Movies:
+                     - icon: f2movies.svg
+                       href: https://f2movies.to/
+                   - FMHY-Piracy-Guide:
+                     - abbr: FMHY
+                       href: https://fmhy.net/videopiracyguide/
+                 - Anime:
+                   - aniwave:
+                     - abbr: AW
+                       href: https://aniwaves.ru
+                   - Kiss Anime:
+                     - abbr: KA
+                       href: https://kissanime.com.ru
+                   - gogoanime:
+                     - abbr: GGA
+                       href: https://gogoanimes.cv
+                   - Livechart:
+                     - abbr: LC
+                       href: https://www.livechart.me/
+                   - Nyaa:
+                     - abbr: nyaa
+                       href: https://nyaa.si/
+                   - SeaDex:
+                     - abbr: SD
+                       href: https://releases.moe/
+                   - Crunchyroll:
+                     - abbr: CR
+                       href: https://crunchyroll.com
+                 - Manga:
+                   - Hentai2Read:
+                     - abbr: H2R
+                       href: https://hentai2read.com/
+               widgets.yaml: |
+                 - datetime:
+                     text_size: xl
+                     format:
+                       timeStyle: short
+                       hourCycle: h23

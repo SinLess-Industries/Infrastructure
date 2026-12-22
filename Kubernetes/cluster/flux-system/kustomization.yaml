@@ -12,3 +12,9 @@ resources:
   - notification-controller.yaml
   - source-controller.yaml
   - source-watcher.yaml
+patches:
+  - path: sops-age-kubernetes.patch.yaml
+    target:
+      kind: Deployment
+      name: kustomize-controller
+      namespace: flux-system
