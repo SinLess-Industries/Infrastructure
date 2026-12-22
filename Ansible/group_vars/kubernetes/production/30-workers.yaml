@@ -95,8 +95,7 @@ kubernetes_worker_scheduling_policy:
   control_plane_workloads: false
   gpu_workloads_require_toleration: true
   prefer_spread_across_proxmox_hosts: true
-  avoid_heavy_workloads_on:
-    - "pve-05"
+  avoid_heavy_workloads_on: []
 
 kubernetes_worker_heavy_workload_pools:
   - "observability"

@@ -1,0 +1,188 @@
+---
+- name: Require the complete three-server, five-worker inventory
+  ansible.builtin.assert:
+    that:
+      - rke2_failover_servers | unique | length == 3
+      - rke2_failover_nodes | unique | length == 8
+      - rke2_failover_servers | difference(rke2_failover_nodes) | length == 0
+      - rke2_failover_ips | unique | length == 3
+
+- name: Check authenticated readiness through the VIP before the drill
+  ansible.builtin.command:
+    argv: "{{ rke2_failover_kube + ['--request-timeout=4s', 'get', '--raw=/readyz'] }}"
+  delegate_to: "{{ rke2_failover_servers[0] }}"
+  register: rke2_failover_ready
+  changed_when: false
+  failed_when: rke2_failover_ready.rc != 0 or (rke2_failover_ready.stdout | trim) != 'ok'
+
+- name: Check the exact live node set before the drill
+  ansible.builtin.command:
+    argv: "{{ rke2_failover_kube + ['get', 'nodes', '-o', 'json'] }}"
+  delegate_to: "{{ rke2_failover_servers[0] }}"
+  register: rke2_failover_live
+  changed_when: false
+
+- name: Require all eight expected nodes to be Ready before the drill
+  ansible.builtin.assert:
+    that:
+      - (rke2_failover_live.stdout | from_json)['items'] | map(attribute='metadata.name') | sort == rke2_failover_nodes | sort
+      - item.status.conditions | selectattr('type', 'equalto', 'Ready') | selectattr('status', 'equalto', 'True') | list | length == 1
+    quiet: true
+  loop: "{{ (rke2_failover_live.stdout | from_json)['items'] }}"
+  loop_control:
+    label: "{{ item.metadata.name }}"
+
+- name: Verify all three etcd endpoints can commit before the drill
+  ansible.builtin.command:
+    argv: "{{ rke2_failover_etcd + ['--endpoints=' + (rke2_failover_endpoints | join(',')), 'endpoint', 'health'] }}"
+  delegate_to: "{{ rke2_failover_servers[0] }}"
+  register: rke2_failover_etcd_before
+  changed_when: false
+  retries: 6
+  delay: 5
+  until: rke2_failover_etcd_before.rc == 0
+
+- name: Find which control-plane VM holds the VIP
+  ansible.builtin.command:
+    argv: [ip, -j, -4, address, show, to, "{{ rke2_bootstrap.registration_host }}/32"]
+  delegate_to: "{{ item }}"
+  loop: "{{ rke2_failover_servers }}"
+  register: rke2_failover_vip_before
+  changed_when: false
+
+- name: Initialize the current owner list
+  ansible.builtin.set_fact:
+    rke2_failover_owners: []
+
+- name: Record each current VIP owner
+  ansible.builtin.set_fact:
+    rke2_failover_owners: "{{ rke2_failover_owners + [item.item] }}"
+  when: item.stdout | from_json | length > 0
+  loop: "{{ rke2_failover_vip_before.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Require exactly one VIP owner before risking any interruption
+  ansible.builtin.assert:
+    that: rke2_failover_owners | length == 1
+
+- name: Set drill target and surviving servers
+  ansible.builtin.set_fact:
+    rke2_failover_target: "{{ rke2_failover_owners[0] }}"
+    rke2_failover_peers: "{{ rke2_failover_servers | difference(rke2_failover_owners) | sort }}"
+
+- name: Read the current VIP owner's boot ID
+  ansible.builtin.command:
+    argv: [cat, /proc/sys/kernel/random/boot_id]
+  delegate_to: "{{ rke2_failover_target }}"
+  register: rke2_failover_boot_before
+  changed_when: false
+
+- name: Test failover of exactly one control-plane VM
+  block:
+    - name: Schedule one self-recovering guest reboot
+      ansible.builtin.command:
+        argv: [systemd-run, --unit=rke2-api-failover-drill, --on-active=6s, /usr/bin/systemctl, reboot]
+      delegate_to: "{{ rke2_failover_target }}"
+      changed_when: true
+
+    - name: Observe the old VIP holder go offline
+      ansible.builtin.wait_for:
+        host: "{{ hostvars[rke2_failover_target].ansible_host }}"
+        port: 22
+        state: stopped
+        connect_timeout: 1
+        sleep: 1
+        timeout: 45
+      delegate_to: localhost
+      become: false
+
+    - name: Check authenticated VIP API recovery from a surviving VM
+      ansible.builtin.command:
+        argv: "{{ rke2_failover_kube + ['--request-timeout=4s', 'get', '--raw=/readyz'] }}"
+      delegate_to: "{{ rke2_failover_peers[0] }}"
+      register: rke2_failover_during
+      until: rke2_failover_during.rc == 0 and (rke2_failover_during.stdout | trim) == 'ok'
+      retries: 18
+      delay: 2
+      changed_when: false
+
+    - name: Prove an authenticated Kubernetes read succeeds via the VIP
+      ansible.builtin.command:
+        argv: "{{ rke2_failover_kube + ['--request-timeout=5s', 'get', 'namespace', 'kube-system', '-o', 'name'] }}"
+      delegate_to: "{{ rke2_failover_peers[0] }}"
+      changed_when: false
+
+    - name: Verify the VIP is on a different control-plane VM
+      ansible.builtin.command:
+        argv: [ip, -j, -4, address, show, to, "{{ rke2_bootstrap.registration_host }}/32"]
+      delegate_to: "{{ item }}"
+      loop: "{{ rke2_failover_peers }}"
+      register: rke2_failover_vip_after
+      changed_when: false
+
+    - name: Require exactly one surviving VM to hold the VIP
+      ansible.builtin.assert:
+        that: rke2_failover_vip_after.results | rejectattr('stdout', 'equalto', '[]') | list | length == 1
+
+    - name: Verify both surviving etcd endpoints can commit
+      ansible.builtin.command:
+        argv: "{{ rke2_failover_peer_etcd + ['--endpoints=' + (rke2_failover_peer_endpoints | join(',')), 'endpoint', 'health'] }}"
+      vars:
+        rke2_failover_peer_endpoints: "{{ rke2_failover_peers | map('extract', hostvars, 'ansible_host') | map('regex_replace', '^', 'https://') | map('regex_replace', '$', ':2379') | list }}"
+      delegate_to: "{{ rke2_failover_peers[0] }}"
+      changed_when: false
+
+    - name: Verify the RKE2 join port recovered at the same VIP
+      ansible.builtin.wait_for:
+        host: "{{ rke2_bootstrap.registration_host }}"
+        port: "{{ rke2_bootstrap.registration_port }}"
+        connect_timeout: 2
+        timeout: 20
+      delegate_to: localhost
+      become: false
+  always:
+    - name: Wait for the rebooted VM to accept TCP connections again
+      ansible.builtin.wait_for:
+        host: "{{ hostvars[rke2_failover_target].ansible_host }}"
+        port: 22
+        connect_timeout: 2
+        timeout: 240
+      delegate_to: localhost
+      become: false
+
+    - name: Confirm the original VIP holder really rebooted
+      ansible.builtin.command:
+        argv: [cat, /proc/sys/kernel/random/boot_id]
+      delegate_to: "{{ rke2_failover_target }}"
+      register: rke2_failover_boot_after
+      until: rke2_failover_boot_after.rc == 0 and (rke2_failover_boot_after.stdout | trim) != (rke2_failover_boot_before.stdout | trim)
+      retries: 15
+      delay: 3
+      changed_when: false
+
+    - name: Verify all three etcd endpoints recover
+      ansible.builtin.command:
+        argv: "{{ rke2_failover_peer_etcd + ['--endpoints=' + (rke2_failover_endpoints | join(',')), 'endpoint', 'health'] }}"
+      delegate_to: "{{ rke2_failover_peers[0] }}"
+      register: rke2_failover_etcd_after
+      until: rke2_failover_etcd_after.rc == 0
+      retries: 24
+      delay: 5
+      changed_when: false
+
+    - name: Verify all eight nodes are Ready again through the VIP
+      ansible.builtin.command:
+        argv: "{{ rke2_failover_kube + ['wait', '--for=condition=Ready', 'node'] + rke2_failover_nodes + ['--timeout=5m'] }}"
+      delegate_to: "{{ rke2_failover_peers[0] }}"
+      changed_when: false
+
+    - name: Verify CoreDNS is available after recovery
+      ansible.builtin.command:
+        argv: "{{ rke2_failover_kube + ['-n', 'kube-system', 'rollout', 'status', 'deployment/rke2-coredns-rke2-coredns', '--timeout=3m'] }}"
+      delegate_to: "{{ rke2_failover_peers[0] }}"
+      changed_when: false
+
+- name: Report the verified failover
+  ansible.builtin.debug:
+    msg: "API VIP moved from {{ rke2_failover_target }} to {{ (rke2_failover_vip_after.results | rejectattr('stdout', 'equalto', '[]') | first).item }}; authenticated API and registration recovered, and all three etcd members and eight nodes are healthy."

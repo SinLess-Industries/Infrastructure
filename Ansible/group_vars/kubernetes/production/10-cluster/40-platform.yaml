@@ -1,0 +1,69 @@
+---
+kubernetes_platform:
+  storage_class_default: "longhorn"
+  backup_bucket_prefix: "k8s-prod"
+  cloudflare_zone_filters:
+    - "sinlessgames.com"
+    - "helixaibot.com"
+  namespaces:
+    - "kube-system"
+    - "networking"
+    - "monitoring"
+    - "security"
+    - "gitops"
+    - "istio-system"
+    - "aerealith-ai"
+    - "operations"
+    - "automation"
+    - "data-services"
+    - "sinless-games"
+    - "sinless-industries"
+    - "endless-codex"
+  r2:
+    region: "auto"
+    buckets:
+      velero: "k8s-prod-velero"
+      longhorn: "k8s-prod-longhorn"
+      loki: "k8s-prod-loki"
+      mimir: "k8s-prod-mimir"
+      tempo: "k8s-prod-tempo"
+      pyroscope: "k8s-prod-pyroscope"
+  object_storage:
+    provider: "garage"
+    preferred_self_hosted_engine: "garage"
+    endpoint_secret_key: "s3_endpoint"
+    region_secret_key: "s3_region"
+    access_key_secret_key: "s3_access_key_id"
+    secret_key_secret_key: "s3_secret_access_key"
+    force_path_style_secret_key: "s3_force_path_style"
+  observability:
+    grafana_hostname: "grafana.sinlessgames.com"
+    kiali_hostname: "kiali.sinlessgames.com"
+    mimir_hostname: "mimir.sinlessgames.com"
+    loki_hostname: "loki.sinlessgames.com"
+    tempo_hostname: "tempo.sinlessgames.com"
+    pyroscope_hostname: "pyroscope.sinlessgames.com"
+  edge:
+    istio_ingress_hostname: "apps.sinlessgames.com"
+    cloudflared_hostname: "tunnel.sinlessgames.com"
+    tunnels:
+      sinlessgames:
+        external_hostname: "external.sinlessgames.com"
+        internal_hostname: "internal.sinlessgames.com"
+      helix:
+        external_hostname: "external.helixaibot.com"
+        internal_hostname: "internal.helixaibot.com"
+    internal_hostnames:
+      - "prometheus.sinlessgames.com"
+      - "alert-manager.sinlessgames.com"
+      - "loki.sinlessgames.com"
+      - "tempo.sinlessgames.com"
+      - "mimir.sinlessgames.com"
+    external_hostnames:
+      - "s3.sinlessgames.com"
+      - "grafana.sinlessgames.com"
+      - "external.sinlessgames.com"
+      - "external.helixaibot.com"
+  github:
+    runners_namespace: "gitops"
+    runner_scale_set_name: "prod-runners"

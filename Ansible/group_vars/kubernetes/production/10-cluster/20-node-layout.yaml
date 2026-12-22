@@ -1,0 +1,84 @@
+---
+kubernetes_proxmox_target_nodes:
+  - pve-01
+  - pve-04
+  - pve-03
+
+# =============================================================================
+# Control Plane
+# =============================================================================
+# Production control-plane layout:
+#   - 3 control-plane / etcd nodes
+#   - 1 per Proxmox host
+#   - fixed memory, no ballooning
+#
+# Keep control planes predictable. Do not over-size them until the API server,
+# scheduler, controller-manager, or etcd actually show pressure.
+
+kubernetes_control_plane:
+  count: 3
+  vmid_start: 400
+  name_prefix: "rke2-prod-cp"
+  cpu_cores: 4
+  cpu_sockets: 1
+  cpu_type: "host"
+  memory_mb: 8192
+  memory_balloon_mb: 0
+  disk_size: "120G"
+  clone_template: "debian-13-template"
+  target_nodes:
+    - pve-01
+    - pve-04
+    - pve-03
+  startup_order: 10
+
+# =============================================================================
+# Workers
+# =============================================================================
+# Full production worker layout:
+#   - 8 workers
+#   - 6 vCPU each
+#   - 16 GiB fixed RAM each
+#   - no ballooning
+#
+# Planned placement:
+#   pve-01: 1 control plane + 4 workers
+#   pve-03: 1 control plane
+#   pve-04: 1 control plane + 4 workers
+#
+# This preserves the desired topology; it is not ready to apply to the
+# current cluster. Recheck RAM, disk headroom, templates, and bridges first.
+
+kubernetes_workers:
+  count: 8
+  vmid_start: 410
+  name_prefix: "rke2-prod-wk"
+  cpu_cores: 6
+  cpu_sockets: 1
+  cpu_type: "host"
+  memory_mb: 16384
+  memory_balloon_mb: 0
+  disk_size: "150G"
+  clone_template: "debian-13-template"
+  target_nodes:
+    - pve-01
+    - pve-04
+  startup_order: 20
+
+kubernetes_master: "{{ kubernetes_control_plane }}"
+kubernetes_worker: "{{ kubernetes_workers }}"
+
+kubernetes_master_ips:
+  - "10.10.40.11"
+  - "10.10.40.12"
+  - "10.10.40.13"
+
+kubernetes_worker_ips:
+  - "10.10.40.20"
+  - "10.10.40.21"
+  - "10.10.40.22"
+  - "10.10.40.23"
+  - "10.10.40.24"
+  - "10.10.40.25"
+  - "10.10.40.26"
+  - "10.10.40.27"

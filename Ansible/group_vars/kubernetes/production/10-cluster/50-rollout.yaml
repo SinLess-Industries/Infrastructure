@@ -1,0 +1,17 @@
+---
+kubernetes_externaldns:
+  cloudflare:
+    domain_filter: "sinlessgames.com"
+    token: "{{ lookup('env', 'CLOUDFLARE_API_TOKEN') | default('', true) }}"
+
+kubernetes_flux_path: "./Kubernetes/cluster"
+
+kubernetes_operation:
+  plan_only: false
+  destroy: false
+  force_apply: false
+  wait_for_ssh_timeout: 300
+  wait_for_kubeconfig_timeout: 300
+  wait_for_api_timeout: 600
+
+  wait_timeout: "20m"
