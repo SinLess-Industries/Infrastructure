@@ -1,0 +1,141 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: proxmox-home-health
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: proxmox-home-etcd-readiness
+rules:
+  - nonResourceURLs: ["/readyz/etcd"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: proxmox-home-etcd-readiness
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: proxmox-home-etcd-readiness
+subjects:
+  - kind: ServiceAccount
+    name: proxmox-home-health
+    namespace: monitoring
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxmox-home-health
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: proxmox-home-health}
+  template:
+    metadata:
+      labels: {app: proxmox-home-health}
+      annotations: {sidecar.istio.io/inject: "false"}
+    spec:
+      serviceAccountName: proxmox-home-health
+      hostAliases:
+        - {ip: "10.42.0.63", hostnames: ["pve-01.local.sinlessindustries.com"]}
+        - {ip: "10.42.0.65", hostnames: ["pve-03.local.sinlessindustries.com"]}
+        - {ip: "10.42.0.49", hostnames: ["pve-04.local.sinlessindustries.com"]}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: collector
+          image: docker.io/prompve/prometheus-pve-exporter:3.12.0@sha256:e49466559449074596e762dd09c9a76c9be9b6a1ffacf7bc8ceb827169cb180e
+          command: ["/usr/bin/python3", "/app/collector.py"]
+          envFrom:
+            - secretRef: {name: proxmox-exporter-credentials}
+          ports:
+            - {name: metrics, containerPort: 9107}
+          readinessProbe:
+            httpGet: {path: /healthz, port: metrics}
+          resources:
+            requests: {cpu: 20m, memory: 24Mi}
+            limits: {memory: 96Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: code, mountPath: /app, readOnly: true}
+            - {name: backup-status, mountPath: /var/run/backup-status, readOnly: true}
+      volumes:
+        - name: code
+          configMap: {name: proxmox-home-health-code}
+        - name: backup-status
+          configMap: {name: proxmox-home-backup-status, optional: true}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxmox-home-health
+  labels: {app: proxmox-home-health}
+spec:
+  selector: {app: proxmox-home-health}
+  ports:
+    - {name: metrics, port: 9107}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: proxmox-home-health
+spec:
+  podSelector:
+    matchLabels: {app: proxmox-home-health}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {prometheus: kube-prometheus-stack-prometheus}
+      ports:
+        - {port: 9107, protocol: TCP}
+  egress:
+    - to:
+        - ipBlock: {cidr: 10.42.0.63/32}
+        - ipBlock: {cidr: 10.42.0.65/32}
+        - ipBlock: {cidr: 10.42.0.49/32}
+      ports:
+        - {port: 8006, protocol: TCP}
+    - to:
+        - ipBlock: {cidr: 10.43.0.1/32}
+      ports:
+        - {port: 443, protocol: TCP}
+    - to:
+        - ipBlock: {cidr: 10.42.0.235/32}
+        - ipBlock: {cidr: 10.42.0.236/32}
+        - ipBlock: {cidr: 10.42.0.237/32}
+      ports:
+        - {port: 6443, protocol: TCP}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: proxmox-home-health
+  labels: {release: kube-prometheus-stack}
+spec:
+  selector:
+    matchLabels: {app: proxmox-home-health}
+  endpoints:
+    - {port: metrics, interval: 30s, scrapeTimeout: 8s}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: proxmox-home-health-kube-api
+spec:
+  endpointSelector:
+    matchLabels: {app: proxmox-home-health}
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+            - {port: "443", protocol: TCP}
