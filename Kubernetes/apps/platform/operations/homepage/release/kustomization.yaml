@@ -10,3 +10,10 @@ resources:
   - destinationrule-homepage.yaml
   - networkpolicy-homepage.yaml
   - peerauthentication-homepage.yaml
+
+configMapGenerator:
+  - name: homepage-mimir-icon
+    files:
+      - mimir.png
+    options:
+      disableNameSuffixHash: true

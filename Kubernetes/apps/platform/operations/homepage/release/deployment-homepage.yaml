@@ -152,6 +152,10 @@ spec:
               memory: 512Mi
 
           volumeMounts:
+            - name: homepage-mimir-icon
+              mountPath: /app/public/icons/mimir.png
+              subPath: mimir.png
+              readOnly: true
             - name: homepage-config
               mountPath: /app/config/bookmarks.yaml
               subPath: bookmarks.yaml
@@ -200,6 +204,9 @@ spec:
               readOnly: true
 
       volumes:
+        - name: homepage-mimir-icon
+          configMap:
+            name: homepage-mimir-icon
         - name: homepage-config
           configMap:
             name: homepage-config
