@@ -74,7 +74,7 @@ spec:
 
           env:
             - name: HOMEPAGE_ALLOWED_HOSTS
-              value: "homepage.sinlessgames.com,homepage.operations.svc,homepage.operations.svc.cluster.local"
+              value: "homepage.${SINLESS_GAMES_DOMAIN},homepage.operations.svc,homepage.operations.svc.cluster.local"
 
             # Explicit in-cluster Kubernetes API discovery.
             # This avoids enableServiceLinks=true while still allowing Homepage Kubernetes widgets.

@@ -69,7 +69,7 @@ spec:
         gethomepage.dev/name: OpenCost
         gethomepage.dev/icon: opencost.png
         gethomepage.dev/description: Kubernetes cost visibility
-        gethomepage.dev/href: https://opencost.sinlessindustries.com
+        gethomepage.dev/href: https://opencost.${SINLESS_INDUSTRIES_DOMAIN}
         security.sinlessgames.io/public-exposure: 'false'
         security.sinlessgames.io/ingress-required: istio-gateway
     networkPolicies:

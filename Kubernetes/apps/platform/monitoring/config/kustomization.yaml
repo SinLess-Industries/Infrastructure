@@ -9,7 +9,6 @@ resources:
   - prometheus-kube-prometheus-stack.yaml
   - servicemonitor-cadvisor.yaml
   - virtualservice-observability.yaml
-  - dashboards
   - grafana-alerting.yaml
   - limitrange.yaml
   - resourcequota.yaml

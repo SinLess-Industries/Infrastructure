@@ -16,13 +16,13 @@ data:
 
   proxmox.yaml: |
     - pve-01:
-        url: https://pve-01.local.sinlessindustries.com:8006
+        url: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
         node: pve-01
     - pve-03:
-        url: https://pve-03.local.sinlessindustries.com:8006
+        url: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
         node: pve-03
     - pve-04:
-        url: https://pve-04.local.sinlessindustries.com:8006
+        url: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
         node: pve-04
   settings.yaml: |
     title: SinLess Industries
@@ -203,7 +203,7 @@ data:
               href: https://helixaibot.com/
         - Sinless Games:
             - abbr: SLG
-              href: https://sinlessgames.com/
+              href: https://${SINLESS_GAMES_DOMAIN}/
 
     - Personal:
         - Onedrive:
@@ -296,33 +296,33 @@ data:
   services.yaml: |
     - Platform:
       - Homepage:
-          href: https://homepage.sinlessindustries.com
+          href: https://homepage.${SINLESS_INDUSTRIES_DOMAIN}
           description: Central dashboard for SinLess Games
           icon: homepage.png
       - OpenCost:
-          href: https://opencost.sinlessindustries.com
+          href: https://opencost.${SINLESS_INDUSTRIES_DOMAIN}
           description: Planned UI; not published
           icon: opencost.png
     - Infrastructure:
       - Proxmox pve-01:
-          href: https://pve-01.local.sinlessindustries.com:8006
+          href: https://pve-01.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
           description: Proxmox VE node pve-01 - 10.10.10.14
           icon: proxmox.png
       - Proxmox pve-03:
-          href: https://pve-03.local.sinlessindustries.com:8006
+          href: https://pve-03.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
           description: Proxmox VE node pve-03 - 10.10.10.16
           icon: proxmox.png
       - Proxmox pve-04:
-          href: https://pve-04.local.sinlessindustries.com:8006
+          href: https://pve-04.local.${SINLESS_INDUSTRIES_DOMAIN}:8006
           description: Proxmox VE node pve-04 - 10.10.10.17
           icon: proxmox.png
     - Storage:
       - TrueNAS:
-          href: https://truenas.local.sinlessindustries.com
+          href: https://truenas.local.${SINLESS_INDUSTRIES_DOMAIN}
           description: NAS administration (LAN only)
           icon: truenas.png
       - Garage:
-          href: https://garage.sinlessindustries.com/ui/
+          href: https://garage.${SINLESS_INDUSTRIES_DOMAIN}/ui/
           description: Planned UI; not published
           icon: si-garage
       - Longhorn:
@@ -330,19 +330,19 @@ data:
           icon: longhorn.png
     - Observability:
       - Grafana:
-          href: https://grafana.sinlessindustries.com
+          href: https://grafana.${SINLESS_INDUSTRIES_DOMAIN}
           description: Planned UI; not published
           icon: grafana.png
       - Prometheus:
-          href: https://prometheus.sinlessindustries.com
+          href: https://prometheus.${SINLESS_INDUSTRIES_DOMAIN}
           description: Planned UI; not published
           icon: prometheus.png
       - Alertmanager:
-          href: https://alert-manager.sinlessindustries.com
+          href: https://alert-manager.${SINLESS_INDUSTRIES_DOMAIN}
           description: Planned UI; not published
           icon: alertmanager.png
       - Kiali:
-          href: https://kiali.sinlessindustries.com
+          href: https://kiali.${SINLESS_INDUSTRIES_DOMAIN}
           description: Planned UI; not published
           icon: kiali.png
       - Loki:
@@ -356,7 +356,7 @@ data:
           icon: /icons/mimir.png
     - Automation:
       - n8n:
-          href: https://n8n.sinlessindustries.com
+          href: https://n8n.${SINLESS_INDUSTRIES_DOMAIN}
           description: Planned UI; not published
           icon: n8n.png
   widgets.yaml: |
@@ -380,7 +380,7 @@ data:
           showLabel: false
 
     - longhorn:
-        url: https://longhorn.sinlessgames.com
+        url: https://longhorn.${SINLESS_GAMES_DOMAIN}
 
   custom.css: ""
 

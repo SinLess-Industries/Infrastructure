@@ -18,36 +18,36 @@ spec:
     - istio-system/shared-edge
 
   hosts:
-    - s3.sinlessgames.com
-    - external.sinlessgames.com
+    - s3.${SINLESS_GAMES_DOMAIN}
+    - external.${SINLESS_GAMES_DOMAIN}
 
   http:
-    # Garage WebUI root redirect on s3.sinlessgames.com only.
+    # Garage WebUI root redirect on s3.${SINLESS_GAMES_DOMAIN} only.
     - name: garage-ui-root-redirect
       match:
         - authority:
-            exact: s3.sinlessgames.com
+            exact: s3.${SINLESS_GAMES_DOMAIN}
           uri:
             exact: /
       redirect:
         uri: /ui/
 
-    # Garage WebUI on s3.sinlessgames.com/ui only.
+    # Garage WebUI on s3.${SINLESS_GAMES_DOMAIN}/ui only.
     - name: garage-ui
       match:
         - authority:
-            exact: s3.sinlessgames.com
+            exact: s3.${SINLESS_GAMES_DOMAIN}
           uri:
             prefix: /ui/
         - authority:
-            exact: s3.sinlessgames.com
+            exact: s3.${SINLESS_GAMES_DOMAIN}
           uri:
             exact: /ui
       headers:
         request:
           set:
             X-Forwarded-Proto: "https"
-            X-Forwarded-Host: "s3.sinlessgames.com"
+            X-Forwarded-Host: "s3.${SINLESS_GAMES_DOMAIN}"
         response:
           set:
             X-Frame-Options: "DENY"
@@ -69,9 +69,9 @@ spec:
     - name: garage-s3-api
       match:
         - authority:
-            exact: s3.sinlessgames.com
+            exact: s3.${SINLESS_GAMES_DOMAIN}
         - authority:
-            exact: external.sinlessgames.com
+            exact: external.${SINLESS_GAMES_DOMAIN}
       headers:
         request:
           set:

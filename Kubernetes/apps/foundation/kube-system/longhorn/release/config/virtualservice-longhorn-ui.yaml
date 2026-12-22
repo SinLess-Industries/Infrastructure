@@ -13,17 +13,17 @@ spec:
   gateways:
     - istio-system/shared-edge
   hosts:
-    - longhorn.sinlessgames.com
+    - longhorn.${SINLESS_GAMES_DOMAIN}
   http:
     - name: longhorn-ui
       match:
         - authority:
-            exact: longhorn.sinlessgames.com
+            exact: longhorn.${SINLESS_GAMES_DOMAIN}
       headers:
         request:
           set:
             X-Forwarded-Proto: "https"
-            X-Forwarded-Host: "longhorn.sinlessgames.com"
+            X-Forwarded-Host: "longhorn.${SINLESS_GAMES_DOMAIN}"
         response:
           set:
             X-Frame-Options: "DENY"

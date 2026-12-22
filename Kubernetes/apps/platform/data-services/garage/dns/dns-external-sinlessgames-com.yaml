@@ -5,7 +5,7 @@ metadata:
   namespace: data-services
 spec:
   endpoints:
-  - dnsName: external.sinlessgames.com
+  - dnsName: external.${SINLESS_GAMES_DOMAIN}
     recordTTL: 60
     recordType: CNAME
     targets:

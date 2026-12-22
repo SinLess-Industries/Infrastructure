@@ -14,3 +14,8 @@ spec:
     name: infrastructure
   dependsOn:
   - name: external-dns
+  postBuild:
+    substituteFrom:
+    - kind: Secret
+      name: cluster-secrets
+      optional: false

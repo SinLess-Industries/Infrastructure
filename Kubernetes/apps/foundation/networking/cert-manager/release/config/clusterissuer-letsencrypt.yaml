@@ -10,7 +10,7 @@ metadata:
     security.sinlessgames.io/issuer: letsencrypt
 spec:
   acme:
-    email: ops@sinlessgames.com
+    email: ops@${SINLESS_GAMES_DOMAIN}
     server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef:
       name: letsencrypt-cloudflare-account-key
@@ -18,10 +18,10 @@ spec:
     solvers:
       - selector:
           dnsZones:
-            - sinlessgames.com
-            - aerealith.com
-            - endless-codex.com
-            - sinlessindustries.com
+            - ${SINLESS_GAMES_DOMAIN}
+            - ${AEREALITH_DOMAIN}
+            - ${ENDLESS_CODEX_DOMAIN}
+            - ${SINLESS_INDUSTRIES_DOMAIN}
             - helixaibot.com
         dns01:
           cloudflare:

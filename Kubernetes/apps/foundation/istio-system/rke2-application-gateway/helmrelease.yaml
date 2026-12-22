@@ -1,0 +1,42 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: istio-application-gateway
+  namespace: istio-system
+spec:
+  interval: 15m
+  releaseName: istio-application-gateway
+  chart:
+    spec:
+      chart: gateway
+      version: 1.32.2
+      sourceRef:
+        kind: HelmRepository
+        name: istio
+        namespace: flux-system
+  upgrade:
+    remediation:
+      retries: 1
+      strategy: rollback
+  values:
+    revision: prod-stable
+    replicaCount: 2
+    autoscaling:
+      enabled: false
+    service:
+      type: ClusterIP
+      ports:
+        - name: http
+          port: 80
+          targetPort: 8080
+    labels:
+      istio: rke2-application-gateway
+    podDisruptionBudget:
+      minAvailable: 1
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                istio: rke2-application-gateway
+            topologyKey: kubernetes.io/hostname

@@ -1,41 +1,27 @@
+# Template: render with render-domains.sh before applying directly.
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: homepage-edge
   namespace: operations
 data:
-  nginx.conf: "worker_processes 1;\npid /tmp/nginx.pid;\nerror_log /dev/stderr warn;\n\
-    events { worker_connections 512; }\nhttp {\n  access_log off;\n  client_body_temp_path\
-    \ /tmp/client_body;\n  proxy_temp_path /tmp/proxy;\n  fastcgi_temp_path /tmp/fastcgi;\n\
-    \  uwsgi_temp_path /tmp/uwsgi;\n  scgi_temp_path /tmp/scgi;\n  map $http_cf_connecting_ip\
-    \ $client_rate_ip {\n    \"\" $remote_addr;\n    default $http_cf_connecting_ip;\n\
-    \  }\n  map $request_method $homepage_login_key {\n    default \"\";\n    POST\
-    \ $client_rate_ip;\n  }\n  limit_req_zone $homepage_login_key zone=home_login:1m\
-    \ rate=5r/m;\n  server {\n    listen 8080 default_server;\n    server_name _;\n\
-    \    return 421;\n  }\n  server {\n    listen 8080;\n    server_name homepage.${SINLESS_INDUSTRIES_DOMAIN};\n\
-    \    client_max_body_size 1m;\n    limit_req_status 429;\n    proxy_http_version\
-    \ 1.1;\n    proxy_set_header Host homepage.${SINLESS_INDUSTRIES_DOMAIN};\n    proxy_set_header\
-    \ X-Forwarded-Host homepage.${SINLESS_INDUSTRIES_DOMAIN};\n    proxy_set_header X-Forwarded-Proto\
-    \ https;\n    proxy_set_header X-Forwarded-Port 443;\n    proxy_set_header Forwarded\
-    \ \"\";\n    proxy_set_header X-Forwarded-For \"\";\n    proxy_hide_header Cache-Control;\n\
-    \    add_header Cache-Control \"private, no-store\" always;\n    location = /_theme/neon-rain.webp\
-    \ { alias /opt/homepage-theme/neon-rain.webp; default_type image/webp; add_header\
-    \ Cache-Control \"public, max-age=86400\" always; }\n    location = /_theme/violet-vault.webp\
-    \ { alias /opt/homepage-theme/violet-vault.webp; default_type image/webp; add_header\
-    \ Cache-Control \"public, max-age=86400\" always; }\n    location = /_theme/login.css\
-    \ { alias /opt/homepage-theme/login.css; default_type text/css; add_header Cache-Control\
-    \ \"no-store\" always; }\n    location = /auth/signin {\n      proxy_set_header\
-    \ Host homepage.${SINLESS_INDUSTRIES_DOMAIN};\n      proxy_set_header X-Forwarded-Host\
-    \ homepage.${SINLESS_INDUSTRIES_DOMAIN};\n      proxy_set_header X-Forwarded-Proto https;\n\
-    \      proxy_set_header X-Forwarded-Port 443;\n      proxy_set_header Forwarded\
-    \ \"\";\n      proxy_set_header X-Forwarded-For \"\";\n      proxy_set_header\
-    \ Accept-Encoding \"\";\n      sub_filter '</head>' '<link rel=\"stylesheet\"\
-    \ href=\"/_theme/login.css\"></head>';\n      sub_filter_once on;\n      proxy_pass\
-    \ http://homepage.operations.svc.cluster.local:3000;\n    }\n    location ^~ /api/mcp\
-    \ { return 404; }\n    location ^~ /api/auth/ {\n      limit_req zone=home_login\
-    \ burst=4 nodelay;\n      proxy_pass http://homepage.operations.svc.cluster.local:3000;\n\
-    \    }\n    location / {\n      proxy_pass http://homepage.operations.svc.cluster.local:3000;\n\
-    \    }\n  }\n}\n"
+  nginx.conf: "worker_processes 1;\npid /tmp/nginx.pid;\nerror_log /dev/stderr warn;\nevents { worker_connections 512; }\nhttp {\n  access_log off;\n  client_body_temp_path\
+    \ /tmp/client_body;\n  proxy_temp_path /tmp/proxy;\n  fastcgi_temp_path /tmp/fastcgi;\n  uwsgi_temp_path /tmp/uwsgi;\n  scgi_temp_path /tmp/scgi;\n\
+    \  map $http_cf_connecting_ip $client_rate_ip {\n    \"\" $remote_addr;\n    default $http_cf_connecting_ip;\n  }\n  map $request_method $homepage_login_key\
+    \ {\n    default \"\";\n    POST $client_rate_ip;\n  }\n  limit_req_zone $homepage_login_key zone=home_login:1m rate=5r/m;\n  server {\n    listen 8080\
+    \ default_server;\n    server_name _;\n    return 421;\n  }\n  server {\n    listen 8080;\n    server_name homepage.${SINLESS_INDUSTRIES_DOMAIN};\n\
+    \    client_max_body_size 1m;\n    limit_req_status 429;\n    proxy_http_version 1.1;\n    proxy_set_header Host homepage.${SINLESS_INDUSTRIES_DOMAIN};\n\
+    \    proxy_set_header X-Forwarded-Host homepage.${SINLESS_INDUSTRIES_DOMAIN};\n    proxy_set_header X-Forwarded-Proto https;\n    proxy_set_header X-Forwarded-Port\
+    \ 443;\n    proxy_set_header Forwarded \"\";\n    proxy_set_header X-Forwarded-For \"\";\n    proxy_hide_header Cache-Control;\n    add_header Cache-Control\
+    \ \"private, no-store\" always;\n    location = /_theme/neon-rain.webp { alias /opt/homepage-theme/neon-rain.webp; default_type image/webp; add_header\
+    \ Cache-Control \"public, max-age=86400\" always; }\n    location = /_theme/violet-vault.webp { alias /opt/homepage-theme/violet-vault.webp; default_type\
+    \ image/webp; add_header Cache-Control \"public, max-age=86400\" always; }\n    location = /_theme/login.css { alias /opt/homepage-theme/login.css;\
+    \ default_type text/css; add_header Cache-Control \"no-store\" always; }\n    location = /auth/signin {\n      proxy_set_header Host homepage.${SINLESS_INDUSTRIES_DOMAIN};\n\
+    \      proxy_set_header X-Forwarded-Host homepage.${SINLESS_INDUSTRIES_DOMAIN};\n      proxy_set_header X-Forwarded-Proto https;\n      proxy_set_header\
+    \ X-Forwarded-Port 443;\n      proxy_set_header Forwarded \"\";\n      proxy_set_header X-Forwarded-For \"\";\n      proxy_set_header Accept-Encoding\
+    \ \"\";\n      sub_filter '</head>' '<link rel=\"stylesheet\" href=\"/_theme/login.css\"></head>';\n      sub_filter_once on;\n      proxy_pass http://homepage.operations.svc.cluster.local:3000;\n\
+    \    }\n    location ^~ /api/mcp { return 404; }\n    location ^~ /api/auth/ {\n      limit_req zone=home_login burst=4 nodelay;\n      proxy_pass http://homepage.operations.svc.cluster.local:3000;\n\
+    \    }\n    location / {\n      proxy_pass http://homepage.operations.svc.cluster.local:3000;\n    }\n  }\n}\n"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -43,7 +29,7 @@ metadata:
   name: homepage-edge
   namespace: operations
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: homepage-edge
@@ -52,7 +38,7 @@ spec:
       labels:
         app: homepage-edge
       annotations:
-        sidecar.istio.io/inject: 'false'
+        sidecar.istio.io/inject: 'true'
         sinlessindustries.com/theme: neon-rain-violet-vault-1
     spec:
       automountServiceAccountToken: false
@@ -109,6 +95,18 @@ spec:
       - name: theme
         configMap:
           name: homepage-neon-theme
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: homepage-edge
+            topologyKey: kubernetes.io/hostname
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
 ---
 apiVersion: v1
 kind: Service

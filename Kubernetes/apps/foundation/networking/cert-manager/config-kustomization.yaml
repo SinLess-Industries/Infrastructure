@@ -15,3 +15,8 @@ spec:
   sourceRef:
     kind: GitRepository
     name: infrastructure
+  postBuild:
+    substituteFrom:
+    - kind: Secret
+      name: cluster-secrets
+      optional: false

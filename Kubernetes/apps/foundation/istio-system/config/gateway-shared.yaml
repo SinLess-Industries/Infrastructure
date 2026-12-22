@@ -20,8 +20,8 @@ spec:
       tls:
         httpsRedirect: true
       hosts:
-        - "*.sinlessgames.com"
-        - "sinlessgames.com"
+        - "*.${SINLESS_GAMES_DOMAIN}"
+        - "${SINLESS_GAMES_DOMAIN}"
         - "*.helixaibot.com"
         - "helixaibot.com"
 
@@ -34,8 +34,8 @@ spec:
         credentialName: wildcard-sinlessgames-com
         minProtocolVersion: TLSV1_2
       hosts:
-        - "*.sinlessgames.com"
-        - "sinlessgames.com"
+        - "*.${SINLESS_GAMES_DOMAIN}"
+        - "${SINLESS_GAMES_DOMAIN}"
 
     - port:
         name: https-helixaibot

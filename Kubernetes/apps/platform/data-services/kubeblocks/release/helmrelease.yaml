@@ -7,6 +7,10 @@ spec:
   interval: 30m
   timeout: 10m
   releaseName: kubeblocks
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
   chart:
     spec:
       chart: kubeblocks
@@ -16,4 +20,5 @@ spec:
         name: kubeblocks
         namespace: flux-system
       interval: 1h
-  values: {}
+  values:
+    autoInstalledAddons: [mysql]
